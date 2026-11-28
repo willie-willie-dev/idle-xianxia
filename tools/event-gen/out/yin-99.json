@@ -1,0 +1,2576 @@
+[
+  {
+    "id": "yin-tier-lianqi-1-01",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 7,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-02",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 7,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-03",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 7,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-04",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 7,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-05",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 7,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-06",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 7,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-07",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 7,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-08",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 7,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-09",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 7,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-10",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 7,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-1-11",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。炼气前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 7,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-01",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 17,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-02",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 17,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-03",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 17,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-04",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 17,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-05",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 17,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-06",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 17,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-07",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 17,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-08",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 17,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-09",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 17,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-10",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 17,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-2-11",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。炼气中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 17,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-01",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 30,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-02",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 30,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-03",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 30,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-04",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 30,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-05",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 30,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-06",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 30,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-07",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 30,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-08",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 30,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-09",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 30,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-10",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 30,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-lianqi-3-11",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。炼气后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 30,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-01",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 49,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-02",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 49,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-03",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 49,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-04",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 49,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-05",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 49,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-06",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 49,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-07",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 49,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-08",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 49,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-09",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 49,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-10",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 49,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-1-11",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。筑基前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 49,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-01",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 76,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-02",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 76,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-03",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 76,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-04",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 76,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-05",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 76,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-06",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 76,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-07",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 76,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-08",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 76,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-09",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 76,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-10",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 76,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-2-11",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。筑基中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 76,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-01",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 112,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-02",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 112,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-03",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 112,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-04",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 112,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-05",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 112,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-06",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 112,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-07",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 112,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-08",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 112,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-09",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 112,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-10",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 112,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-zhuji-3-11",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。筑基后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 112,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-01",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 161,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-02",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 161,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-03",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 161,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-04",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 161,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-05",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 161,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-06",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 161,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-07",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 161,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-08",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 161,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-09",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 161,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-10",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 161,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-1-11",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。金丹前期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 161,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-01",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 224,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-02",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 224,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-03",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 224,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-04",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 224,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-05",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 224,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-06",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 224,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-07",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 224,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-08",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 224,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-09",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 224,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-10",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 224,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-2-11",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。金丹中期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 224,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-01",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·采药阴面",
+    "text": "这件采药要贪婪压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把采药做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把采药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 224,
+        "outcome": "你把贪婪收着，采药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-02",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·挑水阴面",
+    "text": "这件挑水要沉溺压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把挑水做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把挑水做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 224,
+        "outcome": "你把沉溺收着，挑水只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-03",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·守夜阴面",
+    "text": "这件守夜要侵夺压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把守夜做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把守夜做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 224,
+        "outcome": "你把侵夺收着，守夜只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-04",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·赶集阴面",
+    "text": "这件赶集要冷酷压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把赶集做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把赶集做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 224,
+        "outcome": "你把冷酷收着，赶集只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-05",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·帮工阴面",
+    "text": "这件帮工要吝啬压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把帮工做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把帮工做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 224,
+        "outcome": "你把吝啬收着，帮工只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-06",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·巡山阴面",
+    "text": "这件巡山要贪婪压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把巡山做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把巡山做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 224,
+        "outcome": "你把贪婪收着，巡山只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-07",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·抄经阴面",
+    "text": "这件抄经要沉溺压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "water",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着沉溺把抄经做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按沉溺的路子把抄经做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半沉溺",
+        "cultivationGain": 224,
+        "outcome": "你把沉溺收着，抄经只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-08",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·修补阴面",
+    "text": "这件修补要侵夺压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "wood",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着侵夺把修补做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按侵夺的路子把修补做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半侵夺",
+        "cultivationGain": 224,
+        "outcome": "你把侵夺收着，修补只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-09",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·试药阴面",
+    "text": "这件试药要冷酷压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "metal",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着冷酷把试药做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按冷酷的路子把试药做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半冷酷",
+        "cultivationGain": 224,
+        "outcome": "你把冷酷收着，试药只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-10",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·洒扫阴面",
+    "text": "这件洒扫要吝啬压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "earth",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着吝啬把洒扫做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按吝啬的路子把洒扫做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半吝啬",
+        "cultivationGain": 224,
+        "outcome": "你把吝啬收着，洒扫只做到能交差。进益少些。"
+      }
+    ]
+  },
+  {
+    "id": "yin-tier-jindan-3-11",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·值守阴面",
+    "text": "这件值守要贪婪压过阳面才接得住。金丹后期的日子里，事情本身不大，心性偏了才会把路走窄。",
+    "gate": {
+      "element": "fire",
+      "side": "yin",
+      "min": 1
+    },
+    "options": [
+      {
+        "text": "顺着贪婪把值守做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你按贪婪的路子把值守做完。修为进来了，这笔账也记在阴面上。"
+      },
+      {
+        "text": "只露一半贪婪",
+        "cultivationGain": 224,
+        "outcome": "你把贪婪收着，值守只做到能交差。进益少些。"
+      }
+    ]
+  }
+]

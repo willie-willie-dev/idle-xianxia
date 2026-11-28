@@ -63,18 +63,21 @@ test('hasTechnique / findItemByUid：命中与未命中', () => {
   assert.equal(findItemByUid(inventory, 'missing'), null);
 });
 
-test('equip：装备到指定槽，返回新数组、不改原槽；未拥有 / 越界抛错', () => {
+test('equip：装备到唯一槽，返回新数组、不改原槽；未拥有 / 越界抛错', () => {
   const inventory = [makeItem('liehuo')];
-  const slots: (string | null)[] = [null, null, null];
+  const slots: (string | null)[] = [null];
 
-  const next = equip(slots, 1, 'liehuo', inventory);
-  assert.deepEqual(next, [null, 'liehuo', null]);
-  assert.deepEqual(slots, [null, null, null]);
+  const next = equip(slots, 0, 'liehuo', inventory);
+  assert.deepEqual(next, ['liehuo']);
+  assert.deepEqual(slots, [null]);
   assert.notEqual(next, slots);
+
+  const replaced = equip(['qingmu'], 0, 'liehuo', inventory);
+  assert.deepEqual(replaced, ['liehuo']);
 
   assert.throws(() => equip(slots, 0, 'qingmu', inventory), /不在背包/);
   assert.throws(
-    () => equip(slots, 3 as unknown as TechniqueSlot, 'liehuo', inventory),
+    () => equip(slots, 1 as unknown as TechniqueSlot, 'liehuo', inventory),
     /功法槽位/,
   );
   assert.throws(
@@ -84,19 +87,17 @@ test('equip：装备到指定槽，返回新数组、不改原槽；未拥有 / 
 });
 
 test('activeTechnique：空槽返回 null，已装备返回库里的系数', () => {
-  assert.equal(activeTechnique([null, null, null], 0), null);
-  assert.equal(activeTechnique([null, null, null], 2), null);
+  assert.equal(activeTechnique([null], 0), null);
 
   const def = techniqueById('liehuo');
-  assert.deepEqual(activeTechnique(['liehuo', null, null], 0), {
+  assert.deepEqual(activeTechnique(['liehuo'], 0), {
     name: def.name,
-    absorbRate: def.absorbRate,
-    convertRate: def.convertRate,
+    element: def.element,
+    ratios: def.ratios,
   });
-  // 库外 id 视为无功法
-  assert.equal(activeTechnique(['bogus', null, null], 0), null);
+  assert.equal(activeTechnique(['bogus'], 0), null);
   assert.throws(
-    () => activeTechnique([null, null, null], 3 as unknown as TechniqueSlot),
+    () => activeTechnique([null], 1 as unknown as TechniqueSlot),
     /功法槽位/,
   );
 });
@@ -115,7 +116,7 @@ test('迁移：对象数组 → id 数组 + 背包（库外丢弃，每个匹配
 
   const migrated = withDefaults(legacy as unknown as MvpCharacter);
 
-  assert.deepEqual(migrated.techniques, ['qingmu', null, 'gengjin']);
+  assert.deepEqual(migrated.techniques, ['qingmu']);
   assert.equal(migrated.inventory.length, 2);
   const ids = migrated.inventory.map((item) => item.techniqueId);
   assert.deepEqual(ids, ['qingmu', 'gengjin']);
@@ -139,7 +140,7 @@ test('迁移：已装备但背包缺失 → 补一条 migrated；再跑一次幂
   delete legacy.activeSlot;
 
   const once = withDefaults(legacy as unknown as MvpCharacter);
-  assert.deepEqual(once.techniques, ['xuanshui', null, null]);
+  assert.deepEqual(once.techniques, ['xuanshui']);
   assert.equal(once.inventory.length, 1);
   assert.equal(once.inventory[0].techniqueId, 'xuanshui');
   assert.equal(once.inventory[0].fromEventId, 'migrated');

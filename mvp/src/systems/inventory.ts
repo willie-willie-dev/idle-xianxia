@@ -58,8 +58,8 @@ export function addItem(
 /**
  * 把背包里的某本功法装备到指定槽位。
  *
- * 槽位必须是 0 / 1 / 2；功法必须在背包里且存在于功法库，否则抛错。
- * 不改动 `activeSlot` —— 装备与「让哪一槽生效」是两件事。
+ * 只有一槽。功法必须在背包里且存在于功法库，否则抛错。
+ * 新装备替换这一槽，同一本功法不会占多个位置。
  */
 export function equip(
   slots: readonly (string | null)[],
@@ -74,9 +74,8 @@ export function equip(
   if (findTechnique(techniqueId) === null) {
     throw new Error(`未知功法：${techniqueId}`);
   }
-  const next: (string | null)[] = [...slots];
-  next[slot] = techniqueId;
-  return next;
+  void slots;
+  return [techniqueId];
 }
 
 /** 当前生效功法；空槽或库外 id 返回 null。 */

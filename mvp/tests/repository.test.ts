@@ -112,14 +112,17 @@ test('create：缺省值全部来自 balance.ts', async () => {
   const character = await repo.create({ name: '  沈青  ' });
 
   assert.equal(character.name, '沈青');
+  assert.equal(character.gender, 'male');
+  assert.equal(character.age, 18);
   assert.deepEqual(character.spiritRoots, DEFAULT_ROOTS);
   assert.deepEqual(character.techniques, [...START_SLOTS]);
-  assert.equal(character.techniques.length, 3);
+  assert.equal(character.techniques.length, 1);
   assert.deepEqual(character.inventory, [...START_INVENTORY]);
   assert.equal(character.activeSlot, 0);
   assert.equal(character.realm, '炼气');
   assert.equal(character.stage, '前期');
   assert.equal(character.cultivation, 0);
+  assert.equal(character.lifespan, 100);
   assert.equal(character.nextThreshold, nextThresholdOf('炼气', '前期'));
   assert.equal(character.cultivationMax, INITIAL_CULTIVATION_MAX);
   assert.deepEqual(character.eventState, { doneIds: [], count: 0 });
@@ -130,7 +133,7 @@ test('create：缺省值全部来自 balance.ts', async () => {
   assert.equal(typeof character.createdAt, 'number');
   assert.equal(character.createdAt, character.updatedAt);
   assert.ok(character.rngSeed >= 0 && character.rngSeed <= 4294967295);
-  // 默认灵根五行皆 15，主属性取 ELEMENT_ORDER 里第一个最大值 → 金
+  // 默认灵根五行皆 20，主属性取 ELEMENT_ORDER 里第一个最大值 → 金
   assert.equal(character.element, '金');
 });
 
@@ -163,7 +166,7 @@ test('create：灵根误差在 ±0.01 内可通过，超出则拒绝', async () 
 
   const inside = await repo.create({
     name: '差一点',
-    spiritRoots: { ...DEFAULT_ROOTS, qian: 15.005 },
+    spiritRoots: { ...DEFAULT_ROOTS, metal: 20.005, earth: 19.995 },
   });
   assert.equal(inside.name, '差一点');
 
@@ -171,10 +174,36 @@ test('create：灵根误差在 ±0.01 内可通过，超出则拒绝', async () 
     () =>
       repo.create({
         name: '差太多',
-        spiritRoots: { ...DEFAULT_ROOTS, qian: 15.02 },
+        spiritRoots: { ...DEFAULT_ROOTS, metal: 20.02 },
       }),
     /灵根合计必须为 100/,
   );
+});
+
+test('create：性别和年龄写入存档，非法值不落库', async () => {
+  const repo = new MemoryCharacterRepository();
+  const created = await repo.create({ name: '青鸾', gender: 'female', age: 24 });
+  assert.equal(created.gender, 'female');
+  assert.equal(created.age, 24);
+  const loaded = await repo.get(created.id);
+  assert.equal(loaded?.gender, 'female');
+  assert.equal(loaded?.age, 24);
+
+  await assert.rejects(() => repo.create({ name: '坏性别', gender: 'other' as 'male' }), /性别无效/);
+  await assert.rejects(() => repo.create({ name: '坏年龄', age: 15 }), /年龄必须是16到80的整数/);
+  assert.equal((await repo.list()).length, 1);
+});
+
+test('withDefaults：老存档缺性别和年龄时补男性、18 岁', async () => {
+  const repo = new MemoryCharacterRepository();
+  const created = await repo.create({ name: '旧档', gender: 'female', age: 30 });
+  const legacy = { ...created } as unknown as Record<string, unknown>;
+  delete legacy.gender;
+  delete legacy.age;
+  const migrated = withDefaults(legacy as unknown as MvpCharacter);
+  assert.equal(migrated.gender, 'male');
+  assert.equal(migrated.age, 18);
+  assert.equal(migrated.name, '旧档');
 });
 
 test('create：名字为空 / 只有空白时抛错', async () => {
@@ -211,16 +240,35 @@ test('withDefaults：老存档只有 day 时迁移成 time，并删掉旧字段'
   assert.equal('day' in migrated, false);
 });
 
+test('withDefaults：老存档的乾坤被丢掉，五行按比例收成 100', async () => {
+  const repo = new MemoryCharacterRepository();
+  const created = await repo.create({ name: '旧灵根' });
+  const legacy = {
+    ...created,
+    spiritRoots: { metal: 15, wood: 15, water: 15, fire: 15, earth: 15, qian: 15, kun: 10 },
+  } as unknown as MvpCharacter;
+  const migrated = withDefaults(legacy);
+  assert.deepEqual(migrated.spiritRoots, {
+    metal: 20,
+    wood: 20,
+    water: 20,
+    fire: 20,
+    earth: 20,
+  });
+  assert.equal('qian' in migrated.spiritRoots, false);
+  assert.equal('kun' in migrated.spiritRoots, false);
+});
+
 test('create：缺键灵根抛错且不落库', async () => {
   const repo = new MemoryCharacterRepository();
-  // 去掉 kun，并把 qian 加上这 10 点：其余键加起来正好 100。
-  // 旧实现会把缺键加成 NaN，合计比较被绕过。
-  const spiritRoots = { ...DEFAULT_ROOTS, qian: 25 } as Partial<typeof DEFAULT_ROOTS>;
-  delete spiritRoots.kun;
+  // 去掉 earth，并把这 20 点加到 metal：其余键加起来正好 100。
+  // 缺键必须被拒绝，不能靠 NaN 绕过合计。
+  const spiritRoots = { ...DEFAULT_ROOTS, metal: 40 } as Partial<typeof DEFAULT_ROOTS>;
+  delete spiritRoots.earth;
 
   await assert.rejects(
-    () => repo.create({ name: '缺坤', spiritRoots: spiritRoots as typeof DEFAULT_ROOTS }),
-    /灵根 kun 必须是非负有限数/,
+    () => repo.create({ name: '缺土', spiritRoots: spiritRoots as typeof DEFAULT_ROOTS }),
+    /灵根 earth 必须是非负有限数/,
   );
   assert.equal((await repo.list()).length, 0);
 });
@@ -279,7 +327,7 @@ test('update：外部 push 不影响存档', async () => {
       obtainedAt: 1,
     },
   ]);
-  assert.deepEqual(loaded?.techniques, ['qingmu', null, null]);
+  assert.deepEqual(loaded?.techniques, ['qingmu']);
   assert.deepEqual(loaded?.time, { day: 4, tick: 3 });
   assert.equal(loaded?.spiritRoots.fire, DEFAULT_ROOTS.fire);
   assert.deepEqual(loaded?.eventState, { doneIds: ['e1'], count: 1 });

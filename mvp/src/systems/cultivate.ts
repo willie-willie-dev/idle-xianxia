@@ -14,11 +14,11 @@ export interface CultivateResult {
 /**
  * 入参是 `absorb()` 的结果；产出修为增量。
  *
- * 只做两件事：取 `cultivationGain`，并对异常值兜底（负数 / NaN → 0），
- * 保证调用方永远拿不到负修为。
+ * 吸收表里的相克已经把负数算进 `cultivationGain`，这里照单收下。
+ * 只有非有限数（NaN / Infinity）才收成 0。
  */
 export function cultivate(absorbResult: AbsorbResult): CultivateResult {
   const raw = absorbResult.cultivationGain;
-  if (!Number.isFinite(raw) || raw <= 0) return { cultivationGain: 0 };
+  if (!Number.isFinite(raw)) return { cultivationGain: 0 };
   return { cultivationGain: raw };
 }

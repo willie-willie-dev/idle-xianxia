@@ -1,0 +1,2081 @@
+[
+  {
+    "id": "daily-tier-lianqi-1-01",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·采药",
+    "text": "你在炼气前期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-02",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·挑水",
+    "text": "你在炼气前期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-03",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·守夜",
+    "text": "你在炼气前期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-04",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·赶集",
+    "text": "你在炼气前期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-05",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·帮工",
+    "text": "你在炼气前期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-06",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·巡山",
+    "text": "你在炼气前期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-07",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·抄经",
+    "text": "你在炼气前期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-08",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·修补",
+    "text": "你在炼气前期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-09",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·试药",
+    "text": "你在炼气前期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-10",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·洒扫",
+    "text": "你在炼气前期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-1-11",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "前期",
+    "title": "炼气前期·值守",
+    "text": "你在炼气前期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 10,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 7,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-01",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·采药",
+    "text": "你在炼气中期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-02",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·挑水",
+    "text": "你在炼气中期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-03",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·守夜",
+    "text": "你在炼气中期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-04",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·赶集",
+    "text": "你在炼气中期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-05",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·帮工",
+    "text": "你在炼气中期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-06",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·巡山",
+    "text": "你在炼气中期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-07",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·抄经",
+    "text": "你在炼气中期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-08",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·修补",
+    "text": "你在炼气中期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-09",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·试药",
+    "text": "你在炼气中期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-10",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·洒扫",
+    "text": "你在炼气中期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-2-11",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "中期",
+    "title": "炼气中期·值守",
+    "text": "你在炼气中期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 24,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 17,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-01",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·采药",
+    "text": "你在炼气后期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-02",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·挑水",
+    "text": "你在炼气后期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-03",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·守夜",
+    "text": "你在炼气后期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-04",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·赶集",
+    "text": "你在炼气后期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-05",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·帮工",
+    "text": "你在炼气后期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-06",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·巡山",
+    "text": "你在炼气后期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-07",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·抄经",
+    "text": "你在炼气后期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-08",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·修补",
+    "text": "你在炼气后期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-09",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·试药",
+    "text": "你在炼气后期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-10",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·洒扫",
+    "text": "你在炼气后期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-lianqi-3-11",
+    "kind": "daily",
+    "realm": "炼气",
+    "stage": "后期",
+    "title": "炼气后期·值守",
+    "text": "你在炼气后期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 43,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 30,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-01",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·采药",
+    "text": "你在筑基前期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-02",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·挑水",
+    "text": "你在筑基前期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-03",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·守夜",
+    "text": "你在筑基前期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-04",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·赶集",
+    "text": "你在筑基前期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-05",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·帮工",
+    "text": "你在筑基前期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-06",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·巡山",
+    "text": "你在筑基前期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-07",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·抄经",
+    "text": "你在筑基前期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-08",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·修补",
+    "text": "你在筑基前期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-09",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·试药",
+    "text": "你在筑基前期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-10",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·洒扫",
+    "text": "你在筑基前期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-1-11",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "筑基前期·值守",
+    "text": "你在筑基前期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 70,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 49,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-01",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·采药",
+    "text": "你在筑基中期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-02",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·挑水",
+    "text": "你在筑基中期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-03",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·守夜",
+    "text": "你在筑基中期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-04",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·赶集",
+    "text": "你在筑基中期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-05",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·帮工",
+    "text": "你在筑基中期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-06",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·巡山",
+    "text": "你在筑基中期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-07",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·抄经",
+    "text": "你在筑基中期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-08",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·修补",
+    "text": "你在筑基中期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-09",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·试药",
+    "text": "你在筑基中期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-10",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·洒扫",
+    "text": "你在筑基中期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-2-11",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "中期",
+    "title": "筑基中期·值守",
+    "text": "你在筑基中期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 108,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 76,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-01",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·采药",
+    "text": "你在筑基后期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-02",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·挑水",
+    "text": "你在筑基后期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-03",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·守夜",
+    "text": "你在筑基后期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-04",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·赶集",
+    "text": "你在筑基后期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-05",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·帮工",
+    "text": "你在筑基后期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-06",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·巡山",
+    "text": "你在筑基后期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-07",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·抄经",
+    "text": "你在筑基后期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-08",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·修补",
+    "text": "你在筑基后期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-09",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·试药",
+    "text": "你在筑基后期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-10",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·洒扫",
+    "text": "你在筑基后期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-zhuji-3-11",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "后期",
+    "title": "筑基后期·值守",
+    "text": "你在筑基后期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 160,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 112,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-01",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·采药",
+    "text": "你在金丹前期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-02",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·挑水",
+    "text": "你在金丹前期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-03",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·守夜",
+    "text": "你在金丹前期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-04",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·赶集",
+    "text": "你在金丹前期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-05",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·帮工",
+    "text": "你在金丹前期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-06",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·巡山",
+    "text": "你在金丹前期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-07",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·抄经",
+    "text": "你在金丹前期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-08",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·修补",
+    "text": "你在金丹前期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-09",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·试药",
+    "text": "你在金丹前期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-10",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·洒扫",
+    "text": "你在金丹前期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-1-11",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "前期",
+    "title": "金丹前期·值守",
+    "text": "你在金丹前期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 230,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 161,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-01",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·采药",
+    "text": "你在金丹中期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-02",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·挑水",
+    "text": "你在金丹中期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-03",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·守夜",
+    "text": "你在金丹中期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-04",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·赶集",
+    "text": "你在金丹中期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-05",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·帮工",
+    "text": "你在金丹中期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-06",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·巡山",
+    "text": "你在金丹中期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-07",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·抄经",
+    "text": "你在金丹中期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-08",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·修补",
+    "text": "你在金丹中期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-09",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·试药",
+    "text": "你在金丹中期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-10",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·洒扫",
+    "text": "你在金丹中期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-2-11",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "中期",
+    "title": "金丹中期·值守",
+    "text": "你在金丹中期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-01",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·采药",
+    "text": "你在金丹后期的日子里接手一件采药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把采药做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把采药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把采药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-02",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·挑水",
+    "text": "你在金丹后期的日子里接手一件挑水。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把挑水做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把挑水从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把挑水做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-03",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·守夜",
+    "text": "你在金丹后期的日子里接手一件守夜。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把守夜做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把守夜从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把守夜做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-04",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·赶集",
+    "text": "你在金丹后期的日子里接手一件赶集。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把赶集做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把赶集从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把赶集做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-05",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·帮工",
+    "text": "你在金丹后期的日子里接手一件帮工。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把帮工做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把帮工从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把帮工做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-06",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·巡山",
+    "text": "你在金丹后期的日子里接手一件巡山。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把巡山做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把巡山从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把巡山做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-07",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·抄经",
+    "text": "你在金丹后期的日子里接手一件抄经。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把抄经做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把抄经从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把抄经做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-08",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·修补",
+    "text": "你在金丹后期的日子里接手一件修补。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把修补做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把修补从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把修补做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-09",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·试药",
+    "text": "你在金丹后期的日子里接手一件试药。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把试药做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把试药从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把试药做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-10",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·洒扫",
+    "text": "你在金丹后期的日子里接手一件洒扫。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把洒扫做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把洒扫从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把洒扫做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  },
+  {
+    "id": "daily-tier-jindan-3-11",
+    "kind": "daily",
+    "realm": "金丹",
+    "stage": "后期",
+    "title": "金丹后期·值守",
+    "text": "你在金丹后期的日子里接手一件值守。事不大，做完手里仍有一点温热的灵气。",
+    "options": [
+      {
+        "text": "把值守做满",
+        "cultivationGain": 320,
+        "staminaCost": 8,
+        "outcome": "你把值守从头做到尾，汗湿了里衣，经脉里却多了一截用得上的修为。"
+      },
+      {
+        "text": "省着力气做完",
+        "cultivationGain": 224,
+        "outcome": "你没有逞能，只把值守做到能交差。修为进得慢些，体力也留得住。"
+      }
+    ]
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "kind": "daily",
+  "idPrefix": "daily-gen",
+  "targetCount": 100,
+  "realms": ["炼气", "筑基", "金丹"],
+  "stages": ["前期", "中期", "后期"],
+  "chores": ["采药", "挑水", "守夜", "赶集", "帮工", "巡山", "抄经", "修补", "试药", "洒扫"],
+  "choices": ["做满", "省力", "帮人"],
+  "items": ["zhixue-cao", "huiqi-dan", "juyuan-dan"],
+  "faces": {
+    "fire": { "yang": "热血", "yin": "贪婪" },
+    "water": { "yang": "包容", "yin": "沉溺" },
+    "wood": { "yang": "传承", "yin": "侵夺" },
+    "metal": { "yang": "守正", "yin": "冷酷" },
+    "earth": { "yang": "厚德", "yin": "吝啬" }
+  },
+  "tierFactors": {
+    "huge-success": 2,
+    "success": 1,
+    "failure": 0.5,
+    "huge-failure": 0.25
+  },
+  "notes": "日常是可重复的门派琐事。不掉功法。选项两到三个，文案像现有山坡采药：短、具体、不说教。修为基数炼气 5–8、筑基 8–12、金丹 12–16。"
+}

@@ -13,6 +13,10 @@ import {
   techniqueById,
 } from '../src/data/balance.ts';
 import { VOLCANO } from '../src/data/locations.ts';
+import {
+  convertHeldQi,
+  normalizeQi,
+} from '../src/systems/qi.ts';
 import { MemoryCharacterRepository, withDefaults } from '../src/storage/repository.ts';
 import { absorb } from '../src/systems/absorb.ts';
 import type {
@@ -23,9 +27,6 @@ import type {
 
 const EPS = 1e-9;
 
-/** 火山 + 默认灵根的原始入池总量（不含 absorbRate）。 */
-const VOLCANO_CHANNEL_TOTAL = 88.55;
-
 function close(actual: number, expected: number, label: string): void {
   assert.ok(
     Math.abs(actual - expected) <= EPS,
@@ -34,6 +35,14 @@ function close(actual: number, expected: number, label: string): void {
 }
 
 /** 某功法在「火山 + 默认灵根」下的单次修为产出。 */
+function expectClosed(character: MvpCharacter, techniqueId: string): number {
+  return convertHeldQi(
+    normalizeQi(character.qi),
+    character.spiritRoots,
+    techniqueById(techniqueId),
+  ).cultivationGain;
+}
+
 function gainOf(id: string): number {
   const def = techniqueById(id);
   return absorb(VOLCANO, DEFAULT_ROOTS, def).cultivationGain;
@@ -51,13 +60,17 @@ function makeItem(techniqueId: string): InventoryItem {
 }
 
 /** 先建号、再往背包里塞功法，最后交给 app（生产路径不提供凭空发功法）。 */
-async function seededApp(ids: readonly string[]): Promise<GameApp> {
+async function seededApp(ids: readonly string[]): Promise<{
+  app: GameApp;
+  repo: MemoryCharacterRepository;
+  id: string;
+}> {
   const repo = new MemoryCharacterRepository();
   const created = await repo.create({ name: '沈青' });
   await repo.update(created.id, { inventory: ids.map(makeItem) });
   const app = createApp(repo);
   await app.enter(created.id);
-  return app;
+  return { app, repo, id: created.id };
 }
 
 /** 从背包按功法 id 找 uid，装备到指定槽。 */
@@ -71,77 +84,107 @@ async function equipOwned(
   return app.equipTechnique(slot, item.uid);
 }
 
-test('初始三槽全空：techniques = [null, null, null]，activeSlot = 0，背包为空', async () => {
+test('初始功法槽为空：techniques = [null]，activeSlot = 0，背包为空', async () => {
   const repo = new MemoryCharacterRepository();
   const character = await repo.create({ name: '沈青' });
 
-  assert.equal(TECHNIQUE_SLOT_COUNT, 3);
-  assert.equal(character.techniques.length, 3);
+  assert.equal(TECHNIQUE_SLOT_COUNT, 1);
+  assert.equal(character.techniques.length, 1);
   assert.deepEqual(character.techniques, [...START_SLOTS]);
   assert.deepEqual(character.inventory, [...START_INVENTORY]);
   assert.equal(character.activeSlot, 0);
 
-  // 功法库 5 条，综合效率严格递增（差异明显，便于测试）
-  assert.equal(TECHNIQUE_LIBRARY.length, 5);
-  const efficiencies = TECHNIQUE_LIBRARY.map(
-    (def) => def.absorbRate * def.convertRate,
+  assert.equal(TECHNIQUE_LIBRARY.length, 15);
+  for (const realm of ['炼气', '筑基', '金丹'] as const) {
+    const books = TECHNIQUE_LIBRARY.filter((def) => def.realm === realm);
+    assert.equal(books.length, 5, realm);
+    assert.deepEqual(
+      [...books.map((def) => def.element)].sort(),
+      ['earth', 'fire', 'metal', 'water', 'wood'],
+      realm,
+    );
+  }
+  for (const def of TECHNIQUE_LIBRARY) {
+    const values = [def.ratios.metal, def.ratios.wood, def.ratios.water, def.ratios.fire, def.ratios.earth];
+    assert.equal(new Set(values).size, 5, `${def.name} 五种比例应各不相同`);
+  }
+  assert.deepEqual(
+    TECHNIQUE_LIBRARY.slice(0, 5).map((def) => def.element),
+    ['wood', 'fire', 'earth', 'metal', 'water'],
   );
-  assert.deepEqual(efficiencies, [0.12, 0.15, 0.175, 0.2, 0.225]);
+  assert.deepEqual(techniqueById('qingmu').ratios, {
+    metal: 0.05,
+    wood: 1,
+    water: 0.4,
+    fire: 0.25,
+    earth: 0.1,
+  });
 });
 
-test('吸收产出随功法变化：火山 + 默认灵根，效率 0.12 → 0.225 逐档递增', () => {
-  // 原始入池 200×0.15 + 30×0.15 + 230×0.15×1.5 + 230×0.10×0.1 = 88.55
-  close(gainOf('qingmu'), VOLCANO_CHANNEL_TOTAL * 0.12, '青木诀 0.12');
-  close(gainOf('liehuo'), VOLCANO_CHANNEL_TOTAL * 0.15, '烈火诀 0.15');
-  close(gainOf('houtu'), VOLCANO_CHANNEL_TOTAL * 0.175, '厚土诀 0.175');
-  close(gainOf('gengjin'), VOLCANO_CHANNEL_TOTAL * 0.2, '庚金诀 0.20');
-  close(gainOf('xuanshui'), VOLCANO_CHANNEL_TOTAL * 0.225, '玄水诀 0.225');
-
-  // 具体数值（浏览器验点用）
-  close(gainOf('qingmu'), 10.626, '青木诀 单次 10.626');
-  close(gainOf('liehuo'), 13.2825, '烈火诀 单次 13.2825');
-  close(gainOf('houtu'), 15.49625, '厚土诀 单次 15.49625');
-  close(gainOf('gengjin'), 17.71, '庚金诀 单次 17.71');
-  close(gainOf('xuanshui'), 19.92375, '玄水诀 单次 19.92375');
-
-  assert.ok(gainOf('xuanshui') > gainOf('gengjin'));
-  assert.ok(gainOf('gengjin') > gainOf('houtu'));
-  assert.ok(gainOf('houtu') > gainOf('liehuo'));
-  assert.ok(gainOf('liehuo') > gainOf('qingmu'));
+test('吸收产出只乘功法的五种比例：火山 + 默认灵根', () => {
+  // 火 200、土 30，灵根各 20%。修为 = 灵气 × 灵根比例 × 该行比例。
+  const expectVolcano = (id: string): number => {
+    const ratios = techniqueById(id).ratios;
+    return 200 * 0.2 * ratios.fire + 30 * 0.2 * ratios.earth;
+  };
+  close(gainOf('qingmu'), expectVolcano('qingmu'), '青木诀');
+  close(gainOf('liehuo'), expectVolcano('liehuo'), '烈火诀');
+  assert.notEqual(gainOf('qingmu'), gainOf('liehuo'));
+  close(gainOf('qingmu'), 10.6, '青木诀 火 0.25、土 0.1');
 });
 
-test('app：切换 activeSlot / 换槽功法后，单次吸收立即按新功法计算', async () => {
-  const app = await seededApp(['qingmu', 'liehuo', 'houtu', 'gengjin', 'xuanshui']);
+test('app：替换唯一槽后，单次吸收立即按新功法计算', async () => {
+  const { app, repo, id } = await seededApp(['qingmu', 'liehuo', 'houtu', 'gengjin', 'xuanshui']);
+  const stock = { metal: 0, wood: 0, water: 0, fire: 10, earth: 0, void: 0, chaos: 0 };
+  async function withFire(): Promise<MvpCharacter> {
+    await repo.update(id, { qi: { ...stock } });
+    return app.enter(id);
+  }
 
-  // 槽 0 = 青木诀
   await equipOwned(app, 0, 'qingmu');
+  const dry = await app.absorb();
+  assert.equal(dry.blocked, true);
+  assert.equal(dry.blockedReason, 'qi');
+  assert.equal(dry.gain, 0);
+  assert.equal(dry.character.time.day, 1);
+
+  const firstHeld = await withFire();
   const first = await app.absorb();
-  close(first.gain, 10.626, '槽 0 青木诀');
+  close(first.gain, expectClosed(firstHeld, 'qingmu'), '青木诀');
 
-  // 切到槽 1 = 烈火诀
-  await equipOwned(app, 1, 'liehuo');
-  await app.setActiveSlot(1);
+  const secondEquipped = await equipOwned(app, 0, 'liehuo');
+  assert.deepEqual(secondEquipped.techniques, ['liehuo']);
+  const secondHeld = await withFire();
   const second = await app.absorb();
-  close(second.gain, 13.2825, '槽 1 烈火诀');
+  close(second.gain, expectClosed(secondHeld, 'liehuo'), '烈火诀');
 
-  // 槽 2 装庚金诀，再切过去
-  const changed = await equipOwned(app, 2, 'gengjin');
-  assert.equal(changed.techniques[2], 'gengjin');
-  assert.equal(changed.activeSlot, 1); // 装备不改生效槽
-  assert.deepEqual(changed.techniques, ['qingmu', 'liehuo', 'gengjin']);
-  await app.setActiveSlot(2);
+  const thirdEquipped = await equipOwned(app, 0, 'gengjin');
+  assert.deepEqual(thirdEquipped.techniques, ['gengjin']);
+  assert.equal(thirdEquipped.activeSlot, 0);
+  const thirdHeld = await withFire();
   const third = await app.absorb();
-  close(third.gain, 17.71, '槽 2 庚金诀');
+  close(third.gain, expectClosed(thirdHeld, 'gengjin'), '庚金诀');
 
-  // 再换玄水诀，切到槽 2
-  await equipOwned(app, 2, 'xuanshui');
-  await app.setActiveSlot(2);
+  await equipOwned(app, 0, 'xuanshui');
+  const fourthHeld = await withFire();
   const fourth = await app.absorb();
-  close(fourth.gain, 19.92375, '槽 2 玄水诀');
+  close(fourth.gain, expectClosed(fourthHeld, 'xuanshui'), '玄水诀');
+  assert.notEqual(first.gain, second.gain);
+});
+
+test('同一功法只能占唯一槽：再装备另一本会替换，不会留下两槽', async () => {
+  const { app } = await seededApp(['qingmu', 'liehuo']);
+  await equipOwned(app, 0, 'qingmu');
+  const replaced = await equipOwned(app, 0, 'liehuo');
+  assert.deepEqual(replaced.techniques, ['liehuo']);
+  assert.equal(replaced.techniques.length, 1);
+
+  const again = await app.setSlotTechnique(0, 'qingmu');
+  assert.deepEqual(again.techniques, ['qingmu']);
 });
 
 test('setSlotTechnique / equipTechnique / setActiveSlot：未知 id、未拥有、越界都抛错', async () => {
-  const app = await seededApp(['qingmu']);
+  const { app } = await seededApp(['qingmu']);
 
   await assert.rejects(() => app.setSlotTechnique(0, 'bogus'), /未知功法/);
   await assert.rejects(() => app.setSlotTechnique(0, 'liehuo'), /不在背包/);
@@ -174,7 +217,7 @@ test('迁移：旧单 technique（库外）丢弃为 null，不污染背包；�
   const migrated = withDefaults(unknown as unknown as MvpCharacter);
 
   assert.equal('technique' in migrated, false);
-  assert.deepEqual(migrated.techniques, [null, null, null]);
+  assert.deepEqual(migrated.techniques, [null]);
   assert.deepEqual(migrated.inventory, []);
   assert.equal(migrated.activeSlot, 0);
   assert.equal(migrated.stage, '前期');
@@ -182,15 +225,21 @@ test('迁移：旧单 technique（库外）丢弃为 null，不污染背包；�
   // 库内功法：按名字匹配到 id，同时补进背包
   const known = { ...created } as unknown as Record<string, unknown>;
   delete known.techniques;
-  known.technique = { name: '青木诀', absorbRate: 0.4, convertRate: 0.3 };
+  known.technique = { name: '青岚引息', absorbRate: 0.4, convertRate: 0.3 };
   const matched = withDefaults(known as unknown as MvpCharacter);
-  assert.deepEqual(matched.techniques, ['qingmu', null, null]);
+  assert.deepEqual(matched.techniques, ['qingmu']);
   assert.equal(matched.inventory.length, 1);
   assert.equal(matched.inventory[0].techniqueId, 'qingmu');
   assert.equal(matched.inventory[0].fromEventId, 'migrated');
+
+  const legacy = { ...created } as unknown as Record<string, unknown>;
+  delete legacy.techniques;
+  legacy.technique = { name: '青木诀', absorbRate: 0.4, convertRate: 0.3 };
+  const fromOldName = withDefaults(legacy as unknown as MvpCharacter);
+  assert.deepEqual(fromOldName.techniques, ['qingmu']);
 });
 
-test('迁移：既无 technique 也无 techniques → 三空槽；缺 stage / activeSlot 也能补', async () => {
+test('迁移：既无 technique 也无 techniques → 空槽；缺 stage / activeSlot 也能补', async () => {
   const repo = new MemoryCharacterRepository();
   const created = await repo.create({ name: '史前档' });
   const legacy = { ...created } as unknown as Record<string, unknown>;
@@ -201,7 +250,7 @@ test('迁移：既无 technique 也无 techniques → 三空槽；缺 stage / ac
 
   const migrated = withDefaults(legacy as unknown as MvpCharacter);
 
-  assert.deepEqual(migrated.techniques, [null, null, null]);
+  assert.deepEqual(migrated.techniques, [null]);
   assert.deepEqual(migrated.inventory, []);
   assert.equal(migrated.activeSlot, 0);
   assert.equal(migrated.stage, '前期');
@@ -219,7 +268,6 @@ test('迁移：既无 technique 也无 techniques → 三空槽；缺 stage / ac
   assert.equal(rebuilt.stage, '前期');
   assert.equal(rebuilt.nextThreshold, 700);
   assert.equal(rebuilt.cultivationMax, 2800);
-  // 已有三槽（空槽）→ 保持，不被塞默认功法
-  assert.deepEqual(rebuilt.techniques, [null, null, null]);
+  assert.deepEqual(rebuilt.techniques, [null]);
   assert.deepEqual(rebuilt.inventory, []);
 });

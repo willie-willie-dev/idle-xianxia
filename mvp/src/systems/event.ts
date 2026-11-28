@@ -9,12 +9,15 @@
  */
 
 export {
+  accompanyingCultivators,
   applyOption,
   createEventPool,
   createEventSystem,
   eligibleEvents,
+  eventNeedsCompany,
   eventPool,
   pickEvent,
+  suitableCompany,
 } from '../event/index.ts';
 export type { EventPool } from '../event/index.ts';
 export type {

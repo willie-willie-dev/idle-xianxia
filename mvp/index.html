@@ -6,16 +6,16 @@
     <title>登仙 · MVP</title>
     <style>
       :root {
-        color-scheme: dark;
-        --ink: #0d1117;
-        --ink-soft: #161c26;
-        --paper: #e8e3d8;
-        --paper-dim: #b9b2a4;
-        --jade: #7fb79a;
-        --gold: #d8b46a;
-        --blood: #c86a5f;
-        --line: #2a3340;
-        --radius: 10px;
+        color-scheme: light;
+        --ink: #f3ede0;
+        --ink-soft: #faf5e9;
+        --paper: #26221c;
+        --paper-dim: #675e52;
+        --jade: #2a7d5c;
+        --gold: #9a6b20;
+        --blood: #b54534;
+        --line: rgba(154, 118, 58, 0.28);
+        --radius: 14px;
       }
 
       * {
@@ -30,19 +30,24 @@
 
       body {
         min-height: 100vh;
-        background:
-          radial-gradient(1200px 600px at 15% -10%, #1b2733 0%, transparent 60%),
-          radial-gradient(900px 500px at 100% 0%, #24201a 0%, transparent 55%),
-          var(--ink);
+        background: linear-gradient(180deg, #d7e3df 0%, #e4eae4 16%, #eee9dc 42%, var(--ink) 100%);
+        background-attachment: fixed;
         color: var(--paper);
         font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
-        line-height: 1.6;
-        padding: 24px 16px 64px;
+        line-height: 1.65;
+        padding: 28px 20px 72px;
       }
 
       #app {
-        width: min(720px, 100%);
+        width: min(1120px, 100%);
         margin: 0 auto;
+      }
+
+      #screen-game {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 240px;
+        gap: 16px;
+        align-items: start;
       }
 
       .topbar {
@@ -51,7 +56,9 @@
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        margin-bottom: 20px;
+        margin-bottom: 22px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(228, 194, 122, 0.14);
       }
 
       .topbar h1 {
@@ -61,32 +68,23 @@
         font-weight: 500;
       }
 
-      .topbar h1 .sub {
-        margin-left: 10px;
-        font-size: 12px;
-        letter-spacing: 1px;
-        color: var(--paper-dim);
-      }
-
-      .storage-hint {
-        margin: 0;
-        font-size: 12px;
-        color: var(--paper-dim);
-      }
-
       .panel {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.12));
-        border: 1px solid var(--line);
+        background:
+          linear-gradient(180deg, rgba(255, 253, 247, 0.96), rgba(245, 238, 223, 0.94));
+        border: 1px solid rgba(154, 118, 58, 0.34);
         border-radius: var(--radius);
-        padding: 20px;
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+        padding: 24px 26px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.85),
+          0 16px 40px rgba(56, 44, 24, 0.12);
       }
 
       .panel h2 {
-        margin: 0 0 12px;
-        font-size: 18px;
-        font-weight: 500;
-        letter-spacing: 2px;
+        margin: 0 0 14px;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        color: var(--gold);
       }
 
       .panel h3 {
@@ -105,25 +103,73 @@
         display: flex;
         gap: 8px;
         margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+
+      .wuxing-roll {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 0 0 12px;
+        color: var(--paper-dim);
+      }
+
+      .identity-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+        margin: 0 0 12px;
+        color: var(--paper-dim);
+      }
+
+      .identity-row label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      #age-select {
+        flex: 0 0 88px;
+      }
+
+      .avatar-preview,
+      .char-avatar {
+        width: 128px;
+        height: 128px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid rgba(216, 180, 106, 0.45);
+        background: #fff;
       }
 
       input[type='text'],
+      textarea,
       select {
         flex: 1;
         min-width: 0;
-        background: var(--ink-soft);
-        border: 1px solid var(--line);
+        background: #fdfaf2;
+        border: 1px solid rgba(154, 118, 58, 0.34);
         border-radius: 8px;
         color: var(--paper);
         font: inherit;
         font-size: 14px;
         padding: 9px 12px;
+        box-shadow: inset 0 1px 3px rgba(64, 48, 24, 0.08);
       }
 
       input[type='text']:focus,
+      textarea:focus,
       select:focus {
-        outline: 1px solid var(--jade);
-        border-color: var(--jade);
+        outline: 1px solid rgba(154, 107, 32, 0.65);
+        border-color: rgba(154, 107, 32, 0.72);
       }
 
       button {
@@ -131,15 +177,20 @@
         font-size: 14px;
         padding: 9px 16px;
         border-radius: 8px;
-        border: 1px solid rgba(127, 183, 154, 0.5);
-        background: rgba(127, 183, 154, 0.16);
+        border: 1px solid rgba(154, 118, 58, 0.42);
+        background: linear-gradient(180deg, #fffdf8, #f3ead6);
         color: var(--paper);
+        letter-spacing: 0.08em;
         cursor: pointer;
-        transition: background 0.15s ease, transform 0.05s ease;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          0 2px 6px rgba(64, 48, 24, 0.08);
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
       }
 
       button:hover:not(:disabled) {
-        background: rgba(127, 183, 154, 0.28);
+        border-color: rgba(154, 107, 32, 0.72);
+        background: linear-gradient(180deg, #ffffff, #efe3ca);
       }
 
       button:active:not(:disabled) {
@@ -147,20 +198,27 @@
       }
 
       button:disabled {
-        opacity: 0.4;
+        opacity: 0.46;
         cursor: not-allowed;
       }
 
       button.ghost {
-        background: transparent;
-        border-color: var(--line);
+        background: rgba(255, 252, 244, 0.55);
+        box-shadow: none;
+        border-color: rgba(154, 118, 58, 0.3);
         color: var(--paper-dim);
       }
 
+      button.ghost:hover:not(:disabled) {
+        background: rgba(154, 107, 32, 0.08);
+        border-color: rgba(154, 107, 32, 0.55);
+        color: var(--paper);
+      }
+
       button.danger {
-        background: rgba(200, 106, 95, 0.14);
-        border-color: rgba(200, 106, 95, 0.45);
-        color: #e3a49c;
+        background: rgba(181, 69, 52, 0.1);
+        border-color: rgba(181, 69, 52, 0.42);
+        color: #9b3526;
       }
 
       .char-list {
@@ -177,10 +235,11 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 12px 14px;
-        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(154, 118, 58, 0.26);
+        border-radius: 12px;
+        padding: 14px 16px;
+        background: rgba(255, 253, 247, 0.78);
+        box-shadow: 0 2px 8px rgba(64, 48, 24, 0.05);
       }
 
       .char-info {
@@ -231,6 +290,13 @@
         flex-wrap: wrap;
       }
 
+      .game-identity {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
       .game-head h2 {
         margin: 0;
         font-size: 20px;
@@ -248,13 +314,301 @@
         gap: 8px;
       }
 
-      .stats {
+      .ornament-host,
+      .command-deck,
+      .technique-block {
+        position: relative;
+      }
+
+      .ornament-host {
+        isolation: isolate;
+      }
+
+      #screen-game > .game-main {
+        position: relative;
+        z-index: 2;
+      }
+
+      #screen-game > .npc-dock {
+        z-index: 1;
+      }
+
+      .ornament-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .ornament-host > :not(.ornament-layer):not(.event-modal):not(.qi-field):not(.realm-banner) {
+        position: relative;
+        z-index: 1;
+      }
+
+      .qi-field {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+        -webkit-mask-image: linear-gradient(180deg, transparent, #000 56px, #000 calc(100% - 64px), transparent);
+        mask-image: linear-gradient(180deg, transparent, #000 56px, #000 calc(100% - 64px), transparent);
+      }
+
+      .orn-corner,
+      .orn-side {
+        position: absolute;
+        pointer-events: none;
+      }
+
+      .orn-corner {
+        width: 112px;
+        height: 112px;
+        object-fit: contain;
+        z-index: 2;
+      }
+
+      .orn-corner.is-tl { top: -6px; left: -6px; }
+      .orn-corner.is-tr { top: -6px; right: -6px; transform: scaleX(-1); }
+      .orn-corner.is-bl { bottom: -6px; left: -6px; transform: scaleY(-1); }
+      .orn-corner.is-br { bottom: -6px; right: -6px; transform: scale(-1); }
+
+      .orn-side,
+      .orn-edge,
+      .orn-mountains {
+        position: absolute;
+      }
+
+      .orn-side,
+      .orn-edge {
+        z-index: 1;
+        object-fit: fill;
+      }
+
+      .orn-side {
+        top: 64px;
+        height: calc(100% - 128px);
+        width: 22px;
+      }
+
+      .orn-side.is-left { left: 4px; }
+      .orn-side.is-right { right: 4px; transform: scaleX(-1); }
+
+      .orn-edge {
+        left: 64px;
+        width: calc(100% - 128px);
+        height: 18px;
+      }
+
+      .orn-edge.is-top { top: 0; }
+      .orn-edge.is-bottom { bottom: 0; transform: scaleY(-1); }
+
+      .orn-mountains {
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        bottom: 16px;
+        height: 78px;
+        width: auto;
+        object-fit: contain;
+        object-position: center bottom;
+        opacity: 0.42;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .command-deck::before,
+      .technique-block::before {
+        content: '';
+        position: absolute;
+        left: 18%;
+        right: 18%;
+        top: 2px;
+        height: 14px;
+        background: var(--orn-flourish) center / contain no-repeat;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .command-deck > *,
+      .technique-block > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .progress-track,
+      .stamina-track {
+        position: relative;
+      }
+
+      .progress-track::before,
+      .progress-track::after,
+      .stamina-track::before,
+      .stamina-track::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 16px;
+        height: 16px;
+        margin-top: -8px;
+        background: var(--orn-bar-cap) center / contain no-repeat;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .progress-track::before,
+      .stamina-track::before { left: 0; }
+      .progress-track::after,
+      .stamina-track::after { right: 0; transform: scaleX(-1); }
+
+      .slot-button {
+        position: relative;
+      }
+
+      .slot-button::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--orn-slot) center / 100% 100% no-repeat;
+        pointer-events: none;
+        opacity: 0.85;
+        z-index: 0;
+      }
+
+      .slot-face {
+        position: relative;
+        z-index: 1;
+      }
+
+      .command-deck {
+        margin: 12px 0 14px;
+        padding: 20px 12px 12px;
+        border: 1px solid rgba(216, 180, 106, 0.35);
+        border-radius: 12px;
+        background:
+          linear-gradient(180deg, rgba(216, 180, 106, 0.08), transparent 42%),
+          rgba(255, 255, 255, 0.03);
+      }
+
+      .vitals {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-        gap: 6px 16px;
-        margin: 16px 0;
-        font-size: 14px;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 12px;
+      }
+
+      .vital-label {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 6px;
+        font-size: 13px;
+        letter-spacing: 1px;
         color: var(--paper-dim);
+      }
+
+      .vital-label .value {
+        color: var(--gold);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .vital.is-stamina .vital-label .value {
+        color: #9fd4cf;
+      }
+
+      .qi-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 12px 0 4px;
+      }
+
+      .qi-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        letter-spacing: 1px;
+        color: var(--paper-dim);
+      }
+
+      .qi-track {
+        display: flex;
+        height: 22px;
+        border-radius: 4px;
+        border: 1px solid rgba(176, 140, 255, 0.35);
+        background:
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 18px,
+            rgba(255, 255, 255, 0.05) 18px 19px
+          ),
+          rgba(0, 0, 0, 0.28);
+        overflow: hidden;
+      }
+
+      .qi-seg {
+        display: block;
+        height: 100%;
+        min-width: 10px;
+        box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.18);
+      }
+
+      .qi-empty {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .qi-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+      }
+
+      .qi-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--paper);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .qi-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+      }
+
+      .qi-key.is-metal .qi-dot { background: #c69634; }
+      .qi-key.is-wood .qi-dot { background: #3f9154; }
+      .qi-key.is-water .qi-dot { background: #2f7db4; }
+      .qi-key.is-fire .qi-dot { background: #c44a38; }
+      .qi-key.is-earth .qi-dot { background: #a6782e; }
+      .qi-key.is-void .qi-dot { background: #8f887d; }
+      .qi-key.is-chaos .qi-dot { background: #865ec4; }
+
+      .qi-seg.is-metal { background: #e8d5a3; }
+      .qi-seg.is-wood { background: #6aaf72; }
+      .qi-seg.is-water { background: #4c9fd4; }
+      .qi-seg.is-fire { background: #d15a48; }
+      .qi-seg.is-earth { background: #c49a4a; }
+      .qi-seg.is-void { background: #d5d0c8; }
+      .qi-seg.is-chaos { background: #b08cff; }
+
+      @media (max-width: 860px) {
+        #screen-game {
+          grid-template-columns: 1fr;
+        }
+
+        .npc-dock {
+          position: static;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .vitals {
+          grid-template-columns: 1fr;
+        }
       }
 
       .stats span {
@@ -285,24 +639,191 @@
       }
 
       .progress-track {
-        height: 8px;
-        border: 1px solid var(--line);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.04);
+        height: 14px;
+        border: 1px solid rgba(216, 180, 106, 0.65);
+        border-radius: 2px;
+        background: rgba(0, 0, 0, 0.28);
+        box-shadow: inset 0 0 0 3px rgba(216, 180, 106, 0.12);
         overflow: hidden;
       }
 
       .progress-fill {
         height: 100%;
         width: 0%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, rgba(127, 183, 154, 0.8), var(--gold));
-        transition: width 0.2s ease;
+        background:
+          linear-gradient(90deg, #2f6a4e, #d8b46a 78%, #f3e2b0);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+        transition: width 0.32s ease;
+      }
+
+      .stamina-track {
+        height: 10px;
+        border-radius: 0;
+        border-bottom: 2px solid #7ec8c3;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 12px,
+            rgba(126, 200, 195, 0.35) 12px 13px
+          ),
+          rgba(0, 0, 0, 0.28);
+        overflow: hidden;
+      }
+
+      .stamina-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #1a4d62, #9fd4cf);
+        transition: width 0.32s ease;
       }
 
 
+      .radar-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 0 0 16px;
+      }
+
+      .radar-card {
+        min-width: 0;
+        padding: 8px 4px 2px;
+        border-radius: 10px;
+      }
+
+      .radar-card.is-roots {
+        background: rgba(244, 241, 234, 0.08);
+      }
+
+      .radar-card.is-yang {
+        background: rgba(230, 195, 92, 0.14);
+      }
+
+      .radar-card.is-yin {
+        background: rgba(106, 167, 224, 0.14);
+      }
+
+      .radar-caption {
+        margin: 0;
+        text-align: center;
+        font-size: 13px;
+      }
+
+      .radar-caption.is-yang {
+        color: #9a6818;
+      }
+
+      .radar-caption.is-yin {
+        color: #296694;
+      }
+
+      .radar-chart {
+        display: block;
+        width: 100%;
+        max-width: 340px;
+        height: auto;
+        margin: 0 auto;
+        overflow: visible;
+      }
+
+      .radar-web,
+      .radar-axis {
+        fill: none;
+        stroke: rgba(154, 118, 58, 0.3);
+        stroke-width: 1;
+      }
+
+      .radar-fill {
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+      }
+
+      .radar-fill.is-root {
+        fill: rgba(42, 125, 92, 0.24);
+        stroke: #2a7d5c;
+      }
+
+      .radar-fill.is-yang {
+        fill: rgba(176, 124, 32, 0.24);
+        stroke: #b07c20;
+      }
+
+      .radar-fill.is-yin {
+        fill: rgba(46, 114, 164, 0.24);
+        stroke: #2e72a4;
+      }
+
+      .radar-dot {
+        stroke: rgba(251, 247, 238, 0.92);
+        stroke-width: 1.2;
+      }
+
+      .radar-dot.is-metal { fill: #c69634; }
+      .radar-dot.is-wood { fill: #3f9154; }
+      .radar-dot.is-water { fill: #2f7db4; }
+      .radar-dot.is-fire { fill: #c44a38; }
+      .radar-dot.is-earth { fill: #a6782e; }
+
+      .radar-label {
+        fill: var(--paper);
+        font-size: 11px;
+      }
+
+      .radar-icon {
+        pointer-events: none;
+      }
+
+      .paren-callout {
+        font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+        font-size: 1.15em;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        color: var(--gold);
+      }
+
+      .paren-callout.is-block {
+        display: block;
+        margin: 4px 0 8px;
+        font-size: 15px;
+        line-height: 1.6;
+      }
+
+      .paren-note {
+        color: rgba(103, 94, 82, 0.78);
+        font-size: 0.92em;
+        font-weight: 400;
+      }
+
+      .radar-legend {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        margin: 0;
+        font-size: 12px;
+        color: var(--paper-dim);
+      }
+
+      .radar-swatch::before {
+        content: '';
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 4px;
+        border-radius: 2px;
+        vertical-align: -1px;
+      }
+
+      .radar-swatch.is-yang::before {
+        background: var(--gold);
+      }
+
+      .radar-swatch.is-yin::before {
+        background: var(--jade);
+      }
+
       .technique-block {
         margin: 0 0 16px;
+        padding-top: 18px;
       }
 
       .technique-head {
@@ -358,9 +879,103 @@
 
       .technique-hint {
         margin: 8px 0 0;
-        font-size: 13px;
+        font-size: 12px;
+        color: var(--paper-dim);
+      }
+
+      .item-seal {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(236, 228, 208, 0.06);
+        box-shadow: inset 0 0 0 1px rgba(186, 170, 140, 0.22);
+        overflow: hidden;
+      }
+
+      .item-seal::before {
+        content: '';
+        position: absolute;
+        inset: 18%;
+        border-radius: 50%;
+        background: var(--jade-seal) center / cover no-repeat;
+        opacity: 0.16;
+        filter: saturate(0.35) brightness(1.2);
+        pointer-events: none;
+      }
+
+      .item-seal img {
+        position: relative;
+        z-index: 1;
+        width: 76%;
+        height: 76%;
+        margin: 12% auto 0;
+        object-fit: contain;
+        display: block;
+        background: transparent;
+        filter: url(#item-matte);
+      }
+
+      .item-seal.is-metal { border-color: #e8d5a3; }
+      .item-seal.is-wood { border-color: #6aaf72; }
+      .item-seal.is-water { border-color: #4c9fd4; }
+      .item-seal.is-fire { border-color: #d15a48; }
+      .item-seal.is-earth { border-color: #c49a4a; }
+      .item-seal.is-pill { border-radius: 50%; border-color: #d8b46a; }
+      .item-seal.is-herb { border-radius: 40% 40% 12px 12px; border-color: #6aaf72; }
+      .item-seal.is-seal { border-color: #c86a5f; }
+
+      .slot-face {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .absorb-table {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 10px;
+      }
+
+      .absorb-row {
+        display: grid;
+        grid-template-columns: 4.6em repeat(7, minmax(0, 1fr));
+        gap: 4px;
+        align-items: center;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .absorb-row.is-head {
+        color: var(--paper-dim);
+        letter-spacing: 1px;
+      }
+
+      .absorb-name {
+        color: var(--paper);
+      }
+
+      .absorb-cell {
+        text-align: right;
+      }
+
+      .absorb-cell.is-full {
+        color: var(--jade);
+      }
+
+      .absorb-cell.is-mid {
         color: var(--gold);
-        opacity: 0.85;
+      }
+
+      .absorb-cell.is-zero {
+        color: var(--paper-dim);
+      }
+
+      .absorb-cell.is-harm {
+        color: var(--blood);
       }
 
       .inventory-block {
@@ -442,7 +1057,7 @@
         border: 1px solid var(--line);
         border-radius: 999px;
         padding: 2px 9px;
-        background: rgba(255, 255, 255, 0.03);
+        background: rgba(255, 253, 247, 0.8);
         font-size: 12px;
         color: var(--paper-dim);
         font-variant-numeric: tabular-nums;
@@ -456,8 +1071,8 @@
       }
 
       .root-chip.is-element {
-        border-color: rgba(216, 180, 106, 0.45);
-        background: rgba(216, 180, 106, 0.08);
+        border-color: rgba(154, 118, 58, 0.48);
+        background: rgba(196, 152, 62, 0.14);
         color: var(--gold);
       }
 
@@ -470,30 +1085,74 @@
         flex-wrap: wrap;
         gap: 8px;
         align-items: center;
-        padding-top: 4px;
-        border-top: 1px solid var(--line);
-        margin-top: 8px;
-        padding-top: 16px;
+        margin-top: 10px;
       }
 
-      .location-pick {
+      .npc-dock {
+        position: sticky;
+        top: 12px;
+        padding: 18px 16px 22px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      .npc-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .npc-chip {
+        flex: 1 1 96px;
+        min-width: 96px;
+        padding: 8px 10px;
+        text-align: left;
+      }
+
+      .npc-chip small {
+        display: block;
+        color: var(--paper-dim);
+        font-size: 12px;
+      }
+
+      .npc-history {
+        max-height: 220px;
+        overflow: auto;
+        margin: 8px 0 12px;
+      }
+
+      .event-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
         display: flex;
         align-items: center;
-        gap: 8px;
-        font-size: 13px;
-        color: var(--paper-dim);
+        justify-content: center;
+        padding: 24px;
       }
 
-      .location-pick select {
-        padding: 7px 10px;
+      .event-modal.hidden {
+        display: none;
+      }
+
+      .event-modal-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(42, 36, 28, 0.38);
       }
 
       .event-panel {
-        margin-top: 16px;
-        border: 1px solid rgba(216, 180, 106, 0.35);
-        border-radius: 8px;
+        position: relative;
+        z-index: 1;
+        width: min(660px, 100%);
+        max-height: min(88vh, 860px);
+        overflow: auto;
+        margin: 0;
+        border: 1px solid rgba(154, 118, 58, 0.45);
+        border-radius: 12px;
         padding: 14px;
-        background: rgba(216, 180, 106, 0.06);
+        background: #faf5e9;
       }
 
       .event-panel h3 {
@@ -507,7 +1166,7 @@
 
       .event-kind {
         display: inline-block;
-        margin: 0 0 8px;
+        margin: 0 6px 8px 0;
         padding: 0 8px;
         border: 1px solid rgba(216, 180, 106, 0.5);
         border-radius: 999px;
@@ -519,9 +1178,38 @@
         vertical-align: middle;
       }
 
+      .event-axes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 8px;
+      }
+
+      .event-axes:empty {
+        display: none;
+      }
+
+      .event-axis {
+        display: inline-block;
+        padding: 0 8px;
+        border: 1px solid rgba(42, 125, 92, 0.45);
+        border-radius: 999px;
+        background: rgba(42, 125, 92, 0.12);
+        color: var(--jade);
+        font-size: 12px;
+        letter-spacing: 1px;
+        line-height: 22px;
+      }
+
+      .event-axis.is-related {
+        border-color: rgba(154, 118, 58, 0.34);
+        background: transparent;
+        color: var(--paper-dim);
+      }
+
       .event-kind.is-daily {
-        border-color: rgba(185, 178, 164, 0.4);
-        background: rgba(185, 178, 164, 0.08);
+        border-color: rgba(154, 118, 58, 0.34);
+        background: rgba(154, 118, 58, 0.08);
         color: var(--paper-dim);
       }
 
@@ -585,6 +1273,25 @@
         line-height: 1.7;
       }
 
+      .event-check {
+        margin: 0 0 12px;
+        padding: 8px 10px;
+        border: 1px solid rgba(154, 118, 58, 0.3);
+        border-radius: 8px;
+        background: rgba(154, 118, 58, 0.08);
+      }
+
+      .event-panel .event-check p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--paper);
+      }
+
+      .event-panel .event-check p.is-tier {
+        color: var(--gold);
+      }
+
       .log {
         display: flex;
         flex-direction: column;
@@ -625,117 +1332,2009 @@
         color: var(--blood);
         font-size: 13px;
       }
+
+      /* ── 浮生视觉系统：亮色宣纸青玉鎏金（统一层级变量） ── */
+      :root {
+        --xx-ink: #ebe5d6;
+        --xx-ink-2: #f5efe1;
+        --xx-panel: #faf5e8;
+        --xx-panel-2: #fffcf4;
+        --xx-edge: rgba(156, 118, 56, 0.42);
+        --xx-edge-soft: rgba(156, 118, 56, 0.22);
+        --xx-gold: #9a6b20;
+        --xx-gold-hi: #7c5110;
+        --xx-jade: #247857;
+        --xx-jade-deep: #1b5c43;
+        --xx-azure: #2c6f96;
+        --xx-cinnabar: #b54534;
+        --xx-violet: #764fb5;
+        --xx-text: #26221c;
+        --xx-text-dim: #675e52;
+
+        /* 材质与景深层：宣纸卷面 / 案台 / 下凹槽 / 浮起件 */
+        --surface-scroll:
+          radial-gradient(640px 260px at 50% 0%, rgba(255, 252, 240, 0.95), rgba(250, 244, 229, 0.5) 56%, transparent 78%),
+          radial-gradient(500px 240px at 18% 100%, rgba(125, 186, 154, 0.1), transparent 72%),
+          linear-gradient(180deg, #fbf7ec 0%, #f4ecdb 54%, #ede2cc 100%);
+        --surface-deck:
+          radial-gradient(460px 160px at 50% 0%, rgba(255, 254, 248, 0.92), transparent 74%),
+          linear-gradient(180deg, rgba(255, 253, 247, 0.92), rgba(246, 238, 222, 0.94));
+        --surface-well: linear-gradient(180deg, #e5dac3, #efe6d3);
+        --surface-raised: linear-gradient(180deg, #fffefb, #f7efe0);
+        --shadow-well:
+          inset 0 2px 5px rgba(62, 46, 22, 0.15),
+          inset 0 0 0 1px rgba(154, 118, 58, 0.16);
+        --shadow-raised:
+          inset 0 1px 0 rgba(255, 255, 255, 0.92),
+          0 3px 10px rgba(62, 46, 22, 0.08);
+        --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+      }
+
+      body {
+        background:
+          radial-gradient(960px 440px at 50% -60px, rgba(255, 252, 242, 0.85), transparent 65%),
+          linear-gradient(180deg, #d7e3df 0%, #e4eae4 16%, #eee9dc 42%, #e6decc 100%);
+        background-attachment: fixed;
+      }
+
+      .topbar {
+        justify-content: center;
+        border-bottom-color: rgba(154, 118, 58, 0.24);
+      }
+
+      .topbar h1 {
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: 0.42em;
+        background: linear-gradient(180deg, #6b4610, #9d6f22 62%, #7a5214);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        text-shadow: none;
+      }
+
+      #app {
+        position: relative;
+        z-index: 1;
+      }
+
+      #screen-game {
+        grid-template-columns: minmax(0, 1fr) 256px;
+        gap: 22px;
+        color: var(--xx-text);
+      }
+
+      /* 卷面大底：宣纸底 + 微噪点纸纹 */
+      #screen-list > .panel,
+      #screen-create > .panel,
+      #screen-game > .game-main,
+      #screen-game > .npc-dock {
+        border: 1px solid rgba(156, 118, 56, 0.42);
+        border-radius: 0;
+        background: var(--surface-scroll);
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 253, 245, 0.72),
+          inset 0 1px 0 rgba(255, 255, 255, 0.85),
+          0 18px 46px rgba(56, 44, 24, 0.14);
+      }
+
+      #screen-list > .panel::after,
+      #screen-create > .panel::after,
+      #screen-game > .game-main::after,
+      #screen-game > .npc-dock::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: var(--paper-grain);
+        background-size: 160px 160px;
+        opacity: 0.055;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      #screen-list > .panel,
+      #screen-create > .panel,
+      #screen-game > .game-main {
+        padding: 96px 108px 84px 124px;
+      }
+
+      .ornament-host {
+        position: relative;
+      }
+
+      #screen-game .orn-corner {
+        width: 84px;
+        height: 84px;
+        opacity: 0.92;
+      }
+
+      #screen-game .orn-side {
+        opacity: 0.62;
+      }
+
+      .orn-mountains {
+        opacity: 0.24;
+        filter: sepia(0.25) contrast(0.95);
+      }
+
+      /* 破境横幅（悬浮于案头顶缘，不挤占布局） */
+      .realm-banner {
+        position: absolute;
+        top: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 8;
+        display: inline-flex;
+        align-items: baseline;
+        gap: 12px;
+        padding: 10px 30px;
+        border-top: 1px solid rgba(168, 124, 46, 0.75);
+        border-bottom: 1px solid rgba(168, 124, 46, 0.55);
+        background: linear-gradient(
+          90deg,
+          rgba(252, 247, 236, 0) 0%,
+          rgba(253, 248, 236, 0.96) 16%,
+          rgba(248, 236, 206, 0.98) 50%,
+          rgba(253, 248, 236, 0.96) 84%,
+          rgba(252, 247, 236, 0) 100%
+        );
+        box-shadow: 0 10px 28px rgba(64, 48, 20, 0.16);
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      .realm-banner-title {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 0.28em;
+        color: #7c5110;
+      }
+
+      .realm-banner-sub {
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        color: var(--xx-jade);
+      }
+
+      .realm-banner.is-showing {
+        animation: banner-unfurl 2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+
+      /* 角色牌头：头像/篆印 + 境界铭牌 + 周次历印 */
+      #screen-game .game-head {
+        align-items: center;
+        padding-bottom: 18px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid var(--xx-edge-soft);
+      }
+
+      #screen-game .game-identity {
+        gap: 16px;
+        align-items: center;
+      }
+
+      #screen-game .char-avatar {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(166, 124, 52, 0.85);
+        box-shadow:
+          0 0 0 4px rgba(251, 247, 236, 0.95),
+          0 0 0 5px rgba(166, 124, 52, 0.42),
+          0 6px 16px rgba(58, 44, 22, 0.14);
+        object-fit: cover;
+      }
+
+      #screen-game .char-seal {
+        display: inline-grid;
+        place-items: center;
+        width: 66px;
+        height: 66px;
+        flex: 0 0 66px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(166, 124, 52, 0.78);
+        background:
+          radial-gradient(circle at 35% 30%, #fffdf7, #efe3c6 76%);
+        box-shadow:
+          inset 0 0 0 4px rgba(251, 247, 236, 0.92),
+          inset 0 0 0 5px rgba(166, 124, 52, 0.36),
+          0 6px 16px rgba(58, 44, 22, 0.12);
+        color: #7c5110;
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: 0;
+        line-height: 1;
+      }
+
+      #screen-game .game-head h2 {
+        display: inline-block;
+        margin: 0 0 6px;
+        font-size: clamp(26px, 4vw, 34px);
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        background-image: linear-gradient(180deg, #2d251b 10%, #6b4b18 92%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      #screen-game .meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        font-size: 13px;
+        letter-spacing: 1px;
+        color: var(--xx-text-dim);
+      }
+
+      #screen-game #char-realm {
+        display: inline-block;
+        padding: 1px 11px;
+        border: 1px solid rgba(42, 125, 92, 0.45);
+        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(42, 125, 92, 0.14), rgba(42, 125, 92, 0.08));
+        color: #1c5e44;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      }
+
+      #screen-game #char-realm[data-realm='筑基'] {
+        border-color: rgba(166, 120, 36, 0.56);
+        background: linear-gradient(180deg, rgba(206, 158, 66, 0.22), rgba(182, 134, 46, 0.12));
+        color: #754b0c;
+      }
+
+      #screen-game #char-realm[data-realm='金丹'],
+      #screen-game #char-realm[data-realm='元婴'],
+      #screen-game #char-realm[data-realm='化神'] {
+        border-color: rgba(181, 69, 52, 0.52);
+        background: linear-gradient(180deg, rgba(196, 86, 66, 0.2), rgba(168, 62, 46, 0.1));
+        color: #8c2a1b;
+      }
+
+      #screen-game .week-stamp {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 2px;
+        padding: 1px 8px;
+        border: 1px solid rgba(156, 118, 56, 0.34);
+        border-radius: 4px;
+        background: rgba(255, 252, 244, 0.78);
+        font-size: 12px;
+        color: var(--xx-text-dim);
+        font-variant-numeric: tabular-nums;
+      }
+
+      #screen-game #char-day {
+        color: var(--xx-gold-hi);
+        font-weight: 600;
+      }
+
+      /* 按钮：象牙漆面 + 古金边，按主次拉开层级 */
+      #screen-game button {
+        border: 1px solid rgba(156, 118, 56, 0.38);
+        border-radius: 9px;
+        background: var(--surface-raised);
+        color: var(--xx-text);
+        letter-spacing: 0.12em;
+        box-shadow: var(--shadow-raised);
+        transition:
+          background 0.2s ease,
+          border-color 0.2s ease,
+          box-shadow 0.2s ease,
+          filter 0.2s ease,
+          transform 0.14s ease;
+      }
+
+      #screen-game button:hover:not(:disabled) {
+        border-color: rgba(154, 107, 32, 0.72);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.96),
+          0 5px 14px rgba(62, 46, 22, 0.12);
+        transform: translateY(-1px);
+      }
+
+      #screen-game button:active:not(:disabled) {
+        transform: translateY(1px);
+        box-shadow: inset 0 1px 3px rgba(62, 46, 22, 0.16);
+      }
+
+      #screen-game button:disabled {
+        opacity: 0.48;
+        filter: saturate(0.35);
+        box-shadow: none;
+      }
+
+      #screen-game #btn-absorb {
+        min-width: 122px;
+        padding: 10px 20px;
+        border-color: rgba(158, 62, 44, 0.75);
+        background: linear-gradient(180deg, #cf6f54, #a84735 56%, #8c3627);
+        color: #fffaf3;
+        font-weight: 600;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 240, 224, 0.38),
+          0 5px 14px rgba(156, 58, 40, 0.24);
+      }
+
+      #screen-game #btn-absorb::before {
+        content: '◆';
+        margin-right: 7px;
+        font-size: 10px;
+        color: rgba(255, 236, 198, 0.9);
+        vertical-align: 1px;
+      }
+
+      #screen-game #btn-event {
+        border-color: rgba(34, 108, 80, 0.72);
+        background: linear-gradient(180deg, #3f9174, #266c53 68%, #1d5742);
+        color: #f6fffb;
+        font-weight: 600;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.28),
+          0 4px 12px rgba(28, 92, 68, 0.2);
+      }
+
+      #screen-game #btn-event::before {
+        content: '◈';
+        margin-right: 6px;
+        font-size: 11px;
+        color: rgba(220, 255, 238, 0.88);
+        vertical-align: 1px;
+      }
+
+      #screen-game #btn-breakthrough:not(:disabled) {
+        min-width: 104px;
+        border-color: rgba(166, 118, 32, 0.88);
+        background: linear-gradient(180deg, #f3dc9f, #d8ae56 50%, #b58832);
+        color: #2f1d05;
+        font-weight: 700;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 252, 238, 0.78),
+          0 0 0 1px rgba(176, 128, 42, 0.35),
+          0 4px 18px rgba(186, 138, 44, 0.34);
+        animation: breakthrough-aura 2.8s ease-in-out infinite;
+      }
+
+      #screen-game #btn-breakthrough:not(:disabled)::before {
+        content: '✦';
+        margin-right: 6px;
+        font-size: 11px;
+        color: #5b3a0c;
+        vertical-align: 1px;
+      }
+
+      #screen-game #btn-absorb:hover:not(:disabled),
+      #screen-game #btn-event:hover:not(:disabled),
+      #screen-game #btn-breakthrough:not(:disabled):hover {
+        filter: brightness(1.05);
+      }
+
+      #screen-game .actions .ghost,
+      #screen-game #btn-back {
+        background: rgba(255, 252, 245, 0.7);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+        color: var(--xx-text-dim);
+        border-color: rgba(156, 118, 56, 0.32);
+      }
+
+      #screen-game .actions .ghost:hover:not(:disabled),
+      #screen-game #btn-back:hover:not(:disabled) {
+        background: rgba(156, 118, 56, 0.1);
+        color: var(--xx-text);
+        border-color: rgba(154, 107, 32, 0.62);
+        filter: none;
+      }
+
+      #screen-game select {
+        border: 1px solid rgba(156, 118, 56, 0.38);
+        background: #fdfaf2;
+        color: var(--xx-text);
+        box-shadow: var(--shadow-well);
+      }
+
+      #screen-game .hint {
+        color: var(--xx-text-dim);
+        font-size: 12px;
+      }
+
+      /* 区块标题：牌匾 */
+      #screen-game .technique-head,
+      #screen-game .panel h3,
+      #screen-game .qi-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 10px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        color: var(--xx-gold-hi);
+      }
+
+      #screen-game .technique-head::after,
+      #screen-game .panel h3::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(156, 118, 56, 0.45), transparent);
+      }
+
+      /* 案台状态区 */
+      #screen-game .command-deck {
+        margin: 20px 0 26px;
+        padding: 20px 20px 18px;
+        border: 1px solid rgba(156, 118, 56, 0.34);
+        border-radius: 14px;
+        background: var(--surface-deck);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.92),
+          0 8px 22px rgba(62, 46, 22, 0.08);
+      }
+
+      #screen-game .command-deck::before,
+      #screen-game .technique-block::before {
+        opacity: 0.55;
+      }
+
+      #screen-game .command-deck.is-tremor {
+        animation: tremor 0.34s ease;
+      }
+
+      #screen-game .vitals {
+        gap: 18px;
+      }
+
+      #screen-game .vital,
+      #screen-game .qi-bars {
+        position: relative;
+      }
+
+      #screen-game .vital-label {
+        align-items: baseline;
+        margin-bottom: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        color: var(--xx-text);
+      }
+
+      #screen-game .vital-label .value {
+        font-size: 18px;
+        letter-spacing: 0.5px;
+        color: var(--xx-gold-hi);
+        font-variant-numeric: tabular-nums;
+      }
+
+      #screen-game .vital.is-stamina .vital-label .value {
+        color: var(--xx-azure);
+      }
+
+      /* 飘字数值反馈 */
+      .float-delta {
+        position: absolute;
+        top: -6px;
+        right: 4px;
+        z-index: 6;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+        pointer-events: none;
+        text-shadow: 0 1px 4px rgba(255, 252, 244, 0.95);
+        animation: float-up 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      }
+
+      .float-delta.is-gold { color: #8c5a10; }
+      .float-delta.is-jade { color: #1e6e4e; }
+      .float-delta.is-blood { color: #a83828; }
+
+      /* 凹槽轨道 + 慢速河形内流 */
+      #screen-game .progress-track,
+      #screen-game .stamina-track {
+        background: var(--surface-well);
+        box-shadow: var(--shadow-well);
+      }
+
+      #screen-game .progress-track {
+        height: 20px;
+        border: 1px solid rgba(156, 118, 56, 0.45);
+        border-radius: 10px;
+      }
+
+      #screen-game .progress-track::before,
+      #screen-game .progress-track::after,
+      #screen-game .stamina-track::before,
+      #screen-game .stamina-track::after {
+        display: none;
+      }
+
+      #screen-game .progress-fill {
+        position: relative;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #2d9470, #5eb88e 36%, #cf9f48 76%, #e0b960);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.5),
+          0 0 8px rgba(186, 140, 48, 0.24);
+        overflow: hidden;
+      }
+
+      #screen-game .progress-fill::before,
+      #screen-game .stamina-fill::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          105deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0.42) 45%,
+          rgba(255, 255, 255, 0.08) 55%,
+          transparent 100%
+        );
+        background-size: 220% 100%;
+        animation: qi-stream 6s linear infinite;
+        pointer-events: none;
+      }
+
+      #screen-game .progress-fill::after {
+        content: '';
+        position: absolute;
+        inset: 0 0 52% 0;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.36), transparent);
+        pointer-events: none;
+      }
+
+      #screen-game .stamina-track {
+        height: 14px;
+        border: 1px solid rgba(44, 111, 150, 0.38);
+        border-radius: 7px;
+        background:
+          repeating-linear-gradient(90deg, transparent 0 16px, rgba(62, 46, 22, 0.08) 16px 18px),
+          var(--surface-well);
+      }
+
+      #screen-game .stamina-fill {
+        position: relative;
+        border-radius: 7px;
+        background: linear-gradient(90deg, #2c78a8, #58a6cf 72%, #8ecae6);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        overflow: hidden;
+      }
+
+      #screen-game .qi-bars {
+        margin: 18px 0 6px;
+        gap: 8px;
+      }
+
+      #screen-game .qi-track {
+        height: 26px;
+        padding: 3px;
+        border: 1px solid rgba(134, 94, 196, 0.32);
+        border-radius: 13px;
+        background: var(--surface-well);
+        box-shadow: var(--shadow-well);
+        gap: 2px;
+      }
+
+      #screen-game .qi-seg {
+        position: relative;
+        border-radius: 9px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        overflow: hidden;
+      }
+
+      #screen-game .qi-seg::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        background-size: 240% 100%;
+        animation: qi-stream 8s linear infinite;
+        pointer-events: none;
+      }
+
+      #screen-game .qi-seg.is-metal { background: linear-gradient(180deg, #f3d78a, #c99a3a); }
+      #screen-game .qi-seg.is-wood { background: linear-gradient(180deg, #74c986, #358d4d); }
+      #screen-game .qi-seg.is-water { background: linear-gradient(180deg, #6eb9e8, #2b7ab5); }
+      #screen-game .qi-seg.is-fire { background: linear-gradient(180deg, #ea846c, #c44432); }
+      #screen-game .qi-seg.is-earth { background: linear-gradient(180deg, #deb468, #a27228); }
+      #screen-game .qi-seg.is-void { background: linear-gradient(180deg, #d8d2c6, #9f988c); }
+      #screen-game .qi-seg.is-chaos { background: linear-gradient(180deg, #b898ea, #754eb8); }
+
+      #screen-game .qi-legend {
+        gap: 6px;
+      }
+
+      #screen-game .qi-key {
+        padding: 2px 9px 2px 6px;
+        border: 1px solid rgba(156, 118, 56, 0.24);
+        border-radius: 999px;
+        background: rgba(255, 253, 247, 0.82);
+        font-size: 12px;
+        color: var(--xx-text);
+      }
+
+      #screen-game .qi-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+      }
+
+      #screen-game .actions {
+        gap: 10px;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(156, 118, 56, 0.2);
+        align-items: center;
+      }
+
+      #screen-game .actions button {
+        min-width: 84px;
+        padding: 9px 16px;
+        font-size: 14px;
+      }
+
+      /* 灵根 / 性格命盘 */
+      #screen-game .radar-row {
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+
+      #screen-game .radar-card {
+        border: 1px solid rgba(156, 118, 56, 0.24);
+        border-radius: 14px;
+        padding: 14px 8px 10px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          0 4px 14px rgba(62, 46, 22, 0.06);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      #screen-game .radar-card.is-roots {
+        border-top: 2px solid rgba(42, 125, 92, 0.62);
+        background:
+          radial-gradient(200px 110px at 50% 0%, rgba(42, 125, 92, 0.09), transparent 72%),
+          rgba(255, 253, 247, 0.88);
+      }
+
+      #screen-game .radar-card.is-yang {
+        border-top: 2px solid rgba(176, 124, 32, 0.65);
+        background:
+          radial-gradient(200px 110px at 50% 0%, rgba(196, 146, 48, 0.1), transparent 72%),
+          rgba(255, 253, 246, 0.88);
+      }
+
+      #screen-game .radar-card.is-yin {
+        border-top: 2px solid rgba(44, 111, 150, 0.6);
+        background:
+          radial-gradient(200px 110px at 50% 0%, rgba(44, 111, 150, 0.09), transparent 72%),
+          rgba(252, 253, 255, 0.86);
+      }
+
+      #screen-game .radar-card:hover {
+        border-color: rgba(154, 107, 32, 0.5);
+      }
+
+      #screen-game .radar-card .technique-head {
+        justify-content: center;
+      }
+
+      #screen-game .radar-card .technique-head::after {
+        display: none;
+      }
+
+      #screen-game .radar-caption {
+        font-weight: 600;
+        letter-spacing: 3px;
+      }
+
+      #screen-game .radar-web {
+        stroke: rgba(154, 118, 58, 0.24);
+      }
+
+      #screen-game .radar-web.is-outer {
+        stroke: rgba(154, 118, 58, 0.44);
+      }
+
+      #screen-game .radar-axis {
+        stroke: rgba(154, 118, 58, 0.26);
+      }
+
+      #screen-game .radar-axis.is-main {
+        stroke: rgba(168, 118, 30, 0.82);
+        stroke-width: 1.7;
+      }
+
+      #screen-game .radar-main-halo {
+        fill: rgba(206, 154, 52, 0.16);
+        stroke: rgba(168, 118, 30, 0.55);
+        stroke-width: 1.2;
+      }
+
+      #screen-game .radar-vertex.is-root {
+        fill: #247857;
+        stroke: rgba(255, 253, 247, 0.95);
+        stroke-width: 1.4;
+      }
+
+      #screen-game .radar-vertex.is-yang {
+        fill: #b07c20;
+        stroke: rgba(255, 253, 247, 0.95);
+        stroke-width: 1.4;
+      }
+
+      #screen-game .radar-vertex.is-yin {
+        fill: #2c6f96;
+        stroke: rgba(255, 253, 247, 0.95);
+        stroke-width: 1.4;
+      }
+
+      #screen-game .radar-vertex.is-main {
+        fill: #9a6412;
+        stroke: rgba(255, 248, 224, 0.98);
+        stroke-width: 1.8;
+      }
+
+      #screen-game .radar-label {
+        font-size: 18px;
+        font-weight: 500;
+        fill: #2d261d;
+        paint-order: stroke fill;
+        stroke: rgba(255, 253, 247, 0.94);
+        stroke-width: 5px;
+        stroke-linejoin: round;
+      }
+
+      #screen-game .radar-label.is-main {
+        fill: #845410;
+        font-weight: 600;
+      }
+
+      /* 功法槽与比例表 */
+      #screen-game .slot-button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 60px;
+        padding: 8px 16px 8px 14px;
+        border: 1px solid rgba(156, 118, 56, 0.45);
+        border-radius: 12px;
+        background:
+          radial-gradient(240px 70px at 0% 50%, rgba(206, 158, 66, 0.14), transparent 72%),
+          var(--surface-raised);
+        color: #5c3c0c;
+        font-size: 16px;
+        letter-spacing: 3px;
+        box-shadow: var(--shadow-raised);
+      }
+
+      #screen-game .slot-button::before {
+        content: none;
+      }
+
+      #screen-game .slot-button.is-active::after {
+        color: var(--xx-jade);
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+
+      #screen-game .slot-button.is-active:hover:not(:disabled) {
+        border-color: rgba(154, 107, 32, 0.72);
+      }
+
+      #screen-game .slot-select {
+        flex-basis: 160px;
+        align-self: stretch;
+      }
+
+      #screen-game .absorb-table {
+        margin-top: 10px;
+        border: 1px solid rgba(156, 118, 56, 0.28);
+        border-radius: 10px;
+        background: var(--surface-well);
+        box-shadow: var(--shadow-well);
+        overflow: hidden;
+      }
+
+      #screen-game .absorb-row {
+        grid-template-columns: 5.2em repeat(5, minmax(0, 1fr));
+        padding: 7px 12px;
+      }
+
+      #screen-game .absorb-row + .absorb-row {
+        border-top: 1px solid rgba(156, 118, 56, 0.16);
+      }
+
+      #screen-game .absorb-row.is-head {
+        background: rgba(156, 118, 56, 0.12);
+        color: var(--xx-gold-hi);
+      }
+
+      /* 物品印鉴：浅宣纸透明圆底 + 柔和五行/品级色边 */
+      #screen-game .item-seal {
+        --seal-accent: rgba(156, 118, 56, 0.44);
+        width: 52px;
+        height: 52px;
+        flex-basis: 52px;
+        border: none;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 38%, rgba(255, 253, 247, 0.92), rgba(235, 224, 200, 0.65));
+        box-shadow:
+          inset 0 0 0 1.2px var(--seal-accent),
+          0 2px 6px color-mix(in srgb, var(--seal-accent) 24%, transparent);
+      }
+
+      #screen-game .item-seal::before {
+        opacity: 0.14;
+        filter: saturate(0.45) brightness(1.05);
+      }
+
+      #screen-game .item-seal.is-metal { --seal-accent: rgba(178, 134, 42, 0.68); }
+      #screen-game .item-seal.is-wood { --seal-accent: rgba(48, 136, 86, 0.65); }
+      #screen-game .item-seal.is-water { --seal-accent: rgba(44, 116, 168, 0.65); }
+      #screen-game .item-seal.is-fire { --seal-accent: rgba(190, 74, 54, 0.65); }
+      #screen-game .item-seal.is-earth { --seal-accent: rgba(158, 112, 42, 0.68); }
+      #screen-game .item-seal.is-pill { --seal-accent: rgba(176, 132, 46, 0.68); }
+      #screen-game .item-seal.is-herb { --seal-accent: rgba(48, 136, 86, 0.65); }
+      #screen-game .item-seal.is-seal { --seal-accent: rgba(182, 72, 58, 0.68); }
+
+      /* 背包：物品格 + 已装备暗金识别 */
+      #screen-game .inventory-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 10px;
+      }
+
+      #screen-game .inventory-row {
+        flex-wrap: nowrap;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid rgba(156, 118, 56, 0.26);
+        border-radius: 12px;
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-raised);
+        transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+      }
+
+      #screen-game .inventory-row:hover {
+        border-color: rgba(154, 107, 32, 0.56);
+        transform: translateY(-1px);
+      }
+
+      #screen-game .inventory-row.is-equipped {
+        border-color: rgba(168, 122, 40, 0.62);
+        border-left: 3px solid #b58328;
+        background:
+          radial-gradient(200px 80px at 0% 50%, rgba(206, 158, 66, 0.16), transparent 72%),
+          var(--surface-raised);
+      }
+
+      #screen-game .inventory-info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      #screen-game .inventory-name {
+        display: block;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        color: var(--xx-text);
+      }
+
+      #screen-game .inventory-meta {
+        display: block;
+        font-size: 12px;
+        color: var(--xx-jade);
+        white-space: nowrap;
+      }
+
+      #screen-game .inventory-actions button {
+        padding: 5px 12px;
+        font-size: 13px;
+      }
+
+      #screen-game .inventory-equip.is-equipped {
+        border-color: rgba(42, 125, 92, 0.48);
+        color: var(--xx-jade);
+        background: rgba(42, 125, 92, 0.1);
+      }
+
+      /* 修行日志：下凹卷槽 */
+      #screen-game .log {
+        gap: 2px;
+        padding: 10px 12px 12px;
+        border: 1px solid rgba(156, 118, 56, 0.28);
+        border-radius: 12px;
+        background: var(--surface-well);
+        box-shadow: var(--shadow-well);
+        font-family: inherit;
+        font-size: 13px;
+        line-height: 1.75;
+      }
+
+      #screen-game .log-row {
+        padding: 6px 4px 6px 12px;
+        color: var(--xx-text-dim);
+        border-left: 2px solid rgba(156, 118, 56, 0.36);
+      }
+
+      #screen-game .log-row.good {
+        color: var(--xx-jade);
+        border-left-color: var(--xx-jade);
+      }
+
+      #screen-game .log-row.bad {
+        color: var(--xx-cinnabar);
+        border-left-color: var(--xx-cinnabar);
+      }
+
+      /* 同世侧栏：境界环色 + 变动玉点 */
+      #screen-game > .npc-dock {
+        position: relative;
+        padding: 72px 20px 64px 44px;
+      }
+
+      #screen-game > .npc-dock .orn-corner {
+        width: 64px;
+        height: 64px;
+      }
+
+      #screen-game > .npc-dock .orn-side {
+        top: 40px;
+        height: calc(100% - 80px);
+        width: 14px;
+      }
+
+      #screen-game > .npc-dock .orn-edge {
+        left: 40px;
+        width: calc(100% - 80px);
+        height: 12px;
+      }
+
+      #screen-game .npc-bar {
+        gap: 10px;
+      }
+
+      #screen-game .npc-chip {
+        position: relative;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid rgba(156, 118, 56, 0.26);
+        border-radius: 12px;
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-raised);
+        letter-spacing: 1px;
+        transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+      }
+
+      #screen-game .npc-chip:hover:not(:disabled) {
+        border-color: rgba(154, 107, 32, 0.58);
+        background:
+          radial-gradient(150px 70px at 0% 50%, rgba(42, 125, 92, 0.1), transparent 72%),
+          var(--surface-raised);
+        transform: translateY(-1px);
+      }
+
+      #screen-game .npc-chip.has-update {
+        border-color: rgba(42, 125, 92, 0.48);
+      }
+
+      #screen-game .npc-glyph {
+        display: inline-grid;
+        place-items: center;
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        border: 1.5px solid rgba(42, 125, 92, 0.62);
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #f4fbf7, #d9ece3);
+        color: #1c5e44;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 0;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          0 0 0 2px rgba(255, 253, 247, 0.92);
+      }
+
+      #screen-game .npc-chip[data-realm='筑基'] .npc-glyph {
+        border-color: rgba(168, 122, 40, 0.78);
+        background: radial-gradient(circle at 35% 30%, #fffaf0, #eedbb2);
+        color: #754b0c;
+      }
+
+      #screen-game .npc-chip[data-realm='金丹'] .npc-glyph,
+      #screen-game .npc-chip[data-realm='元婴'] .npc-glyph,
+      #screen-game .npc-chip[data-realm='化神'] .npc-glyph {
+        border-color: rgba(181, 69, 52, 0.72);
+        background: radial-gradient(circle at 35% 30%, #fff5f2, #f0cfc6);
+        color: #8c2a1b;
+      }
+
+      #screen-game .npc-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1;
+      }
+
+      #screen-game .npc-name {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 3px;
+        color: var(--xx-text);
+      }
+
+      #screen-game .npc-chip small {
+        color: var(--xx-text-dim);
+        letter-spacing: 0;
+      }
+
+      #screen-game .npc-pip {
+        width: 7px;
+        height: 7px;
+        flex: 0 0 7px;
+        border-radius: 50%;
+        background: var(--xx-jade);
+        box-shadow: 0 0 6px rgba(42, 125, 92, 0.65);
+        animation: pip-pulse 2.4s ease-in-out infinite;
+      }
+
+      /* 历练 / 同世卷轴弹窗 */
+      #screen-game .event-modal-backdrop {
+        background: rgba(38, 32, 24, 0.42);
+        backdrop-filter: blur(6px);
+      }
+
+      #screen-game .event-panel {
+        padding: 48px 46px 34px;
+        border: 1px solid rgba(156, 118, 56, 0.48);
+        border-radius: 12px;
+        background:
+          radial-gradient(460px 180px at 50% 0%, rgba(255, 253, 246, 0.96), transparent 72%),
+          linear-gradient(180deg, #fcf8ee, #efe5d0);
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 255, 255, 0.76),
+          0 24px 60px rgba(42, 32, 18, 0.24);
+      }
+
+      #screen-game .event-panel.is-modal-scroll .orn-corner {
+        width: 46px;
+        height: 46px;
+        opacity: 0.88;
+      }
+
+      #screen-game .event-panel.is-modal-scroll .orn-corner.is-tl { top: 4px; left: 4px; }
+      #screen-game .event-panel.is-modal-scroll .orn-corner.is-tr { top: 4px; right: 4px; }
+      #screen-game .event-panel.is-modal-scroll .orn-corner.is-bl { bottom: 4px; left: 4px; }
+      #screen-game .event-panel.is-modal-scroll .orn-corner.is-br { bottom: 4px; right: 4px; }
+
+      #screen-game .event-panel.is-modal-scroll .orn-side {
+        top: 34px;
+        height: calc(100% - 68px);
+        width: 11px;
+        opacity: 0.52;
+      }
+
+      #screen-game .event-panel.is-modal-scroll .orn-side.is-left { left: 2px; }
+      #screen-game .event-panel.is-modal-scroll .orn-side.is-right { right: 2px; }
+
+      #screen-game .event-panel.is-modal-scroll .orn-edge {
+        left: 34px;
+        width: calc(100% - 68px);
+        height: 10px;
+        opacity: 0.56;
+      }
+
+      #screen-game .event-panel.is-modal-scroll .orn-edge.is-top { top: 2px; }
+      #screen-game .event-panel.is-modal-scroll .orn-edge.is-bottom { bottom: 2px; }
+
+      .orn-cloud-top {
+        position: absolute;
+        top: -28px;
+        right: 18px;
+        width: 126px;
+        opacity: 0.32;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      #screen-game .event-panel h3 {
+        font-size: 20px;
+        letter-spacing: 0.22em;
+        color: #6b4610;
+      }
+
+      #screen-game .event-panel h3::after {
+        display: none;
+      }
+
+      #screen-game .event-panel p {
+        font-size: 15px;
+        line-height: 1.85;
+        color: var(--xx-text);
+      }
+
+      #screen-game .event-option {
+        position: relative;
+        padding: 12px 16px 12px 18px;
+        line-height: 1.7;
+        border-color: rgba(156, 118, 56, 0.34);
+        border-left: 3px solid rgba(168, 122, 40, 0.55);
+        background:
+          linear-gradient(90deg, rgba(206, 158, 66, 0.1), rgba(255, 253, 247, 0.92) 40%);
+      }
+
+      #screen-game .event-option:hover:not(:disabled) {
+        border-color: rgba(154, 107, 32, 0.72);
+        border-left-color: #9a6b20;
+        background:
+          linear-gradient(90deg, rgba(206, 158, 66, 0.2), rgba(255, 254, 250, 0.98) 48%);
+        transform: translateX(2px);
+      }
+
+      #screen-game .event-result {
+        background: rgba(42, 125, 92, 0.08);
+        border-left-color: rgba(42, 125, 92, 0.72);
+      }
+
+      #screen-game .event-delta {
+        border-color: rgba(42, 125, 92, 0.45);
+        background: rgba(42, 125, 92, 0.12);
+        color: #1b5c42;
+        animation: delta-in 0.28s ease both;
+        animation-delay: calc(var(--i, 0) * 70ms);
+      }
+
+      /* ── 历练 / 闭关打坐 卷轴动画舞台 ── */
+      .scene-stage {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        max-height: 280px;
+        margin: 8px 0 14px;
+        border: 1px solid rgba(156, 118, 56, 0.52);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #efe6d2;
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 253, 245, 0.72),
+          0 8px 24px rgba(56, 44, 22, 0.14);
+      }
+
+      .scene-stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        box-shadow:
+          inset 0 0 0 3px rgba(251, 247, 236, 0.36),
+          inset 0 -36px 40px rgba(34, 26, 14, 0.24);
+        z-index: 2;
+      }
+
+      .scene-art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform-origin: 55% 48%;
+        will-change: transform;
+      }
+
+      .scene-art.is-animating {
+        animation: scene-drift 16s ease-in-out infinite alternate;
+      }
+
+      .scene-stage.is-meditate .scene-art {
+        transform-origin: 62% 52%;
+      }
+
+      .scene-stage.is-meditate .scene-art.is-animating {
+        animation: scene-meditate-zoom 14s ease-in-out infinite alternate;
+      }
+
+      .scene-fx {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .scene-bar {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 8px;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .scene-caption {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 11px;
+        border: 1px solid rgba(246, 232, 198, 0.65);
+        border-radius: 999px;
+        background: rgba(252, 248, 238, 0.84);
+        backdrop-filter: blur(4px);
+        color: #4a3512;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        box-shadow: 0 2px 8px rgba(42, 30, 12, 0.14);
+      }
+
+      #screen-game .scene-replay {
+        pointer-events: auto;
+        min-width: auto;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border-color: rgba(246, 232, 198, 0.72);
+        background: rgba(252, 248, 238, 0.86);
+        backdrop-filter: blur(4px);
+        color: #5c4014;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        box-shadow: 0 2px 8px rgba(42, 30, 12, 0.14);
+      }
+
+      #screen-game .scene-replay:hover:not(:disabled) {
+        background: rgba(255, 253, 247, 0.98);
+        border-color: rgba(154, 107, 32, 0.72);
+      }
+
+      /* ── 闭关打坐结算弹窗 ── */
+      #screen-game .absorb-panel {
+        width: min(680px, 100%);
+        padding: 20px 26px 18px;
+      }
+
+      #screen-game .absorb-panel .scene-stage {
+        max-height: 224px;
+        margin: 6px 0 10px;
+      }
+
+      .absorb-head {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        margin-bottom: 4px;
+      }
+
+      .absorb-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .absorb-tech-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 10px 2px 4px;
+        border: 1px solid rgba(156, 118, 56, 0.42);
+        border-radius: 999px;
+        background: rgba(255, 253, 247, 0.88);
+        color: #6b4610;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+      }
+
+      #screen-game .absorb-tech-badge .item-seal {
+        width: 24px;
+        height: 24px;
+        flex-basis: 24px;
+      }
+
+      .absorb-time-badge {
+        display: inline-block;
+        padding: 2px 9px;
+        border: 1px solid rgba(44, 111, 150, 0.36);
+        border-radius: 999px;
+        background: rgba(44, 111, 150, 0.08);
+        color: #255d80;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .absorb-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        margin: 8px 0 10px;
+      }
+
+      .absorb-stat {
+        padding: 7px 11px;
+        border: 1px solid rgba(156, 118, 56, 0.28);
+        border-radius: 10px;
+        background: rgba(255, 253, 247, 0.88);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        animation: delta-in 0.3s ease both;
+        animation-delay: calc(var(--i, 0) * 65ms);
+      }
+
+      .absorb-stat-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 3px;
+      }
+
+      .absorb-stat-label {
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        color: var(--xx-text-dim);
+      }
+
+      .absorb-stat-delta {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 0 7px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .absorb-stat-delta.is-gain {
+        background: rgba(42, 125, 92, 0.14);
+        color: #1b5c42;
+        border: 1px solid rgba(42, 125, 92, 0.34);
+      }
+
+      .absorb-stat-delta.is-gold {
+        background: rgba(196, 146, 48, 0.16);
+        color: #7c5110;
+        border: 1px solid rgba(168, 122, 40, 0.4);
+      }
+
+      .absorb-stat-delta.is-cost {
+        background: rgba(181, 69, 52, 0.11);
+        color: #9e3525;
+        border: 1px solid rgba(181, 69, 52, 0.32);
+      }
+
+      .absorb-stat-delta.is-time {
+        background: rgba(44, 111, 150, 0.1);
+        color: #255d80;
+        border: 1px solid rgba(44, 111, 150, 0.3);
+      }
+
+      .absorb-stat-values {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--xx-text);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .absorb-stat-values .arrow {
+        margin: 0 5px;
+        color: var(--xx-text-dim);
+        font-weight: 400;
+      }
+
+      .absorb-section-title {
+        margin: 8px 0 5px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        color: var(--xx-gold-hi);
+      }
+
+      .absorb-breakdown {
+        border: 1px solid rgba(156, 118, 56, 0.28);
+        border-radius: 10px;
+        background: var(--surface-well);
+        box-shadow: var(--shadow-well);
+        overflow: hidden;
+      }
+
+      .absorb-line {
+        display: grid;
+        grid-template-columns: 4.8em 5.2em minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 11px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        animation: delta-in 0.26s ease both;
+        animation-delay: calc(var(--i, 0) * 55ms);
+      }
+
+      .absorb-line + .absorb-line {
+        border-top: 1px solid rgba(156, 118, 56, 0.15);
+      }
+
+      .absorb-line.is-head {
+        background: rgba(156, 118, 56, 0.12);
+        color: var(--xx-gold-hi);
+        font-size: 12px;
+        font-weight: 600;
+        animation: none;
+      }
+
+      .absorb-line.is-total {
+        background: rgba(255, 253, 247, 0.65);
+        font-weight: 600;
+        color: #5c3c0c;
+      }
+
+      .absorb-line-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+      }
+
+      .absorb-line-note {
+        color: var(--xx-text-dim);
+        font-size: 12px;
+      }
+
+      .absorb-line-gain {
+        text-align: right;
+        font-weight: 600;
+        color: #1b5c42;
+      }
+
+      .absorb-line-gain.is-zero {
+        color: var(--xx-text-dim);
+        font-weight: 400;
+      }
+
+      .absorb-line-gain.is-neg {
+        color: #9e3525;
+      }
+
+      .absorb-callout {
+        margin: 10px 0 0;
+        padding: 8px 12px;
+        border-left: 3px solid #b58328;
+        border-radius: 0 8px 8px 0;
+        background: rgba(206, 158, 66, 0.14);
+        color: #6b4610;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .absorb-npcs {
+        margin: 8px 0 10px;
+        padding: 6px 10px;
+        border: 1px solid rgba(156, 118, 56, 0.2);
+        border-radius: 8px;
+        background: rgba(255, 253, 247, 0.62);
+        color: var(--xx-text-dim);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .absorb-footer {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 12px;
+      }
+
+      @keyframes scene-drift {
+        0% { transform: scale(1.02) translate(0, 0); }
+        100% { transform: scale(1.08) translate(-1.6%, -1.2%); }
+      }
+
+      @keyframes scene-meditate-zoom {
+        0% { transform: scale(1.01) translate(0, 0); }
+        100% { transform: scale(1.07) translate(-1.2%, -0.8%); }
+      }
+
+      @media (max-width: 560px) {
+        .absorb-stats {
+          grid-template-columns: 1fr;
+        }
+        .absorb-line {
+          grid-template-columns: 4.2em 4.4em minmax(0, 1fr) auto;
+          font-size: 12px;
+          padding: 6px 8px;
+        }
+      }
+
+      .char-item {
+        transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+      }
+
+      .char-item:hover {
+        border-color: rgba(154, 107, 32, 0.56);
+        background: rgba(255, 254, 250, 0.96);
+      }
+
+      /* 天空云影 */
+      .sky {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 0;
+      }
+
+      .sky img {
+        position: absolute;
+        object-fit: contain;
+      }
+
+      .sky .far {
+        width: min(180px, 20vw);
+        top: -96px;
+        left: -64px;
+        opacity: 0.42;
+        transform: scaleX(-1);
+      }
+
+      .sky .near {
+        width: min(190px, 22vw);
+        top: -108px;
+        right: -72px;
+        opacity: 0.46;
+      }
+
+      /* 响应式 */
+      @media (max-width: 900px) {
+        #screen-game {
+          grid-template-columns: minmax(0, 1fr) 232px;
+          gap: 14px;
+        }
+
+        #screen-game > .game-main {
+          padding: 68px 34px 64px 40px;
+        }
+
+        #screen-game > .npc-dock {
+          padding: 58px 16px 52px 32px;
+        }
+
+        #screen-game .npc-glyph {
+          flex-basis: 34px;
+          width: 34px;
+          height: 34px;
+          font-size: 16px;
+        }
+
+        #screen-game .actions button {
+          min-width: 0;
+          padding: 8px 12px;
+          font-size: 14px;
+        }
+      }
+
+      @media (max-width: 860px) {
+        #screen-game {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+
+        #screen-game > .npc-dock {
+          position: static;
+        }
+      }
+
+      @media (max-width: 640px) {
+        #screen-list > .panel,
+        #screen-create > .panel,
+        #screen-game > .game-main {
+          padding: 56px 20px 54px;
+        }
+
+        #screen-game .event-panel {
+          padding: 36px 22px 26px;
+        }
+      }
+
+      /* 动效：短、克制，系统开了减少动态则全部关掉 */
+      .screen:not(.hidden) {
+        animation: screen-in 0.28s ease;
+      }
+
+      input[type='text'],
+      textarea,
+      select {
+        transition: border-color 0.16s ease, outline-color 0.16s ease;
+      }
+
+      .log-row {
+        animation: row-in 0.22s ease;
+      }
+
+      .event-modal:not(.hidden) .event-modal-backdrop {
+        animation: veil-in 0.2s ease;
+      }
+
+      .event-modal:not(.hidden) .event-panel {
+        animation: scroll-open 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .is-tick {
+        animation: tick 0.42s ease;
+      }
+
+      @keyframes screen-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes veil-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes scroll-open {
+        from { opacity: 0; transform: translateY(10px) scaleY(0.97); }
+        to { opacity: 1; transform: none; }
+      }
+
+      @keyframes row-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes tick {
+        from { opacity: 0.45; }
+        to { opacity: 1; }
+      }
+
+      @keyframes qi-stream {
+        0% { background-position: 180% 0; }
+        100% { background-position: -60% 0; }
+      }
+
+      @keyframes breakthrough-aura {
+        0%, 100% {
+          box-shadow:
+            inset 0 1px 0 rgba(255, 252, 238, 0.78),
+            0 0 0 1px rgba(176, 128, 42, 0.35),
+            0 4px 16px rgba(186, 138, 44, 0.28);
+        }
+        50% {
+          box-shadow:
+            inset 0 1px 0 rgba(255, 252, 238, 0.92),
+            0 0 0 2px rgba(196, 146, 48, 0.55),
+            0 4px 26px rgba(186, 138, 44, 0.5);
+        }
+      }
+
+      @keyframes float-up {
+        0% { opacity: 0; transform: translateY(6px); }
+        18% { opacity: 1; transform: translateY(0); }
+        78% { opacity: 1; transform: translateY(-16px); }
+        100% { opacity: 0; transform: translateY(-24px); }
+      }
+
+      @keyframes tremor {
+        0%, 100% { transform: translateX(0); }
+        22% { transform: translateX(-3px); }
+        45% { transform: translateX(3px); }
+        68% { transform: translateX(-2px); }
+        85% { transform: translateX(1.5px); }
+      }
+
+      @keyframes delta-in {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: none; }
+      }
+
+      @keyframes banner-unfurl {
+        0% { opacity: 0; transform: translate(-50%, -8px) scaleX(0.92); }
+        16% { opacity: 1; transform: translate(-50%, 0) scaleX(1); }
+        80% { opacity: 1; transform: translate(-50%, 0) scaleX(1); }
+        100% { opacity: 0; transform: translate(-50%, -6px) scaleX(0.96); }
+      }
+
+      @keyframes pip-pulse {
+        0%, 100% { opacity: 0.6; transform: scale(0.92); }
+        50% { opacity: 1; transform: scale(1.12); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .screen:not(.hidden),
+        .log-row,
+        .event-modal:not(.hidden) .event-modal-backdrop,
+        .event-modal:not(.hidden) .event-panel,
+        .is-tick,
+        #screen-game .progress-fill::before,
+        #screen-game .stamina-fill::before,
+        #screen-game .qi-seg::after,
+        #screen-game #btn-breakthrough:not(:disabled),
+        #screen-game .command-deck.is-tremor,
+        #screen-game .event-delta,
+        #screen-game .npc-pip,
+        .float-delta,
+        .realm-banner.is-showing {
+          animation: none;
+        }
+
+        .progress-fill,
+        .stamina-fill,
+        button,
+        .char-item,
+        .inventory-row,
+        .npc-chip,
+        input,
+        textarea,
+        select {
+          transition: none;
+        }
+      }
     </style>
   </head>
   <body>
+    <svg xmlns="http://www.w3.org/2000/svg" width="1" height="1" style="position:absolute;overflow:hidden" aria-hidden="true">
+      <filter id="item-matte" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix" result="lum" values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"/>
+        <feBlend in="SourceGraphic" in2="lum" mode="difference" result="diff"/>
+        <feColorMatrix in="diff" type="matrix" result="chroma" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  14 14 14 0 -0.45"/>
+        <feColorMatrix in="SourceGraphic" type="matrix" result="bright" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.55 8.58 0.87 0 -1.35"/>
+        <feComposite in="chroma" in2="bright" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="matte"/>
+        <feComposite in="SourceGraphic" in2="matte" operator="in"/>
+      </filter>
+    </svg>
+    <div class="sky" aria-hidden="true">
+      <img class="far" alt="" />
+      <img class="near" alt="" />
+    </div>
     <div id="app">
       <header class="topbar">
-        <h1>登仙<span class="sub">MVP 最小可玩循环</span></h1>
-        <p class="storage-hint" id="storage-hint"></p>
+        <h1>登仙</h1>
       </header>
 
       <div id="fatal" class="fatal hidden"></div>
 
       <!-- 屏 1：角色列表 -->
       <main id="screen-list" class="screen">
-        <section class="panel">
+        <section class="panel ornament-host">
           <h2>角色列表</h2>
           <p class="error" id="list-error"></p>
-          <div class="create-row">
-            <input id="name-input" type="text" maxlength="12" placeholder="道号（如：沈青）" />
-            <button id="btn-create" type="button">新建角色</button>
-          </div>
+          <button id="btn-open-create" type="button">新建角色</button>
           <ul id="char-list" class="char-list"></ul>
           <p class="hint" id="list-empty">尚无角色，先起一个道号。</p>
         </section>
       </main>
 
+      <main id="screen-create" class="screen hidden">
+        <section class="panel ornament-host">
+          <h2>新建角色</h2>
+          <p class="error" id="create-error"></p>
+          <div class="create-row">
+            <button id="btn-random-name" type="button" class="ghost">随机</button>
+            <input id="name-input" type="text" maxlength="12" placeholder="道号" />
+            <p class="paren-callout is-block">如：沈青</p>
+          </div>
+          <div id="wuxing-roll" class="wuxing-roll" aria-label="五行"></div>
+          <button id="btn-reroll-wuxing" type="button" class="ghost">重掷五行</button>
+          <div class="identity-row">
+            <span>性别</span>
+            <label><input type="radio" name="gender" value="male" checked /> 男性</label>
+            <label><input type="radio" name="gender" value="female" /> 女性</label>
+            <label>年龄
+              <select id="age-select" aria-label="年龄"></select>
+            </label>
+          </div>
+          <label class="field">头像描述
+            <textarea id="avatar-desc" maxlength="400" placeholder="脸、发、衣着。可以自己写，也可以点随机。"></textarea>
+          </label>
+          <div class="create-row">
+            <button id="btn-avatar-random" type="button" class="ghost">随机头像</button>
+            <button id="btn-avatar-desc" type="button" class="ghost">按描述生成</button>
+            <button id="btn-avatar-accept" type="button" class="ghost">用这张</button>
+          </div>
+          <p id="avatar-status" class="hint"></p>
+          <img id="avatar-preview" class="avatar-preview hidden" alt="定妆" />
+          <div class="create-row">
+            <button id="btn-create-back" type="button" class="ghost">返回列表</button>
+            <button id="btn-create" type="button">新建角色</button>
+          </div>
+        </section>
+      </main>
+
       <!-- 屏 2：游戏页 -->
       <main id="screen-game" class="screen hidden">
-        <section class="panel">
+        <section class="panel game-main ornament-host">
+          <canvas id="qi-field" class="qi-field" aria-hidden="true"></canvas>
+          <div id="realm-banner" class="realm-banner hidden" role="status" aria-live="polite"></div>
           <div class="game-head">
-            <div>
-              <h2 id="char-name">—</h2>
-              <p class="meta">
-                <span id="char-realm">炼气·前期</span> · 第 <span id="char-day">1</span> 天
-              </p>
+            <div class="game-identity">
+              <img id="char-avatar" class="char-avatar hidden" alt="" />
+              <span id="char-seal" class="char-seal hidden" aria-hidden="true"></span>
+              <div>
+                <h2 id="char-name">—</h2>
+                <p class="meta">
+                  <span id="char-gender">男性</span> · <span id="char-age">18</span> 岁 ·
+                  <span id="char-realm" data-realm="炼气">炼气·前期</span> ·
+                  <span class="week-stamp">第 <span id="char-day">1</span> 周</span>
+                </p>
+              </div>
             </div>
             <div class="head-actions">
               <button id="btn-back" type="button" class="ghost">返回列表</button>
-              <button id="btn-delete" type="button" class="danger">删除角色</button>
             </div>
           </div>
 
-          <div class="stats">
-            <p>修为：<span id="char-cultivation">0</span> / <span id="char-cultivation-max">400</span></p>
-            <p>突破所需：<span id="char-threshold">100</span></p>
-            <p>五行主属：<span id="char-element">木</span> 体力 <span id="char-stamina">100 / 100</span></p>
-            <p>阶位：<span id="char-stage">前期</span></p>
+          <div class="command-deck">
+            <div class="vitals">
+              <div class="vital is-cultivation">
+                <p class="vital-label">
+                  <span>修为</span>
+                  <span class="value" id="char-progress">0 / 100</span>
+                </p>
+                <div
+                  class="progress-track"
+                  role="progressbar"
+                  aria-label="修为，分母为突破所需"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                >
+                  <div id="char-progress-bar" class="progress-fill"></div>
+                </div>
+              </div>
+              <div class="vital is-stamina">
+                <p class="vital-label">
+                  <span>体力</span>
+                  <span class="value" id="char-stamina">100 / 100</span>
+                </p>
+                <div class="stamina-track" aria-hidden="true">
+                  <div id="char-stamina-bar" class="stamina-fill"></div>
+                </div>
+              </div>
+            </div>
+            <div id="char-qi" class="qi-bars" aria-label="灵气"></div>
+            <div class="actions">
+              <button id="btn-absorb" type="button">闭关打坐</button>
+              <button id="btn-breakthrough" type="button">突破</button>
+              <button id="btn-event" type="button" class="ghost">历练</button>
+              <button id="btn-storyline" type="button" class="ghost">故事线</button>
+              <button id="btn-rest" type="button" class="ghost">打坐</button>
+            </div>
+            <p id="breakthrough-hint" class="hint"></p>
+          </div>
+
+          <div class="radar-row">
+            <section class="radar-card is-roots">
+              <p class="technique-head">灵根</p>
+              <div id="char-roots" class="radar-host" aria-label="灵根"></div>
+            </section>
+            <section class="radar-card is-yang">
+              <p class="radar-caption is-yang">性格 · 阳</p>
+              <div id="char-personality-yang" class="radar-host" aria-label="性格阳"></div>
+            </section>
+            <section class="radar-card is-yin">
+              <p class="radar-caption is-yin">性格 · 阴</p>
+              <div id="char-personality-yin" class="radar-host" aria-label="性格阴"></div>
+            </section>
           </div>
 
           <div class="technique-block">
-            <p class="technique-head">
-              功法（点击槽位切换生效；下拉只列背包里已拥有的功法）
-            </p>
-            <div id="technique-slots" class="technique-slots" aria-label="功法三槽位"></div>
+            <p class="technique-head">功法</p>
+            <p class="hint">下拉只列背包里已有的功法</p>
+            <div id="technique-slots" class="technique-slots" aria-label="功法槽"></div>
             <p id="char-technique-hint" class="technique-hint hidden">
               尚未习得功法，先去历练
             </p>
           </div>
 
           <div class="inventory-block">
-            <p class="technique-head">
-              背包（功法只能从历练中获得，装备到槽位后才生效）
-            </p>
+            <p class="technique-head">背包</p>
+            <p class="hint">功法从历练获得，装备后才生效</p>
             <div id="inventory" class="inventory-list" aria-label="背包"></div>
           </div>
 
-          <div class="char-progress">
-            <p class="progress-head">
-              <span>修为进度</span>
-              <span class="value" id="char-progress">0 / 100</span>
-            </p>
-            <div
-              class="progress-track"
-              role="progressbar"
-              aria-label="修为进度"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="0"
-            >
-              <div id="char-progress-bar" class="progress-fill"></div>
+
+          <div
+            id="event-modal"
+            class="event-modal hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="event-title"
+          >
+            <div class="event-modal-backdrop"></div>
+            <div id="event-panel" class="event-panel ornament-host is-modal-scroll hidden">
+              <h3 id="event-title"></h3>
+              <div id="event-axes" class="event-axes"></div>
+              <div id="event-stage" class="scene-stage is-lianxi hidden">
+                <img class="scene-art" alt="" />
+                <canvas class="scene-fx" aria-hidden="true"></canvas>
+                <div class="scene-bar">
+                  <span class="scene-caption"></span>
+                </div>
+              </div>
+              <p id="event-text"></p>
+              <div id="event-options" class="event-options"></div>
+              <div id="event-result" class="event-result hidden">
+                <div id="event-result-choice" class="event-result-choice"></div>
+                <p id="event-result-text"></p>
+                <div id="event-result-check" class="event-check hidden" aria-label="历练判定"></div>
+                <div id="event-result-deltas" class="event-result-deltas"></div>
+                <button id="btn-event-continue" type="button" class="ghost">完成</button>
+              </div>
             </div>
           </div>
 
-          <div id="char-roots" class="roots-row" aria-label="灵根七通道"></div>
-
-          <div class="actions">
-            <label class="location-pick">
-              灵地
-              <select id="location-select"></select>
-            </label>
-            <button id="btn-absorb" type="button">吸收灵气</button>
-            <button id="btn-breakthrough" type="button">突破</button>
-            <button id="btn-event" type="button" class="ghost">历练</button>
-            <button id="btn-rest" type="button" class="ghost">打坐</button>
+          <div
+            id="absorb-modal"
+            class="event-modal hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="absorb-title"
+          >
+            <div class="event-modal-backdrop"></div>
+            <div id="absorb-panel" class="event-panel absorb-panel ornament-host is-modal-scroll">
+              <div class="absorb-head">
+                <h3 id="absorb-title">闭关打坐</h3>
+                <div class="absorb-badges">
+                  <span id="absorb-tech-badge" class="absorb-tech-badge"></span>
+                  <span id="absorb-time-badge" class="absorb-time-badge"></span>
+                </div>
+              </div>
+              <div id="absorb-stage" class="scene-stage is-meditate">
+                <img class="scene-art" alt="闭关打坐" />
+                <canvas class="scene-fx" aria-hidden="true"></canvas>
+                <div class="scene-bar">
+                  <span class="scene-caption">闭关吐纳 · 引气归元</span>
+                  <button id="btn-absorb-replay" type="button" class="scene-replay">重播动画</button>
+                </div>
+              </div>
+              <div id="absorb-stats" class="absorb-stats" aria-label="核心数值变化"></div>
+              <p class="absorb-section-title">灵气炼化明细</p>
+              <div id="absorb-breakdown" class="absorb-breakdown" aria-label="灵气炼化明细"></div>
+              <p id="absorb-callout" class="absorb-callout hidden"></p>
+              <div id="absorb-npcs" class="absorb-npcs hidden"></div>
+              <div class="absorb-footer">
+                <button id="btn-absorb-close" type="button">完成</button>
+              </div>
+            </div>
           </div>
-          <p id="breakthrough-hint" class="hint"></p>
 
-          <div id="event-panel" class="event-panel hidden">
-            <h3 id="event-title"></h3>
-            <p id="event-text"></p>
-            <div id="event-options" class="event-options"></div>
-            <div id="event-result" class="event-result hidden">
-              <div id="event-result-choice" class="event-result-choice"></div>
-              <p id="event-result-text"></p>
-              <div id="event-result-deltas" class="event-result-deltas"></div>
-              <button id="btn-event-continue" type="button" class="ghost">继续</button>
+          <div
+            id="npc-modal"
+            class="event-modal hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="npc-name"
+          >
+            <div class="event-modal-backdrop"></div>
+            <div class="event-panel ornament-host is-modal-scroll">
+              <h3 id="npc-name"></h3>
+              <p id="npc-status"></p>
+              <p id="npc-roots"></p>
+              <p id="npc-personality"></p>
+              <div id="npc-history" class="log npc-history" aria-label="修行记录"></div>
+              <button id="btn-npc-close" type="button" class="ghost">返回</button>
             </div>
           </div>
 
           <h3>修行日志</h3>
           <div id="log" class="log"></div>
         </section>
+        <aside class="npc-dock ornament-host" aria-label="同世修士">
+          <p class="technique-head">同世</p>
+          <div id="npc-bar" class="npc-bar"></div>
+        </aside>
       </main>
     </div>
 

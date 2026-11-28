@@ -5,9 +5,10 @@
  * 允许持有事件池引用（仍不碰 DOM、存储、时间）。
  */
 
-import type { Realm } from '../types.ts';
+import type { Personality, Realm, WuXing } from '../types.ts';
+import { eventPool } from './catalog.ts';
 import { pickEvent } from './picker.ts';
-import { eventPool } from './pool.ts';
+import type { CompanyMember } from './picker.ts';
 import type { EventPool } from './pool.ts';
 import { applyOption } from './resolver.ts';
 import type { GameEvent, ResolveResult } from './types.ts';
@@ -22,6 +23,10 @@ export interface EventCharacterView {
   time: { day: number };
   /** 日常事件 id → 上次完成日。 */
   dailyDone?: Record<string, number>;
+  /** 有性格门槛的事件要用。不传则带门槛的事件不进候选。 */
+  personality?: Personality;
+  /** 这名角色自己的同世。不传则所有 together 事件都换掉。 */
+  companions?: readonly CompanyMember[];
 }
 
 /** `next()` 的返回：事件 + 推进后的种子。 */
@@ -34,11 +39,13 @@ export interface NextEventResult {
 export interface EventResolveView {
   cultivation: number;
   rngSeed: number;
+  personality?: Personality;
+  element?: WuXing;
 }
 
 /** 事件系统服务。 */
 export interface EventSystem {
-  /** 抽一条当前境界与阶位的事件；奇遇优先，否则取冷却已过的日常。`event === null` 表示两者都没有。 */
+  /** 抽一条当前境界与阶位的事件；奇遇优先，否则取冷却已过的日常。本阶还有事件时不会是 null。 */
   next(character: EventCharacterView): NextEventResult;
   /** 结算指定事件 + 选项；未知事件 / 越界选项抛错。 */
   resolve(
@@ -73,6 +80,8 @@ export function createEventSystem(deps: EventSystemDeps = {}): EventSystem {
           dailyDone: character.dailyDone ?? {},
           day: character.time.day,
           seed: character.rngSeed,
+          personality: character.personality,
+          companions: character.companions,
         },
         pool,
       );
@@ -82,7 +91,12 @@ export function createEventSystem(deps: EventSystemDeps = {}): EventSystem {
       const event = pool.byId(eventId);
       if (event === null) throw new Error(`未知事件：${eventId}`);
       return applyOption(
-        { cultivation: character.cultivation, rngSeed: character.rngSeed },
+        {
+          cultivation: character.cultivation,
+          rngSeed: character.rngSeed,
+          personality: character.personality,
+          element: character.element,
+        },
         event,
         optionIndex,
       );
@@ -92,10 +106,30 @@ export function createEventSystem(deps: EventSystemDeps = {}): EventSystem {
   };
 }
 
-export { eligibleEvents, pickEvent } from './picker.ts';
+export {
+  accompanyingCultivators,
+  eligibleEvents,
+  eventNeedsCompany,
+  pickEvent,
+  suitableCompany,
+} from './picker.ts';
 export { applyOption } from './resolver.ts';
-export { createEventPool, eventPool } from './pool.ts';
+export { createEventPool } from './pool.ts';
+export { eventPool } from './catalog.ts';
 export type { EventPool } from './pool.ts';
+export {
+  findEventKind,
+  listEventKinds,
+  listEventSources,
+  recordCompletion,
+  registerEventKind,
+  registerEventSource,
+} from './registry.ts';
+export type {
+  CompletionMode,
+  EventKindModule,
+  EventSourceModule,
+} from './registry.ts';
 export type {
   EventOption,
   EventPoolQuery,

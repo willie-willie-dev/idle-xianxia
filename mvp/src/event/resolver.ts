@@ -4,14 +4,33 @@
  * 纯函数，不碰 DOM、存储、时间。
  */
 
-import { DEFAULT_EVENT_GAIN } from '../data/balance.ts';
+import { DEFAULT_EVENT_GAIN, techniquesOfRealm } from '../data/balance.ts';
+import { describeAdventureCheck } from '../systems/personality.ts';
+import { variantOutcome } from './copy.ts';
 import { nextSeed } from '../systems/rng.ts';
+import type { Personality, WuXing } from '../types.ts';
 import type { GameEvent, ResolveResult } from './types.ts';
 
 /** 结算所需的角色切片；`MvpCharacter` 可直接传入。 */
 export interface ResolveState {
   cultivation: number;
   rngSeed: number;
+  /** 带上性格和主属性时，修为按成败四档缩放。 */
+  personality?: Personality;
+  element?: WuXing;
+}
+
+/**
+ * 从本境五本里取下标。
+ * 种子推进后再打散：直接对 5 取模会恒定抽到同一本。
+ */
+function realmBookIndex(seed: number, length: number): number {
+  if (length <= 0) return 0;
+  let x = nextSeed(seed);
+  x = Math.imul(x ^ (x >>> 16), 0x7feb352d) >>> 0;
+  x = Math.imul(x ^ (x >>> 15), 0x846ca68b) >>> 0;
+  x = (x ^ (x >>> 16)) >>> 0;
+  return x % length;
 }
 
 /** 选项里的功法 id 去重整理（忽略非字符串与空串）。 */
@@ -56,18 +75,29 @@ export function applyOption(
     typeof option.cultivationGain === 'number' && Number.isFinite(option.cultivationGain)
       ? option.cultivationGain
       : 0;
-  const gain = declared > 0 ? declared : DEFAULT_EVENT_GAIN;
+  const baseGain = declared > 0 ? declared : DEFAULT_EVENT_GAIN;
+  const check =
+    state.personality === undefined || state.element === undefined
+      ? undefined
+      : describeAdventureCheck(state.personality, state.element, state.rngSeed, baseGain);
+  const gain = check === undefined ? baseGain : check.gain;
   const plotFlags = option.plotFlag === undefined ? [] : [option.plotFlag];
+  const marked = normalizeGrants(option.grants);
+  const pool = techniquesOfRealm(event.realm);
+  const grants = marked.length === 0 || pool.length === 0
+    ? []
+    : [pool[realmBookIndex(state.rngSeed, pool.length)].id];
 
   return {
     cultivation: base + gain,
     cultivationGain: gain,
     plotFlags,
-    grants: normalizeGrants(option.grants),
+    grants,
     staminaCost: option.staminaCost ?? 0,
     itemGrants: option.itemGrants ?? [],
     nextSeed: nextSeed(state.rngSeed),
     optionText: option.text,
-    outcome: option.outcome,
+    outcome: check === undefined ? option.outcome : variantOutcome(option.outcome, check, option),
+    ...(check === undefined ? {} : { tier: check.tier, check }),
   };
 }

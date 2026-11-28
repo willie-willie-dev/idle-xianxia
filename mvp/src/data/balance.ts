@@ -9,7 +9,10 @@ import type {
   InventoryItem,
   Realm,
   RealmStage,
+  Personality,
+  PersonalityElement,
   Roots,
+  ElementRatios,
   Technique,
   TechniqueId,
   TechniqueSlot,
@@ -72,42 +75,136 @@ export const ROOTS_SUM_TARGET = 100;
 /** 灵根合计允许误差（±0.01）。 */
 export const ROOTS_SUM_TOLERANCE = 0.01;
 
-/** 默认灵根：乾 15 / 坤 10 / 五行各 15，合计 100。 */
+/** 默认灵根：金木水火土各 20，合计 100。 */
 export const DEFAULT_ROOTS: Roots = {
-  metal: 15,
-  wood: 15,
-  water: 15,
-  fire: 15,
-  earth: 15,
-  qian: 15,
-  kun: 10,
+  metal: 20,
+  wood: 20,
+  water: 20,
+  fire: 20,
+  earth: 20,
 };
 
-/** 功法库的一条：id + 展示名 + 两个系数。 */
+/** 功法库的一条：id、展示名、所属境界、本行、五种比例。 */
 export interface TechniqueDef extends Technique {
   id: TechniqueId;
+  realm: Realm;
+  element: keyof Roots;
+  ratios: ElementRatios;
 }
 
-/** 功法库：综合效率 = absorbRate × convertRate（0.12 → 0.225，便于测出差异）。 */
+function ratios(
+  metal: number,
+  wood: number,
+  water: number,
+  fire: number,
+  earth: number,
+): ElementRatios {
+  return { metal, wood, water, fire, earth };
+}
+
+function techniqueBook(
+  id: TechniqueId,
+  name: string,
+  realm: Realm,
+  element: keyof Roots,
+  bookRatios: ElementRatios,
+): TechniqueDef {
+  const values = [
+    bookRatios.metal,
+    bookRatios.wood,
+    bookRatios.water,
+    bookRatios.fire,
+    bookRatios.earth,
+  ];
+  if (new Set(values).size !== values.length) {
+    throw new Error(`${name} 的五种比例必须各不相同`);
+  }
+  return { id, name, realm, element, ratios: bookRatios };
+}
+
+/**
+ * 功法库。每境五本，金木水火土各一本，三境的书不重复。
+ * 闭关只乘这五种比例。历练掉落只从事件本境的五本里抽。
+ */
 export const TECHNIQUE_LIBRARY: readonly TechniqueDef[] = [
-  { id: 'qingmu', name: '青木诀', absorbRate: 0.4, convertRate: 0.3 },
-  { id: 'liehuo', name: '烈火诀', absorbRate: 0.6, convertRate: 0.25 },
-  { id: 'houtu', name: '厚土诀', absorbRate: 0.35, convertRate: 0.5 },
-  { id: 'gengjin', name: '庚金诀', absorbRate: 0.5, convertRate: 0.4 },
-  { id: 'xuanshui', name: '玄水诀', absorbRate: 0.25, convertRate: 0.9 },
+  techniqueBook('qingmu', '青岚引息', '炼气', 'wood', ratios(0.05, 1, 0.4, 0.25, 0.1)),
+  techniqueBook('yanyang', '流光淬脉', '炼气', 'fire', ratios(0.25, 0.18, 0.07, 1, 0.4)),
+  techniqueBook('zaiwu', '坤元守一', '炼气', 'earth', ratios(0.16, 0.09, 0.21, 0.33, 0.9)),
+  techniqueBook('ruijin', '太白敛锋', '炼气', 'metal', ratios(0.8, 0.18, 0.06, 0.28, 0.14)),
+  techniqueBook('hantan', '玄泉照影', '炼气', 'water', ratios(0.22, 0.11, 0.85, 0.03, 0.27)),
+  techniqueBook('liehuo', '离明铸骨', '筑基', 'fire', ratios(0.1, 0.2, 0.05, 1, 0.35)),
+  techniqueBook('houtu', '紫府镇岳', '筑基', 'earth', ratios(0.15, 0.05, 0.2, 0.3, 1)),
+  techniqueBook('gengjin', '白虹贯岳', '筑基', 'metal', ratios(1, 0.05, 0.12, 0.08, 0.4)),
+  techniqueBook('xuanshui', '玄冥沉渊', '筑基', 'water', ratios(0.2, 0.15, 1, 0.05, 0.45)),
+  techniqueBook('zhuji-qingdi', '青帝结庐', '筑基', 'wood', ratios(0.12, 0.92, 0.28, 0.07, 0.41)),
+  techniqueBook('qingteng', '青华化丹', '金丹', 'wood', ratios(0.04, 0.7, 0.32, 0.16, 0.09)),
+  techniqueBook('jindan-jiuzhuan', '九转真焰', '金丹', 'fire', ratios(0.08, 0.19, 0.04, 1, 0.36)),
+  techniqueBook('jindan-kunding', '坤鼎承天', '金丹', 'earth', ratios(0.27, 0.08, 0.18, 0.42, 0.88)),
+  techniqueBook('jindan-jinque', '金阙不夜', '金丹', 'metal', ratios(0.93, 0.14, 0.21, 0.05, 0.37)),
+  techniqueBook('jindan-yuye', '玉液还丹', '金丹', 'water', ratios(0.11, 0.23, 0.95, 0.06, 0.31)),
 ];
 
-/** 功法槽位数：固定 3 槽。 */
-export const TECHNIQUE_SLOT_COUNT = 3;
+/** 这一境的五本功法，顺序稳定。 */
+export function techniquesOfRealm(realm: Realm): readonly TechniqueDef[] {
+  return TECHNIQUE_LIBRARY.filter((def) => def.realm === realm);
+}
+
+/**
+ * 灵根品级：看有几行大于 0。
+ * 天灵根 1.5、双灵根 1.2、中根 1、四灵根 0.8、杂灵根 0.6。
+ */
+export const ROOT_GRADES: readonly { count: number; name: string; efficiency: number }[] = [
+  { count: 1, name: '天灵根', efficiency: 1.5 },
+  { count: 2, name: '双灵根', efficiency: 1.2 },
+  { count: 3, name: '中根', efficiency: 1 },
+  { count: 4, name: '四灵根', efficiency: 0.8 },
+  { count: 5, name: '杂灵根', efficiency: 0.6 },
+];
+
+/** 混沌灵气化修为的倍率。五行本行是 1，混沌是 5%，空是 0。 */
+export const CHAOS_CONVERT_RATE = 0.05;
+
+/** 灵地主属性一次吐出的灵气。 */
+export const LAND_DOMINANT_QI = 24;
+
+/** 其余六种灵气各自在 0 到这个数之间（不含上界）。 */
+export const LAND_MINOR_QI = 3;
+
+/** 按非零灵根行数取品级。一行都没有时效率为 0。 */
+export function rootGrade(roots: Roots): { name: string; efficiency: number; count: number } {
+  const count = (['metal', 'wood', 'water', 'fire', 'earth'] as const).filter(
+    (key) => roots[key] > 0,
+  ).length;
+  const hit = ROOT_GRADES.find((grade) => grade.count === count);
+  if (hit === undefined) return { name: '无根', efficiency: 0, count: 0 };
+  return { name: hit.name, efficiency: hit.efficiency, count };
+}
+
+/** 功法槽位数：只有 1 槽。 */
+export const TECHNIQUE_SLOT_COUNT = 1;
 
 /** 起始背包：没有任何功法，功法只能从历练事件里掉。 */
 export const START_INVENTORY: readonly InventoryItem[] = [];
 
-/** 起始三槽：全空（`null` 表示空槽）。 */
-export const START_SLOTS: readonly (TechniqueId | null)[] = [null, null, null];
+/** 起始功法槽：空（`null` 表示空槽）。 */
+export const START_SLOTS: readonly (TechniqueId | null)[] = [null];
 
-/** 新手保底功法：`lianqi-01 山道拾遗` 必掉，也是第一本功法的推荐值。 */
+/** 炼气木行功法。旧档里的「青木诀」仍对到这一本。 */
 export const BOOTSTRAP_TECHNIQUE_ID: TechniqueId = 'qingmu';
+
+/** 改名之前的展示名，读旧档时仍能对上 id。 */
+export const LEGACY_TECHNIQUE_NAMES: Readonly<Record<string, TechniqueId>> = {
+  青木诀: 'qingmu',
+  炎阳诀: 'yanyang',
+  载物诀: 'zaiwu',
+  锐金诀: 'ruijin',
+  寒潭诀: 'hantan',
+  烈火诀: 'liehuo',
+  厚土诀: 'houtu',
+  庚金诀: 'gengjin',
+  玄水诀: 'xuanshui',
+  青藤诀: 'qingteng',
+};
 
 /** 消耗品效果：回体力、加修为、或破境（只能在突破时消耗）。 */
 export interface ConsumableDef {
@@ -145,24 +242,22 @@ export function techniqueById(id: string): TechniqueDef {
   return hit;
 }
 
-/** 只保留技法三字段的副本（`Technique` 的窄化视图）。 */
+/** 技法副本：名字、本行和五种比例一起带走。 */
 export function toTechnique(def: Technique): Technique {
   return {
     name: def.name,
-    absorbRate: def.absorbRate,
-    convertRate: def.convertRate,
+    element: def.element,
+    ratios: { ...def.ratios },
   };
 }
 
-/** 起始功法「青木诀」的数值副本（纯函数测试用，不是角色的初始装备）。 */
+/** 炼气木行功法的数值副本（纯函数测试用，不是角色的初始装备）。 */
 export const START_TECHNIQUE: Technique = toTechnique(techniqueById('qingmu'));
 
-/** 校验槽位下标：必须是 0 / 1 / 2 的整数，否则抛错。 */
+/** 校验槽位下标：必须是 0，否则抛错。 */
 export function assertTechniqueSlot(slot: number): asserts slot is TechniqueSlot {
-  if (slot !== 0 && slot !== 1 && slot !== 2) {
-    throw new RangeError(
-      `功法槽位必须是 0 / 1 / 2，当前 ${String(slot)}`,
-    );
+  if (slot !== 0) {
+    throw new RangeError(`功法槽位必须是 0，当前 ${String(slot)}`);
   }
 }
 
@@ -181,7 +276,7 @@ export const INITIAL_DAY = 1;
  */
 export const ACTION_DAYS = {
   absorb: 1,
-  event: 0,
+  event: 1,
   breakthrough: 0,
 } as const;
 
@@ -195,6 +290,89 @@ export const ABSORB_STAMINA_COST = 5;
 /** 调息：回复体力与占用天数。 */
 export const REST_STAMINA_GAIN = 40;
 export const REST_DAYS = 1;
+
+/**
+ * 开局剩余寿元（年）。
+ *
+ * 设计文档把消耗和延寿标成待定，这里取凡人一生的整数年，作为炼气开局的缺省。
+ */
+export const INITIAL_LIFESPAN = 100;
+
+/** 性格五行顺序，与 01-02 总表一致：火、水、木、金、土。 */
+export const PERSONALITY_ELEMENTS: readonly PersonalityElement[] = [
+  'fire',
+  'water',
+  'wood',
+  'metal',
+  'earth',
+];
+
+/**
+ * 性格词表（01-02 v1.0 锁定）。只作对照，不写入存档。
+ * 阳与阴并立，不是二选一。
+ */
+/**
+ * 历练成败：用「掷点 − (阳 − 阴)」对照这三道线。
+ *
+ * 小于 15 大成，小于 45 成功，小于 75 失手，其余大败。
+ * 阳高把掷点往下拉，阴高把掷点往上推。
+ */
+export const PERSONALITY_TIER_LINES = {
+  hugeSuccess: 15,
+  success: 45,
+  failure: 75,
+} as const;
+
+/** 四档对选项修为的倍数。掉落不在这里改。 */
+export const PERSONALITY_TIER_FACTOR = {
+  'huge-success': 2,
+  success: 1,
+  failure: 0.5,
+  'huge-failure': 0.25,
+} as const;
+
+export const PERSONALITY_WORDS: Record<
+  PersonalityElement,
+  { yang: string; yin: string }
+> = {
+  fire: { yang: '热血', yin: '贪婪' },
+  water: { yang: '包容', yin: '沉溺' },
+  wood: { yang: '传承', yin: '侵夺' },
+  metal: { yang: '守正', yin: '冷酷' },
+  earth: { yang: '厚德', yin: '吝啬' },
+};
+
+/**
+ * 性格初貌：阳面取对应五行灵根，阴面为 0。
+ *
+ * 01-02 允许开局参照灵根，成形后不再跟灵根走。
+ */
+export function personalityFromRoots(roots: Roots): Personality {
+  const personality = {} as Personality;
+  for (const element of PERSONALITY_ELEMENTS) {
+    const source = roots[element];
+    const yang =
+      typeof source === 'number' && Number.isFinite(source) ? Math.max(0, source) : 0;
+    personality[element] = { yang, yin: yang };
+  }
+  return personality;
+}
+
+/** 性格十个数都必须是非负有限数，缺行直接拒绝。 */
+export function assertPersonalityValid(personality: Personality): void {
+  for (const element of PERSONALITY_ELEMENTS) {
+    const pole = personality?.[element];
+    if (pole === undefined || pole === null) {
+      throw new Error(`性格缺少${element}`);
+    }
+    for (const side of ['yang', 'yin'] as const) {
+      const value = pole[side];
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+        throw new Error(`性格 ${element}.${side} 必须是非负有限数，当前 ${String(value)}`);
+      }
+    }
+  }
+}
 
 /** 初始修为。 */
 export const INITIAL_CULTIVATION = 0;

@@ -9,15 +9,15 @@ const TOLERANCE = 0.01;
 
 const ROOTS: Roots = {
   fire: 30,
-  water: 0,
-  wood: 0,
+  water: 25,
+  wood: 40,
   metal: 0,
   earth: 0,
-  qian: 50,
-  kun: 20,
 };
 
-const TECHNIQUE: Technique = { absorbRate: 0.4, convertRate: 0.3 };
+const ONES = { metal: 1, wood: 1, water: 1, fire: 1, earth: 1 };
+
+const TECHNIQUE: Technique = { ratios: ONES };
 
 function assertClose(actual: number, expected: number, label: string): void {
   assert.ok(
@@ -26,7 +26,7 @@ function assertClose(actual: number, expected: number, label: string): void {
   );
 }
 
-test('火山：火/土灵气按灵根与乾/坤通道入池', () => {
+test('火山：火灵气按火灵根入池，土灵根为 0 时土灵气不入池', () => {
   const volcano: Location = {
     id: 'volcano',
     name: '火山',
@@ -38,12 +38,12 @@ test('火山：火/土灵气按灵根与乾/坤通道入池', () => {
 
   const result = absorb(volcano, ROOTS, TECHNIQUE);
 
-  // 原始入池总和 237.1；乘以 absorbRate 0.4 与 convertRate 0.3。
-  assertClose(result.totalAbsorbed, 94.84, 'totalAbsorbed');
-  assertClose(result.cultivationGain, 28.45, 'cultivationGain');
+  // 火 200 × 0.30 × 1 = 60，土 30 × 0 = 0。修为与入池 1:1。
+  assertClose(result.totalAbsorbed, 60, 'totalAbsorbed');
+  assertClose(result.cultivationGain, 60, 'cultivationGain');
 });
 
-test('灵泉：水/木灵气按灵根与乾/坤通道入池', () => {
+test('灵泉：水/木灵气只按对应灵根入池', () => {
   const spring: Location = {
     id: 'spirit-spring',
     name: '灵泉',
@@ -55,35 +55,32 @@ test('灵泉：水/木灵气按灵根与乾/坤通道入池', () => {
 
   const result = absorb(spring, ROOTS, TECHNIQUE);
 
-  // 原始入池总和 192.5；乘以 absorbRate 0.4 与 convertRate 0.3。
-  assertClose(result.totalAbsorbed, 77, 'totalAbsorbed');
-  assertClose(result.cultivationGain, 23.1, 'cultivationGain');
+  // 水 200 × 0.25 = 50，木 50 × 0.40 = 20。合计 70，1:1 转修为。
+  assertClose(result.totalAbsorbed, 70, 'totalAbsorbed');
+  assertClose(result.cultivationGain, 70, 'cultivationGain');
 });
 
-test('坤通道只乘一次：100 × 0.2 × 0.1 × 0.4 = 0.8', () => {
+test('对不上的五行不入池', () => {
   const roots: Roots = {
     fire: 0,
-    water: 0,
+    water: 100,
     wood: 0,
     metal: 0,
     earth: 0,
-    qian: 0,
-    kun: 20,
   };
   const location: Location = {
-    id: 'kun-only',
-    name: '坤灵地',
+    id: 'water-only',
+    name: '水灵地',
     spirits: [{ type: '火', amount: 100 }],
   };
 
   const result = absorb(location, roots, TECHNIQUE);
 
-  // 若重复乘以 0.1 会得到 0.08。
-  assertClose(result.totalAbsorbed, 0.8, 'totalAbsorbed');
-  assertClose(result.cultivationGain, 0.24, 'cultivationGain');
+  assertClose(result.totalAbsorbed, 0, 'totalAbsorbed');
+  assertClose(result.cultivationGain, 0, 'cultivationGain');
 });
 
-test('系数可注入：absorbRate 1.0 的 totalAbsorbed 是 0.4 版本的 2.5 倍', () => {
+test('五种比例改变修为，没有另一套备注系数', () => {
   const location: Location = {
     id: 'volcano',
     name: '火山',
@@ -93,15 +90,12 @@ test('系数可注入：absorbRate 1.0 的 totalAbsorbed 是 0.4 版本的 2.5 �
     ],
   };
 
-  const base = absorb(location, ROOTS, {
-    absorbRate: 0.4,
-    convertRate: 0.3,
-  });
-  const doubled = absorb(location, ROOTS, {
-    absorbRate: 1,
-    convertRate: 0.3,
+  const base = absorb(location, ROOTS, { ratios: ONES });
+  const halved = absorb(location, ROOTS, {
+    ratios: { ...ONES, fire: 0.5 },
   });
 
-  assertClose(doubled.totalAbsorbed, base.totalAbsorbed * 2.5, 'totalAbsorbed 比例');
-  assertClose(doubled.cultivationGain, base.cultivationGain * 2.5, 'cultivationGain 比例');
+  assertClose(base.cultivationGain, 60, '五种都是 1');
+  assertClose(halved.cultivationGain, 30, '火比例 0.5');
+  assert.notEqual(base.cultivationGain, halved.cultivationGain);
 });

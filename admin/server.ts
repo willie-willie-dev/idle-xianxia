@@ -9,6 +9,17 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { loadEvents } from './lib/read-events.mjs';
+import {
+  deleteSave,
+  getActiveSave,
+  getSave,
+  listSaves,
+  putSave,
+  setActiveSave,
+} from './saves.ts';
+import { avatarPersona } from '../mvp/src/avatar/persona.ts';
+import { resolveAge } from '../mvp/src/identity.ts';
+import type { Gender } from '../mvp/src/types.ts';
 
 const ADMIN_DIR = import.meta.dirname ?? path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.resolve(ADMIN_DIR, '..');
@@ -544,6 +555,106 @@ function listImages(setName: string): Artifact[] {
     }));
 }
 
+function newSetName(): string {
+  return 'dao' + Date.now().toString(36);
+}
+
+function avatarCard(setName: string, persona: string, gender: Gender): string {
+  if (!ID_RE.test(setName)) fail(400, '套装名无效');
+  const text = persona.trim();
+  if (!text) fail(400, '头像描述不能为空');
+  if (text.length > 520) fail(400, '头像描述过长');
+  const male = gender === 'male';
+  const dir = resolveInside(AVATARS_DIR, setName);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'card.json');
+  fs.writeFileSync(
+    file,
+    JSON.stringify(
+      {
+        face: male
+          ? '一张成年男性的脸，男相，眉骨与下颌是男性轮廓，五官完整对称'
+          : '一张成年女性的脸，女相，五官完整对称',
+        eyes: male ? '男性眉眼，眉稍平，不要细弯眉，不要眼线妆' : '服从气质描述，左右对称',
+        hair: male ? '男性发型，束法与发色服从气质，不要女式双丫髻' : '服从气质描述',
+        ornament: '服从气质描述，没有就无',
+        earring: '无',
+        robe: '修士交领右衽，颜色服从气质描述',
+        forbid: male
+          ? '不要女相，不要女性身体，不要女性妆容，不要第二张脸，不要变形五官，不要多余肢体，不要文字，不要水印，不要改变纯白背景'
+          : '不要男相，不要胡须，不要男性身体，不要第二张脸，不要变形五官，不要多余肢体，不要文字，不要水印，不要改变纯白背景',
+        persona: text,
+      },
+      null,
+      2,
+    ),
+  );
+  return file;
+}
+
+function runAvatarScript(args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('python3', [GEN_SCRIPT, ...args], { cwd: ROOT, env: process.env });
+    let err = '';
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (chunk: string) => {
+      err = (err + chunk).slice(-400);
+    });
+    child.on('error', (error) => reject(error));
+    child.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new HttpError(502, err.trim() || '生成器退出码 ' + String(code)));
+    });
+  });
+}
+
+async function generateMaster(
+  description: string,
+  gender: Gender,
+  age: number,
+): Promise<{ setName: string; description: string; masterUrl: string }> {
+  const text = description.trim();
+  if (!text) fail(400, '头像描述不能为空');
+  if (text.length > 400) fail(400, '头像描述过长');
+  const persona = avatarPersona(text, gender, age);
+  const setName = newSetName();
+  const card = avatarCard(setName, persona, gender);
+  await runAvatarScript([
+    '--name', setName,
+    '--card-file', card,
+    '--only-master',
+    '--gender', gender,
+    '--persona', persona,
+  ]);
+  const images = listImages(setName);
+  const master = images.find((item) => item.expression === '定妆');
+  if (!master) fail(502, '定妆图没有写出来');
+  return { setName, description: text, masterUrl: master.url };
+}
+
+async function generateExpressions(setName: string): Promise<{ setName: string; files: string[] }> {
+  if (!ID_RE.test(setName)) fail(400, '套装名无效');
+  const dir = resolveInside(AVATARS_DIR, setName);
+  const card = path.join(dir, 'card.json');
+  const master = path.join(dir, '定妆-1.jpg');
+  if (!fs.existsSync(card) || !fs.existsSync(master)) fail(400, '先生成定妆，再出八表情');
+  const persona = JSON.parse(fs.readFileSync(card, 'utf8')).persona;
+  const text = typeof persona === 'string' ? persona : '';
+  await runAvatarScript([
+    '--name',
+    setName,
+    '--card-file',
+    card,
+    '--master',
+    master,
+    '--persona',
+    text,
+    '--expressions',
+    EXPRESSIONS.join(','),
+  ]);
+  return { setName, files: listImages(setName).map((item) => item.file) };
+}
+
 function listSets() {
   if (!fs.existsSync(AVATARS_DIR)) return [];
   return fs
@@ -931,6 +1042,14 @@ const routes: Route[] = [
   { method: 'GET', pattern: '/api/avatars/jobs', name: 'jobList' },
   { method: 'GET', pattern: '/api/avatars/jobs/:id', name: 'jobGet' },
   { method: 'GET', pattern: '/api/avatars/sets', name: 'sets' },
+  { method: 'POST', pattern: '/api/game/avatars/master', name: 'gameAvatarMaster' },
+  { method: 'POST', pattern: '/api/game/avatars/expressions', name: 'gameAvatarExpressions' },
+  { method: 'GET', pattern: '/api/saves', name: 'saves' },
+  { method: 'GET', pattern: '/api/saves/active', name: 'saveActiveGet' },
+  { method: 'PUT', pattern: '/api/saves/active', name: 'saveActivePut' },
+  { method: 'GET', pattern: '/api/saves/:id', name: 'saveGet' },
+  { method: 'PUT', pattern: '/api/saves/:id', name: 'savePut' },
+  { method: 'DELETE', pattern: '/api/saves/:id', name: 'saveDelete' },
   { method: 'GET', pattern: '/api/characters', name: 'characters' },
   { method: 'POST', pattern: '/api/characters', name: 'characterCreate' },
   { method: 'PUT', pattern: '/api/characters/:id', name: 'characterUpdate' },
@@ -955,6 +1074,36 @@ function matchPattern(pattern: string, pathname: string): Record<string, string>
 
 async function dispatch(name: string, req: http.IncomingMessage, res: http.ServerResponse, params: Record<string, string>): Promise<void> {
   switch (name) {
+    case 'saves': {
+      const result = await listSaves();
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    case 'saveActiveGet': {
+      const result = await getActiveSave();
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    case 'saveActivePut': {
+      const result = await setActiveSave(await readJson(req));
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    case 'saveGet': {
+      const result = await getSave(params.id);
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    case 'savePut': {
+      const result = await putSave(params.id, await readJson(req));
+      sendJson(res, result.status, result.body);
+      return;
+    }
+    case 'saveDelete': {
+      const result = await deleteSave(params.id);
+      sendJson(res, result.status, result.body);
+      return;
+    }
     case 'health': {
       sendJson(res, 200, {
         ok: true,
@@ -1017,6 +1166,30 @@ async function dispatch(name: string, req: http.IncomingMessage, res: http.Serve
     }
     case 'sets': {
       sendJson(res, 200, { sets: listSets() });
+      return;
+    }
+    case 'gameAvatarMaster': {
+      const body = await readJson(req);
+      const description = body.description;
+      if (typeof description !== 'string') fail(400, '头像描述必须是字符串');
+      const gender = body.gender;
+      if (gender !== 'male' && gender !== 'female') fail(400, '性别无效');
+      const age = body.age;
+      if (typeof age !== 'number' || !Number.isInteger(age)) fail(400, '年龄无效');
+      let years: number;
+      try {
+        years = resolveAge(age);
+      } catch (error) {
+        fail(400, error instanceof Error ? error.message : '年龄无效');
+      }
+      sendJson(res, 200, await generateMaster(description, gender, years));
+      return;
+    }
+    case 'gameAvatarExpressions': {
+      const body = await readJson(req);
+      const setName = body.setName;
+      if (typeof setName !== 'string') fail(400, '套装名必须是字符串');
+      sendJson(res, 200, await generateExpressions(setName));
       return;
     }
     case 'characters': {

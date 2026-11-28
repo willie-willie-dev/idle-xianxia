@@ -14,6 +14,10 @@ import {
   INITIAL_CULTIVATION,
   INITIAL_CULTIVATION_MAX,
   INITIAL_DAY,
+  INITIAL_LIFESPAN,
+  assertPersonalityValid,
+  personalityFromRoots,
+  LEGACY_TECHNIQUE_NAMES,
   INITIAL_REALM,
   INITIAL_STAGE,
   INITIAL_NEXT_THRESHOLD,
@@ -32,12 +36,15 @@ import {
   findTechnique,
   nextThresholdOf,
 } from '../data/balance.ts';
+import { resolveAge, resolveGender } from '../identity.ts';
+import { ensureWorldNpcs } from '../world/roster.ts';
 import type {
   CharacterSummary,
   ConsumableItem,
   CreateCharacterInput,
   InventoryItem,
   MvpCharacter,
+  Personality,
   Roots,
   TechniqueId,
   TechniqueSlot,
@@ -56,8 +63,8 @@ export interface CharacterRepository {
   setActiveId(id: string | null): Promise<void>;
 }
 
-/** 灵根 7 键，缺一不可。合计只加这些键，避免漏键变成 NaN 后比较失效。 */
-const ROOT_KEYS = ['metal', 'wood', 'water', 'fire', 'earth', 'qian', 'kun'] as const satisfies readonly (keyof Roots)[];
+/** 灵根五行，缺一不可。合计只加这些键，避免漏键变成 NaN 后比较失效。 */
+const ROOT_KEYS = ['metal', 'wood', 'water', 'fire', 'earth'] as const satisfies readonly (keyof Roots)[];
 
 function assertRootNumber(key: string, value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
@@ -66,7 +73,7 @@ function assertRootNumber(key: string, value: unknown): number {
   return value;
 }
 
-/** 灵根合计。7 个键都必须在，且都是有限非负数；缺键直接抛错，不返回 NaN。 */
+/** 灵根合计。五行都必须在，且都是有限非负数；缺键直接抛错，不返回 NaN。 */
 export function rootsSum(roots: Roots): number {
   let sum = 0;
   for (const key of ROOT_KEYS) {
@@ -79,13 +86,8 @@ export function rootsSum(roots: Roots): number {
   return sum;
 }
 
-/** 校验灵根：7 个键都在、都是有限非负数，合计 = 100（±0.01）；不合规直接抛错，不落库。 */
+/** 校验灵根：五行都在、都是有限非负数，合计 = 100（±0.01）；不合规直接抛错，不落库。 */
 export function assertRootsValid(roots: Roots): void {
-  if (roots !== null && typeof roots === 'object') {
-    for (const [key, value] of Object.entries(roots)) {
-      assertRootNumber(key, value);
-    }
-  }
   const sum = rootsSum(roots);
   if (!Number.isFinite(sum) || Math.abs(sum - ROOTS_SUM_TARGET) > ROOTS_SUM_TOLERANCE) {
     throw new Error(
@@ -126,17 +128,21 @@ export function buildCharacter(
   const spiritRoots: Roots =
     input.spiritRoots === undefined
       ? { ...DEFAULT_ROOTS }
-      : { ...input.spiritRoots };
+      : fiveRoots(input.spiritRoots);
   assertRootsValid(spiritRoots);
 
   const techniques = resolveSlots(input.techniques);
 
   const element = input.element ?? dominantElement(spiritRoots);
 
+  const id = crypto.randomUUID();
   return {
-    id: crypto.randomUUID(),
+    id,
     name,
+    gender: resolveGender(input.gender),
+    age: resolveAge(input.age),
     spiritRoots,
+    qi: { metal: 0, wood: 0, water: 0, fire: 0, earth: 0, void: 0, chaos: 0 },
     element,
     realm: INITIAL_REALM,
     stage: INITIAL_STAGE,
@@ -146,13 +152,19 @@ export function buildCharacter(
     techniques,
     activeSlot: 0,
     inventory: [...START_INVENTORY],
+    lifespan: resolveLifespan(input.lifespan),
+    personality: resolvePersonality(input.personality, spiritRoots),
     stamina: STAMINA_INITIAL,
     staminaMax: STAMINA_MAX,
     breakthroughGuard: false,
     eventState: { doneIds: [], count: 0 },
     plotFlags: [],
     time: { day: INITIAL_DAY, tick: 0 },
+    npcs: ensureWorldNpcs(id, undefined),
     rngSeed: now >>> 0,
+    ...(resolveAvatarSet(input.avatarSet) !== undefined
+      ? { avatarSet: resolveAvatarSet(input.avatarSet) }
+      : {}),
     saveVersion: 1,
     createdAt: now,
     updatedAt: now,
@@ -160,7 +172,7 @@ export function buildCharacter(
 }
 
 /**
- * 建号用的三槽功法 id：校验入参、截断 / 补齐到 3 槽。
+ * 建号用的功法槽 id：校验入参、截断 / 补齐到 1 槽。
  *
  * 缺省 `START_SLOTS`（全空）；非空 id 必须在功法库里，否则抛错。
  */
@@ -193,7 +205,8 @@ function matchTechniqueId(value: unknown): TechniqueId | null {
     const byId = findTechnique(value);
     if (byId !== null) return byId.id;
     const byName = TECHNIQUE_LIBRARY.find((def) => def.name === value);
-    return byName?.id ?? null;
+    if (byName !== undefined) return byName.id;
+    return LEGACY_TECHNIQUE_NAMES[value] ?? null;
   }
   if (value !== null && typeof value === 'object') {
     const raw = value as { id?: unknown; name?: unknown };
@@ -204,6 +217,8 @@ function matchTechniqueId(value: unknown): TechniqueId | null {
     if (typeof raw.name === 'string') {
       const byName = TECHNIQUE_LIBRARY.find((def) => def.name === raw.name);
       if (byName !== undefined) return byName.id;
+      const legacy = LEGACY_TECHNIQUE_NAMES[raw.name];
+      if (legacy !== undefined) return legacy;
       const byId = findTechnique(raw.name);
       if (byId !== null) return byId.id;
     }
@@ -328,7 +343,129 @@ export function withDefaults(character: MvpCharacter): MvpCharacter {
   migrateTechniques(next);
   migrateStage(next);
   migrateStamina(next);
+  migrateLifespan(next);
+  migrateRoots(next);
+  migratePersonality(next);
+  migrateIdentity(next);
+  if (next.qi === undefined || next.qi === null) {
+    next.qi = { metal: 0, wood: 0, water: 0, fire: 0, earth: 0, void: 0, chaos: 0 };
+  }
+  next.npcs = ensureWorldNpcs(next.id, next.npcs);
+  if (typeof next.avatarSet !== 'string' || next.avatarSet.trim() === '') delete next.avatarSet;
+  else next.avatarSet = next.avatarSet.trim();
   return next;
+}
+
+/** 老存档没有性别、年龄时补默认值；坏值也收回默认，避免读档失败。 */
+function migrateIdentity(character: MvpCharacter): void {
+  const raw = character as MvpCharacter & { gender?: unknown; age?: unknown };
+  try {
+    character.gender = resolveGender(raw.gender);
+  } catch {
+    character.gender = resolveGender(undefined);
+  }
+  try {
+    character.age = resolveAge(raw.age);
+  } catch {
+    character.age = resolveAge(undefined);
+  }
+}
+
+/** 寿元：缺字段或不是非负有限数时，补开局值。已有的年数原样留下。 */
+function migrateLifespan(character: MvpCharacter): void {
+  const raw: unknown = character.lifespan;
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) {
+    character.lifespan = INITIAL_LIFESPAN;
+  }
+}
+
+function resolveAvatarSet(value: string | undefined): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  if (!text) return undefined;
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(text)) throw new Error('头像套装名无效');
+  return text;
+}
+
+function resolveLifespan(value: number | undefined): number {
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+  return INITIAL_LIFESPAN;
+}
+
+/** 显式性格必须合法并拷出一份；缺省则阳面抄五行灵根、阴面为 0。 */
+function resolvePersonality(
+  value: Personality | undefined,
+  roots: Roots,
+): Personality {
+  if (value === undefined) return personalityFromRoots(roots);
+  assertPersonalityValid(value);
+  return {
+    fire: { yang: value.fire.yang, yin: value.fire.yin },
+    water: { yang: value.water.yang, yin: value.water.yin },
+    wood: { yang: value.wood.yang, yin: value.wood.yin },
+    metal: { yang: value.metal.yang, yin: value.metal.yin },
+    earth: { yang: value.earth.yang, yin: value.earth.yin },
+  };
+}
+
+/** 只留下五行。缺键交给合计校验去拒绝。 */
+function fiveRoots(roots: Roots): Roots {
+  return {
+    metal: roots.metal,
+    wood: roots.wood,
+    water: roots.water,
+    fire: roots.fire,
+    earth: roots.earth,
+  };
+}
+
+/**
+ * 老存档可能还带着乾、坤。丢掉这两项，五行按原比例收成 100。
+ * 五行已经合计 100 的，原样留下。
+ */
+function migrateRoots(character: MvpCharacter): void {
+  const raw = character.spiritRoots as unknown;
+  const source = raw !== null && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const picked = {} as Roots;
+  for (const key of ROOT_KEYS) {
+    const value = source[key];
+    picked[key] = typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
+  }
+  const sum = ROOT_KEYS.reduce((total, key) => total + picked[key], 0);
+  if (!Number.isFinite(sum) || sum <= 0) {
+    character.spiritRoots = { ...DEFAULT_ROOTS };
+    return;
+  }
+  if (Math.abs(sum - ROOTS_SUM_TARGET) <= ROOTS_SUM_TOLERANCE) {
+    character.spiritRoots = picked;
+    return;
+  }
+  let used = 0;
+  const scaled = {} as Roots;
+  ROOT_KEYS.forEach((key, index) => {
+    if (index === ROOT_KEYS.length - 1) {
+      scaled[key] = Math.round((ROOTS_SUM_TARGET - used) * 1000) / 1000;
+      return;
+    }
+    const value = Math.round((picked[key] / sum) * ROOTS_SUM_TARGET * 1000) / 1000;
+    scaled[key] = value;
+    used += value;
+  });
+  character.spiritRoots = scaled;
+}
+
+/** 老存档缺性格时按灵根补初貌。已有的合法十个数原样留下。 */
+function migratePersonality(character: MvpCharacter): void {
+  const raw: unknown = character.personality;
+  if (raw === null || typeof raw !== 'object') {
+    character.personality = personalityFromRoots(character.spiritRoots);
+    return;
+  }
+  try {
+    assertPersonalityValid(raw as Personality);
+  } catch {
+    character.personality = personalityFromRoots(character.spiritRoots);
+  }
 }
 
 /**
@@ -359,27 +496,28 @@ function migrateStamina(character: MvpCharacter): void {
  * - 旧 `techniques: Technique[]` / 单 `technique`：按 id / 名字匹配功法库，
  *   匹配不到就丢弃并把该槽置 `null`；
  * - 匹配到的功法同时补进 `inventory`（`fromEventId: 'migrated'`，每种一条）；
- * - 缺 `inventory` → `[]`；缺 / 非法 `activeSlot` → 0；最后删掉旧 `technique` 字段。
+ * - 旧的多槽收成一槽：第一槽已有功法就留下，否则用后面第一个非空槽；
+ * - 缺 `inventory` → `[]`；`activeSlot` 固定为 0；最后删掉旧 `technique` 字段。
  */
 function migrateTechniques(character: MvpCharacter): void {
   const legacy = character as MvpCharacter & { technique?: unknown };
   const current: unknown = character.techniques;
-  const slots: (string | null)[] = [];
+  const matched: (string | null)[] = [];
 
   if (Array.isArray(current) && current.length > 0) {
-    for (const item of current.slice(0, TECHNIQUE_SLOT_COUNT)) {
-      slots.push(matchTechniqueId(item));
-    }
+    for (const item of current) matched.push(matchTechniqueId(item));
   } else if (legacy.technique !== undefined) {
-    slots.push(matchTechniqueId(legacy.technique));
+    matched.push(matchTechniqueId(legacy.technique));
   }
-  while (slots.length < TECHNIQUE_SLOT_COUNT) slots.push(null);
-  const nextSlots = slots.slice(0, TECHNIQUE_SLOT_COUNT);
+  const slotOne = matched[0] ?? null;
+  const fallback = matched.find((id) => id !== null) ?? null;
+  const equipped = slotOne !== null ? slotOne : fallback;
+  const nextSlots: (string | null)[] = [equipped];
   character.techniques = nextSlots;
 
   const inventory = normalizeInventory(character);
   const now = Number.isFinite(character.updatedAt) ? character.updatedAt : Date.now();
-  for (const id of nextSlots) {
+  for (const id of matched) {
     if (id === null) continue;
     if (
       inventory.some(
@@ -398,8 +536,7 @@ function migrateTechniques(character: MvpCharacter): void {
   }
   character.inventory = inventory;
 
-  const active: unknown = character.activeSlot;
-  character.activeSlot = (active === 1 || active === 2 ? active : 0) as TechniqueSlot;
+  character.activeSlot = 0;
   delete legacy.technique;
 }
 
@@ -485,8 +622,10 @@ function mergePatch(
   next.techniques = clone(next.techniques);
   next.time = clone(next.time);
   next.spiritRoots = clone(next.spiritRoots);
+  if (next.qi !== undefined) next.qi = clone(next.qi);
   next.eventState = clone(next.eventState);
   next.plotFlags = clone(next.plotFlags);
+  if (next.npcs !== undefined) next.npcs = clone(next.npcs);
   return next;
 }
 

@@ -16,22 +16,34 @@ import {
   assertTechniqueSlot,
   findTechnique,
   nextStageOf,
+  stageLabel,
   techniqueById,
 } from './data/balance.ts';
 import type { TechniqueDef } from './data/balance.ts';
-import { DEFAULT_LOCATION_ID, LOCATIONS, findLocation } from './data/locations.ts';
+import { qiForEvent } from './data/event-sites.ts';
+import { LOCATIONS } from './data/locations.ts';
 import { createEventSystem } from './event/index.ts';
+import { stepWorld } from './world/step.ts';
+import type { WorldEventIn } from './world/step.ts';
+import type { TimeReason, TimeState } from './time/types.ts';
 import type { EventSystem } from './event/index.ts';
-import { IndexedDbCharacterRepository } from './storage/indexeddb.ts';
+import { findEventKind, recordCompletion } from './event/registry.ts';
+import { eventAdvanceDays, weekOfDay } from './event/weeks.ts';
+import { RemoteCharacterRepository } from './storage/remote.ts';
 import { MemoryCharacterRepository } from './storage/repository.ts';
 import type { CharacterRepository } from './storage/repository.ts';
-import { absorb } from './systems/absorb.ts';
+import {
+  breakdownHeldQi,
+  convertHeldQi,
+  normalizeQi,
+  totalQi,
+} from './systems/qi.ts';
+import type { QiConvertLine, QiPool } from './systems/qi.ts';
 import type { AbsorbResult, Location } from './systems/absorb.ts';
 import { tryBreakthrough } from './systems/breakthrough.ts';
 import type { BreakthroughResult } from './types.ts';
 import { useConsumable } from './systems/consumables.ts';
 import type { ConsumableEffect } from './systems/consumables.ts';
-import { cultivate } from './systems/cultivate.ts';
 import {
   activeTechnique,
   addItem,
@@ -46,10 +58,41 @@ import type { TimeService } from './time/time-service.ts';
 import type {
   CharacterSummary,
   GameEvent,
+  Gender,
   InventoryItem,
   MvpCharacter,
   OptionOutcome,
+  WorldNpc,
+  Roots,
+  TechniqueId,
 } from './types.ts';
+
+/** 闭关打坐弹窗用的完整数值变动快照（不入存档）。 */
+export interface AbsorbSummary {
+  techniqueId: TechniqueId;
+  techniqueName: string;
+  qiBefore: QiPool;
+  qiAfter: QiPool;
+  qiLines: QiConvertLine[];
+  totalQiSpent: number;
+  totalQiCleared: number;
+  cultivationBefore: number;
+  cultivationAfter: number;
+  cultivationRawGain: number;
+  cultivationApplied: number;
+  cultivationMax: number;
+  nextThreshold: number;
+  canBreakthroughNow: boolean;
+  staminaBefore: number;
+  staminaAfter: number;
+  staminaCost: number;
+  dayBefore: number;
+  dayAfter: number;
+  daysElapsed: number;
+  weekBefore: number;
+  weekAfter: number;
+  npcDeltas: { name: string; gain: number; realmStage: string }[];
+}
 
 /** 一次吸收的回报（含 UI 明细用的灵气入池量，不入存档）。 */
 export interface AbsorbTurn {
@@ -62,8 +105,10 @@ export interface AbsorbTurn {
   capped: boolean;
   /** 当前生效槽位没有功法，或体力不够：修为 +0、不推进时间。 */
   blocked: boolean;
-  /** 被挡住的原因。无功法为 technique，体力不够为 stamina。 */
-  blockedReason?: 'technique' | 'stamina';
+  /** 被挡住的原因。无功法为 technique，体力不够为 stamina，池里没有能化的灵气为 qi。 */
+  blockedReason?: 'technique' | 'stamina' | 'qi';
+  /** 闭关成功时的全部前后数值与逐行灵气转化明细。 */
+  summary?: AbsorbSummary;
 }
 
 /** 一次打坐的回报。`gained` 是实际回复的体力（不超过上限）。 */
@@ -84,7 +129,7 @@ export interface BreakthroughTurn {
   result: BreakthroughResult;
 }
 
-/** 一次抽事件的回报。`event === null` 表示本阶位没有可抽的奇遇，且日常都在冷却中。 */
+/** 一次抽事件的回报。本阶还有事件时 `event` 不会是 null。 */
 export interface DrawEventTurn {
   character: MvpCharacter;
   event: GameEvent | null;
@@ -187,10 +232,10 @@ class GameAppImpl implements GameApp {
   #events: EventSystem;
   #character: MvpCharacter | null = null;
 
-  constructor(repo: CharacterRepository) {
+  constructor(repo: CharacterRepository, events?: EventSystem) {
     this.#repo = repo;
     this.#time = createTimeService();
-    this.#events = createEventSystem();
+    this.#events = events ?? createEventSystem();
   }
 
   async list(): Promise<CharacterSummary[]> {
@@ -201,8 +246,17 @@ class GameAppImpl implements GameApp {
     return this.#repo.getActiveId();
   }
 
-  async create(name: string): Promise<MvpCharacter> {
-    const character = await this.#repo.create({ name });
+  async create(
+    name: string,
+    extra?: { spiritRoots?: Roots; avatarSet?: string; gender?: Gender; age?: number },
+  ): Promise<MvpCharacter> {
+    const character = await this.#repo.create({
+      name,
+      spiritRoots: extra?.spiritRoots,
+      avatarSet: extra?.avatarSet,
+      gender: extra?.gender,
+      age: extra?.age,
+    });
     await this.#repo.setActiveId(character.id);
     this.#character = character;
     return character;
@@ -250,6 +304,37 @@ class GameAppImpl implements GameApp {
    * 「无功法不消耗」。
    * 体力不够支付吸收消耗时同样不推进时间、不推进种子。
    */
+  /**
+   * 这个角色的世界走一拍。
+   *
+   * 钟只推进一次。主角的修为增量从外面送进来，五名同世修士按天数慢走。
+   */
+  #stepWorld(
+    character: MvpCharacter,
+    days: number,
+    reason: TimeReason,
+    cultivationDelta: number,
+    events: readonly WorldEventIn[] = [],
+    qi?: QiPool,
+  ): { clock: TimeState; cultivation: number; qi: QiPool; npcs: WorldNpc[] } {
+    return stepWorld(
+      {
+        clock: character.time,
+        days,
+        reason,
+        protagonistId: character.id,
+        protagonistCultivation: character.cultivation,
+        protagonistQi: qi ?? character.qi,
+        protagonistRoots: character.spiritRoots,
+        protagonistTechnique: activeTechnique(character.techniques, character.activeSlot),
+        npcs: character.npcs ?? [],
+        deltas: [{ actorId: character.id, cultivationDelta }],
+        events,
+      },
+      this.#time,
+    );
+  }
+
   async absorb(locationId?: string): Promise<AbsorbTurn> {
     const character = await this.#require();
     const technique = activeTechnique(
@@ -267,6 +352,19 @@ class GameAppImpl implements GameApp {
       };
     }
 
+    const held = normalizeQi(character.qi);
+    const preview = convertHeldQi(held, character.spiritRoots, technique);
+    if (preview.spent <= 0) {
+      return {
+        character,
+        absorption: null,
+        gain: 0,
+        capped: false,
+        blocked: true,
+        blockedReason: 'qi',
+      };
+    }
+
     if (!canAbsorb(character.stamina, ABSORB_STAMINA_COST)) {
       return {
         character,
@@ -278,29 +376,81 @@ class GameAppImpl implements GameApp {
       };
     }
 
-    const stamina = spendStamina(character.stamina, ABSORB_STAMINA_COST);
-    const location = findLocation(locationId ?? DEFAULT_LOCATION_ID);
-    const absorption = absorb(location, character.spiritRoots, technique);
-    const { cultivationGain } = cultivate(absorption);
-    const raw = character.cultivation + cultivationGain;
-    const cultivation = Math.min(raw, character.cultivationMax);
-    const advanced = this.#time.advance(character.time, ACTION_DAYS.absorb, {
-      kind: 'absorb',
-    });
+    const staminaBefore = character.stamina;
+    const stamina = spendStamina(staminaBefore, ABSORB_STAMINA_COST);
+    void locationId;
+    const converted = preview;
+    const qiLines = breakdownHeldQi(held, character.spiritRoots, technique);
+    const totalQiCleared = totalQi(held);
+    const absorption: AbsorbResult = {
+      absorbed: { ...held },
+      totalAbsorbed: converted.spent,
+      cultivationGain: converted.cultivationGain,
+    };
+    const cultivationBefore = character.cultivation;
+    const raw = Math.max(0, cultivationBefore + converted.cultivationGain);
+    const cultivationAfter = Math.min(raw, character.cultivationMax);
+    const closedDays = Math.max(1, ACTION_DAYS.absorb);
+    const prevNpcMap = new Map(
+      (character.npcs ?? []).map((npc) => [npc.id, npc.cultivation]),
+    );
+    const stepped = this.#stepWorld(
+      character,
+      closedDays,
+      { kind: 'absorb' },
+      converted.cultivationGain,
+      [],
+      converted.qi,
+    );
 
     const updated = await this.#repo.update(character.id, {
-      cultivation,
+      cultivation: cultivationAfter,
+      qi: stepped.qi,
       stamina,
-      time: advanced.state,
+      time: stepped.clock,
+      npcs: stepped.npcs,
       rngSeed: nextSeed(character.rngSeed),
     });
     this.#character = updated;
+    const techId = character.techniques[character.activeSlot] as TechniqueId;
+    const techDef = findTechnique(techId);
+    const npcDeltas = stepped.npcs.map((npc) => ({
+      name: npc.name,
+      gain: npc.cultivation - (prevNpcMap.get(npc.id) ?? npc.cultivation),
+      realmStage: stageLabel(npc.realm, npc.stage),
+    }));
+    const summary: AbsorbSummary = {
+      techniqueId: techId,
+      techniqueName: techDef?.name ?? technique.name,
+      qiBefore: { ...held },
+      qiAfter: normalizeQi(stepped.qi),
+      qiLines,
+      totalQiSpent: converted.spent,
+      totalQiCleared,
+      cultivationBefore,
+      cultivationAfter,
+      cultivationRawGain: converted.cultivationGain,
+      cultivationApplied: cultivationAfter - cultivationBefore,
+      cultivationMax: character.cultivationMax,
+      nextThreshold: updated.nextThreshold,
+      canBreakthroughNow: canBreakthrough(updated),
+      staminaBefore,
+      staminaAfter: stamina,
+      staminaCost: staminaBefore - stamina,
+      dayBefore: character.time.day,
+      dayAfter: stepped.clock.day,
+      daysElapsed: stepped.clock.day - character.time.day,
+      weekBefore: weekOfDay(character.time.day),
+      weekAfter: weekOfDay(stepped.clock.day),
+      npcDeltas,
+    };
     return {
       character: updated,
       absorption,
-      gain: cultivationGain,
+      gain: converted.cultivationGain,
       capped: raw > character.cultivationMax,
       blocked: false,
+      summary,
     };
   }
 
@@ -313,13 +463,18 @@ class GameAppImpl implements GameApp {
       REST_STAMINA_GAIN,
       character.staminaMax,
     );
-    const advanced = this.#time.advance(character.time, REST_DAYS, {
-      kind: 'manual',
-      label: '打坐',
-    });
+    const stepped = this.#stepWorld(
+      character,
+      REST_DAYS,
+      { kind: 'manual', label: '打坐' },
+      0,
+    );
     const updated = await this.#repo.update(character.id, {
+      cultivation: stepped.cultivation,
+      qi: stepped.qi,
       stamina,
-      time: advanced.state,
+      time: stepped.clock,
+      npcs: stepped.npcs,
     });
     this.#character = updated;
     return { character: updated, gained: stamina - before };
@@ -355,19 +510,22 @@ class GameAppImpl implements GameApp {
       },
       character.rngSeed,
     );
-    // 突破不耗天（0 天），但仍走一遍 action 钩子管线。
-    const advanced = this.#time.advance(
-      character.time,
+    // 突破不耗天（0 天），但仍走一遍世界节拍。同世修士这一拍不涨修为。
+    const stepped = this.#stepWorld(
+      character,
       ACTION_DAYS.breakthrough,
       { kind: 'breakthrough' },
+      result.cultivation - character.cultivation,
     );
     const updated = await this.#repo.update(character.id, {
       realm: result.realm,
       stage: result.stage,
-      cultivation: result.cultivation,
+      cultivation: stepped.cultivation,
       cultivationMax: result.cultivationMax,
       nextThreshold: result.nextThreshold,
-      time: advanced.state,
+      qi: stepped.qi,
+      time: stepped.clock,
+      npcs: stepped.npcs,
       rngSeed: result.nextSeed,
       ...(withPill
         ? {
@@ -381,7 +539,10 @@ class GameAppImpl implements GameApp {
     return { character: updated, result };
   }
 
-  /** 抽一条当前境界、当前阶位的事件；种子推进写回存档。 */
+  /**
+   * 抽一条当前境界、当前阶位的事件。抽到哪条，人就去那条事件自己的灵地。
+   * 种子推进写回存档。本阶还有事件时不会抽空。
+   */
   async drawEvent(): Promise<DrawEventTurn> {
     const character = await this.#require();
     const picked = this.#events.next({
@@ -391,6 +552,8 @@ class GameAppImpl implements GameApp {
       eventState: character.eventState,
       time: character.time,
       dailyDone: character.dailyDone,
+      personality: character.personality,
+      companions: character.npcs,
     });
     const updated = await this.#repo.update(character.id, {
       rngSeed: picked.seed,
@@ -408,18 +571,26 @@ class GameAppImpl implements GameApp {
   async resolveEvent(event: GameEvent, optionIndex: number): Promise<EventTurn> {
     const character = await this.#require();
     const outcome = this.#events.resolve(character, event.id, optionIndex);
-    const doneIds =
-      event.kind === 'story' && !character.eventState.doneIds.includes(event.id)
-        ? [...character.eventState.doneIds, event.id]
-        : character.eventState.doneIds;
+    const kindRule = findEventKind(event.kind);
     const base = Array.isArray(character.plotFlags) ? character.plotFlags : [];
     const flags = Array.isArray(outcome.plotFlags) ? outcome.plotFlags : [];
     const plotFlags = flags.length === 0 ? base : Array.from(new Set([...base, ...flags]));
-    // 事件可自带耗时（2~7 天）；没写就按 ACTION_DAYS.event（0 天）。
-    const advanced = this.#time.advance(
-      character.time,
-      event.days ?? ACTION_DAYS.event,
+    const eventDays = eventAdvanceDays(event);
+    const stepped = this.#stepWorld(
+      character,
+      eventDays,
       { kind: 'event' },
+      0,
+      [
+        {
+          id: event.id,
+          actorId: character.id,
+          title: event.title,
+          cultivationGain: 0,
+          qiGain: outcome.cultivationGain,
+          qiKey: qiForEvent(event),
+        },
+      ],
     );
 
     // 选项级掉落：addItem 按 techniqueId 去重，重复获得只回报不叠加。
@@ -470,21 +641,30 @@ class GameAppImpl implements GameApp {
     }
 
     const stamina = spendStamina(character.stamina, outcome.staminaCost);
+    const completion = kindRule === null
+      ? {}
+      : recordCompletion(
+          kindRule,
+          event.id,
+          {
+            doneIds: character.eventState.doneIds,
+            lastDay: character.dailyDone ?? {},
+            day: character.time.day,
+          },
+          stepped.clock.day,
+        );
+    const doneIds = completion.doneIds ?? character.eventState.doneIds;
+    const dailyDone = completion.lastDay ?? character.dailyDone;
     const updated = await this.#repo.update(character.id, {
-      cultivation: Math.min(outcome.cultivation, character.cultivationMax),
+      cultivation: Math.min(stepped.cultivation, character.cultivationMax),
+      qi: stepped.qi,
       stamina,
       rngSeed: outcome.nextSeed,
       eventState: { doneIds, count: character.eventState.count + 1 },
-      ...(event.kind === 'daily'
-        ? {
-            dailyDone: {
-              ...(character.dailyDone ?? {}),
-              [event.id]: advanced.state.day,
-            },
-          }
-        : {}),
+      ...(dailyDone !== undefined ? { dailyDone } : {}),
       plotFlags,
-      time: advanced.state,
+      time: stepped.clock,
+      npcs: stepped.npcs,
       inventory,
     });
     this.#character = updated;
@@ -568,30 +748,28 @@ class GameAppImpl implements GameApp {
 }
 
 /** 用给定存储实现装配一个 app（测试与浏览器共用）。 */
-export function createApp(repo: CharacterRepository): GameApp {
-  return new GameAppImpl(repo);
+export function createApp(repo: CharacterRepository, events?: EventSystem): GameApp {
+  return new GameAppImpl(repo, events);
 }
 
-/** 纯内存 app，单测 / 无 IndexedDB 环境用。 */
-export function createMemoryApp(): GameApp {
-  return createApp(new MemoryCharacterRepository());
+/** 纯内存 app，单测用。可注入事件系统。 */
+export function createMemoryApp(events?: EventSystem): GameApp {
+  return createApp(new MemoryCharacterRepository(), events);
 }
 
 /**
- * 浏览器装配：默认 IndexedDB；`?storage=memory` 或环境不支持时降级内存。
- * 返回的 app 附带一份说明用的 `storageName`。
+ * 浏览器只读本机服务背后的数据库。
+ * `?storage=memory` 仍给测试用，不落库。
+ * 数据库连不上就失败，不再改读浏览器里的临时存档，也不清掉那里已有的数据。
  */
-export function createBrowserApp(
+export async function createBrowserApp(
   search: string = '',
-): { app: GameApp; storageName: 'indexeddb' | 'memory' } {
+): Promise<{ app: GameApp; storageName: 'remote' | 'memory' }> {
   const params = new URLSearchParams(search);
-  const forcedMemory = params.get('storage') === 'memory';
-  const hasIndexedDb = typeof indexedDB !== 'undefined';
-  if (forcedMemory || !hasIndexedDb) {
+  if (params.get('storage') === 'memory') {
     return { app: createMemoryApp(), storageName: 'memory' };
   }
-  return {
-    app: createApp(new IndexedDbCharacterRepository()),
-    storageName: 'indexeddb',
-  };
+  const remote = new RemoteCharacterRepository();
+  await remote.ping();
+  return { app: createApp(remote), storageName: 'remote' };
 }

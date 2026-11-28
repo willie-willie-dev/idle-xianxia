@@ -9,7 +9,7 @@ import {
   STAMINA_MAX,
 } from '../src/data/balance.ts';
 import { DAILY_EVENTS } from '../src/data/daily-events.ts';
-import { EVENTS } from '../src/data/events.ts';
+import { eventPool } from '../src/event/index.ts';
 import {
   canAbsorb,
   clampStamina,
@@ -19,7 +19,7 @@ import {
 import type { GameEvent, MvpCharacter } from '../src/types.ts';
 
 function eventById(id: string): GameEvent {
-  const event = EVENTS.find((entry) => entry.id === id);
+  const event = eventPool.byId(id);
   assert.ok(event, `事件池里应有 ${id}`);
   return event;
 }
@@ -57,8 +57,11 @@ async function appWithQingmu(): Promise<GameApp> {
   await app.create('沈青');
   const resolved = await app.resolveEvent(eventById('lianqi-01'), 2);
   const item = resolved.granted[0];
-  assert.ok(item, '山道拾遗应掉落青木诀');
+  assert.ok(item, '山道拾遗应掉落一本炼气功法');
   await app.equipTechnique(0, item.uid);
+  const character = app.current();
+  assert.ok(character);
+  character.qi = { ...character.qi, wood: 10 };
   return app;
 }
 

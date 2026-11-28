@@ -94,6 +94,54 @@ EXPRESSIONS = {
              "禁止：不要瞳孔放大（那是震惊）、不要尖叫过大。"),
 }
 
+GENDER_LOCK = {
+    "male": (
+        "【性别锁定】画一名成年男子。男相：眉骨清楚，下颌有男性棱角，肩线平，"
+        "没有女性胸部，没有妆容，没有女相的尖下巴和细弯眉。"
+        "五官完整，左右对称，只有一张脸。"
+        "后面的气质只许改衣着、发色和神情，不许改成女相。"
+    ),
+    "female": (
+        "【性别锁定】画一名成年女子。女相，不要胡须，不要男性喉结脸。"
+        "五官完整，左右对称，只有一张脸。"
+    ),
+}
+
+# 内置默认卡是一张女相。男号如果眼睛、发型仍写「服从气质」或还是这张默认脸，就换成男相。
+MALE_FACE = "成年男性的一张脸，眉骨清楚，下颌有棱角，不要女相"
+MALE_EYES = "男性眉眼，眉稍平，不要细弯眉，不要眼线妆"
+MALE_HAIR = "男性发型，束法与发色服从气质，不要女式双丫髻"
+
+
+def infer_gender(explicit, persona, card):
+    if explicit in GENDER_LOCK:
+        return explicit
+    blob = "%s %s %s" % (persona or "", card.get("persona", ""), card.get("face", ""))
+    if "男性" in blob or "男相" in blob:
+        return "male"
+    if "女性" in blob or "女相" in blob:
+        return "female"
+    return ""
+
+
+def apply_gender(card, gender):
+    if gender != "male":
+        return card
+    face = card.get("face", "")
+    if face == DEFAULT_CARD["face"] or "服从" in face or "鹅蛋" in face:
+        card["face"] = MALE_FACE
+    eyes = card.get("eyes", "")
+    if eyes == DEFAULT_CARD["eyes"] or eyes.startswith("服从"):
+        card["eyes"] = MALE_EYES
+    hair = card.get("hair", "")
+    if hair == DEFAULT_CARD["hair"] or hair.startswith("服从") or "双丫髻" in hair:
+        card["hair"] = MALE_HAIR
+    forbid = card.get("forbid", "")
+    if "不要女相" not in forbid:
+        card["forbid"] = "不要女相，不要女性身体，不要女性妆容。" + forbid
+    return card
+
+
 DEFAULT_CARD = {
     "face": "鹅蛋脸，下巴圆润不上翘，颧骨不外扩",
     "eyes": "杏眼，双眼皮，眼尾平不挑，眉毛细长平直",
@@ -158,14 +206,16 @@ def data_uri(path):
     return "data:image/jpeg;base64," + base64.b64encode(raw).decode()
 
 
-def build_master_prompt(style, card, theme="", persona=""):
-    parts = [
-        STYLES[style],
-        BACKGROUND,
+def build_master_prompt(style, card, theme="", persona="", gender=""):
+    parts = [STYLES[style], BACKGROUND]
+    lock = GENDER_LOCK.get(gender, "")
+    if lock:
+        parts.append(lock)
+    parts.extend([
         "【不可变身份】脸型：%s。眼睛：%s。发型：%s。发饰：%s。耳饰：%s。服饰：%s。"
         % (card["face"], card["eyes"], card["hair"], card["ornament"], card.get("earring", "无"), card["robe"]),
         "【禁止项】" + card["forbid"] + "。",
-    ]
+    ])
     if theme:
         parts.append("【色调】" + theme + "。")
     if persona:
@@ -203,6 +253,7 @@ def main(argv=None):
     ap.add_argument("--master", default="", help="复用已有定妆图，跳过重新生成")
     ap.add_argument("--theme", default="", help="色调约束，如「整体红色调：正红与金线为主」")
     ap.add_argument("--persona", default="", help="气质/性格，如「傲娇：下巴微抬、眼神不服气」")
+    ap.add_argument("--gender", default="", choices=["", "male", "female"], help="性别锁定，男号必须是男相")
     ap.add_argument("--aspect", default="1:1", help="输出宽高比，默认 1:1")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
@@ -223,7 +274,9 @@ def main(argv=None):
     # 命令行优先；没给就用角色卡里的
     theme = args.theme or card.get("theme", "") or ""
     persona = args.persona or card.get("persona", "") or ""
-    master_prompt = build_master_prompt(args.style, card, theme, persona)
+    gender = infer_gender(args.gender, persona, card)
+    apply_gender(card, gender)
+    master_prompt = build_master_prompt(args.style, card, theme, persona, gender)
 
     print("角色:", args.name)
     print("风格:", args.style, "| 模型:", args.model)
@@ -269,7 +322,7 @@ def main(argv=None):
         if name not in EXPRESSIONS:
             print("跳过未知表情:", name)
             continue
-        prompt = KEEP + EXPRESSIONS[name] + NOCHANGE
+        prompt = KEEP + GENDER_LOCK.get(gender, "") + EXPRESSIONS[name] + NOCHANGE
         if persona and name in [x.strip() for x in args.persona_on.split(",") if x.strip()]:
             prompt += "气质：" + persona + "。"
         if theme:

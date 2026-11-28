@@ -1,0 +1,74 @@
+[
+  {
+    "id": "daily-gen-001",
+    "kind": "daily",
+    "realm": "筑基",
+    "stage": "前期",
+    "title": "挑水劳作",
+    "text": "门派井台水桶待满。",
+    "personality": {
+      "boost": [
+        {
+          "element": "earth",
+          "side": "yang",
+          "word": "厚德"
+        }
+      ],
+      "hinder": [
+        {
+          "element": "fire",
+          "side": "yin",
+          "word": "贪婪"
+        }
+      ]
+    },
+    "options": [
+      {
+        "text": "挑满三桶",
+        "outcome": "连续挑运三桶清水至厨房，肩臂酸痛却完成定额，门派杂役点头认可。",
+        "cultivationGain": 10,
+        "tiers": {
+          "huge-success": {
+            "cultivationFactor": 2,
+            "reward": "多得一枚补气丹"
+          },
+          "success": {
+            "cultivationFactor": 1,
+            "reward": "无额外"
+          },
+          "failure": {
+            "cultivationFactor": 0.5,
+            "reward": "扣除今日午膳"
+          },
+          "huge-failure": {
+            "cultivationFactor": 0.25,
+            "reward": "水桶破裂需自赔"
+          }
+        }
+      },
+      {
+        "text": "慢挑细补",
+        "outcome": "边挑边修补桶沿裂缝，避免水洒浪费，耗时稍长却让井台整洁如新。",
+        "cultivationGain": 9,
+        "tiers": {
+          "huge-success": {
+            "cultivationFactor": 2,
+            "reward": "额外获木桶一个"
+          },
+          "success": {
+            "cultivationFactor": 1,
+            "reward": "无额外"
+          },
+          "failure": {
+            "cultivationFactor": 0.5,
+            "reward": "被杂役催促"
+          },
+          "huge-failure": {
+            "cultivationFactor": 0.25,
+            "reward": "水洒湿衣需换洗"
+          }
+        }
+      }
+    ]
+  }
+]

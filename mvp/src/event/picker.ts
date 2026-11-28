@@ -5,11 +5,15 @@
  * 返回的 `nextSeed` 必须由调用方存回角色。
  */
 
-import { DAILY_COOLDOWN_DAYS } from '../data/balance.ts';
-import type { Realm } from '../types.ts';
+import type { Personality, Realm } from '../types.ts';
 import { nextSeed, seedToIndex } from '../systems/rng.ts';
+import { eventPool } from './catalog.ts';
 import type { EventPool } from './pool.ts';
-import { eventPool } from './pool.ts';
+import {
+  isKindAvailable,
+  listEventKinds,
+} from './registry.ts';
+import type { EventKindModule } from './registry.ts';
 import type { GameEvent, PickResult } from './types.ts';
 
 /** 候选池：同境界、同阶位且不在 `doneIds` 里的事件，保持数据顺序。 */
@@ -25,11 +29,59 @@ export function eligibleEvents(
 /**
  * 抽一条事件。
  *
- * 入参为 `{ realm, stage, doneIds, dailyDone, day, seed }`。
- * 先抽本阶位未完成的奇遇；没有再抽冷却已过的日常
- * （`day - (dailyDone[id] ?? -Infinity) >= DAILY_COOLDOWN_DAYS`）。
- * 都没有则 `event === null`，种子仍然推进。
+ * 类别顺序和冷却都来自已注册的 EventKindModule，不在这里写死奇遇/日常。
+ * 本阶还有过得了门槛的事件时不会返回 null：冷却挡住时改抽一条日常。性格门槛仍然生效。
+ * 种子仍然推进。灵地不参与抽取。
+ * `kinds` 可注入，用来试一种尚未写进默认配置的新类别。
  */
+/** 同世里能一起走这条历练的人。名字只给弹窗显示。 */
+export interface CompanyMember {
+  realm: Realm;
+  stage: GameEvent['stage'];
+  name?: string;
+}
+
+/** 这条是不是要找人一起历练。 */
+export function eventNeedsCompany(event: GameEvent): boolean {
+  return event.together === true;
+}
+
+/**
+ * 没写 together 的事件谁都能单独走。
+ * 写了 together 的，同世里必须有一名境界、阶位都与事件相同的人。
+ * 没传同世名单，或名单里没有这样的人，这条就不能抽。
+ */
+export function suitableCompany(
+  event: GameEvent,
+  companions: readonly CompanyMember[] | undefined,
+): boolean {
+  if (!eventNeedsCompany(event)) return true;
+  if (companions === undefined) return false;
+  return companions.some(
+    (person) => person.realm === event.realm && person.stage === event.stage,
+  );
+}
+
+/** 这条多人历练实际同行的人，按境界和阶位从同世里点名。 */
+export function accompanyingCultivators(
+  event: GameEvent,
+  companions: readonly CompanyMember[] | undefined,
+): string[] {
+  if (!eventNeedsCompany(event) || companions === undefined) return [];
+  return companions
+    .filter((person) => person.realm === event.realm && person.stage === event.stage)
+    .flatMap((person) => (person.name !== undefined && person.name !== '' ? [person.name] : []));
+}
+
+function gateAllows(event: GameEvent, personality: Personality | undefined): boolean {
+  const gate = event.gate;
+  if (gate === undefined) return true;
+  if (personality === undefined) return false;
+  const pole = personality[gate.element];
+  const value = gate.side === 'yin' ? pole?.yin : pole?.yang;
+  return typeof value === 'number' && Number.isFinite(value) && value >= gate.min;
+}
+
 export function pickEvent(
   input: {
     realm: Realm;
@@ -38,29 +90,47 @@ export function pickEvent(
     dailyDone: Record<string, number>;
     day: number;
     seed: number;
+    personality?: Personality;
+    /** 这名角色自己的同世。不传则所有 together 事件都换掉。 */
+    companions?: readonly CompanyMember[];
   },
   pool: EventPool = eventPool,
+  kinds: readonly EventKindModule[] = listEventKinds(),
 ): PickResult {
   const rolled = nextSeed(input.seed);
-  const story = pool
-    .byKind({ realm: input.realm, stage: input.stage, kind: 'story' })
-    .filter((event) => !input.doneIds.includes(event.id));
-  if (story.length > 0) {
-    return {
-      event: story[seedToIndex(rolled, story.length)],
-      nextSeed: rolled,
-    };
+  const ctx = {
+    doneIds: input.doneIds,
+    lastDay: input.dailyDone,
+    day: input.day,
+  };
+  for (const module of [...kinds].sort((a, b) => a.priority - b.priority)) {
+    const bucket = pool
+      .byKind({ realm: input.realm, stage: input.stage, kind: module.kind })
+      .filter((event) => isKindAvailable(module, event.id, ctx))
+      .filter((event) => gateAllows(event, input.personality))
+      .filter((event) => suitableCompany(event, input.companions));
+    if (bucket.length > 0) {
+      return {
+        event: bucket[seedToIndex(rolled, bucket.length)],
+        nextSeed: rolled,
+      };
+    }
   }
-
-  const daily = pool
-    .byKind({ realm: input.realm, stage: input.stage, kind: 'daily' })
-    .filter(
-      (event) =>
-        input.day - (input.dailyDone[event.id] ?? -Infinity) >= DAILY_COOLDOWN_DAYS,
+  // 本阶仍有过得了门槛的事件时不能空手。冷却放开，优先重抽日常，避免把已完成的奇遇再演一遍。
+  const stageAll: GameEvent[] = [];
+  for (const module of [...kinds].sort((a, b) => a.priority - b.priority)) {
+    stageAll.push(
+      ...pool
+        .byKind({ realm: input.realm, stage: input.stage, kind: module.kind })
+        .filter((event) => gateAllows(event, input.personality))
+        .filter((event) => suitableCompany(event, input.companions)),
     );
-  if (daily.length > 0) {
+  }
+  const dailies = stageAll.filter((event) => event.kind === 'daily');
+  const fallback = dailies.length > 0 ? dailies : stageAll;
+  if (fallback.length > 0) {
     return {
-      event: daily[seedToIndex(rolled, daily.length)],
+      event: fallback[seedToIndex(rolled, fallback.length)] ?? null,
       nextSeed: rolled,
     };
   }

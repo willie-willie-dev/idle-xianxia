@@ -1,0 +1,20 @@
+---
+description: 任务全部完成后用 afplay 单独播放完成音；失败要报告，并重试一次。
+alwaysApply: true
+---
+
+# 完成音
+
+所有工作做完（测试通过、生成完成、改动落地）后，必须播放完成音。
+
+- 单独执行：`afplay /tmp/dengxian-done.wav`
+- 音源由 `tools/chime/gen-done.py` 生成，无参数时写出预览 1（明快六音，数字谱 1 2 3 5 6 1，1 = C，高八度）到 `/tmp/dengxian-done.wav`。末音 C5，523.25 Hz。不要改回 1568 Hz 的上行琶音，也不要改回旧的五声长音或 2637 Hz。
+- 播放必须自成一条命令，不能和生成、测试或其他长命令写在同一条 shell 里。捆在一起时 `afplay` 会报 `AudioQueueStart` 失败。
+- 退出码非零时，再单独重试一次。
+- 重试仍失败要在回复里说明退出码和报错，不能悄悄跳过。
+
+```text
+❌ python3 gen.py && afplay /tmp/dengxian-done.wav
+✅ 先跑完生成或测试
+✅ 再单独执行 afplay /tmp/dengxian-done.wav
+```
