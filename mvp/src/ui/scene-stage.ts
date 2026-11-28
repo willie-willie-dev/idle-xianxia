@@ -4,6 +4,7 @@
  * 底层是宋画工笔山水/静坐场景图（带轻缓推镜呼吸），
  * 顶层是 60fps Canvas 灵气粒子与周天光轮叠加：
  * - 闭关打坐：按本次实际吸收的灵气种类，从四周旋入打坐者丹田，汇成金莲光环与上升修为星火。
+ * - 打坐：同一套周天光轮与旋聚，锚在竹院调息的新画上，青玉回气汇入膝上。
  * - 历练：按灵地五行呈现对应天象（金芒 / 翠叶 / 灵雾水纹 / 火星 / 尘金 / 空环 / 紫金涡流），
  *   并在玩家做出选择后响应大成 / 成功 / 失手 / 大败的粒子爆发。
  */
@@ -11,7 +12,7 @@
 import type { QiConvertLine, QiKey } from '../systems/qi.ts';
 import type { AdventureTier } from '../types.ts';
 
-export type SceneKey = 'meditate' | QiKey;
+export type SceneKey = 'meditate' | 'rest' | QiKey;
 
 export interface SceneParticle {
   kind: 'spiral' | 'ambient' | 'burst';
@@ -39,6 +40,12 @@ export interface MeditateStageOptions {
   caption?: string;
 }
 
+export interface RestStageOptions {
+  /** 本次实际回复的体力，用来决定回气粒子的多少。 */
+  gained?: number;
+  caption?: string;
+}
+
 export interface LianxiStageOptions {
   qiKey: QiKey;
   caption?: string;
@@ -46,6 +53,7 @@ export interface LianxiStageOptions {
 
 export interface SceneStageController {
   showMeditate(options: MeditateStageOptions): void;
+  showRest(options: RestStageOptions): void;
   showLianxi(options: LianxiStageOptions): void;
   replay(): void;
   triggerOutcome(tier?: AdventureTier): void;
@@ -54,6 +62,7 @@ export interface SceneStageController {
 
 const SCENE_URLS: Record<SceneKey, string> = {
   meditate: new URL('./scenes/scene-meditate.jpg', import.meta.url).href,
+  rest: new URL('./scenes/scene-rest.jpg', import.meta.url).href,
   metal: new URL('./scenes/scene-metal.jpg', import.meta.url).href,
   wood: new URL('./scenes/scene-wood.jpg', import.meta.url).href,
   water: new URL('./scenes/scene-water.jpg', import.meta.url).href,
@@ -76,6 +85,17 @@ const QI_RGB: Record<QiKey, [number, number, number]> = {
 
 /** 闭关打坐图中修士丹田的归一化锚点（16:9 构图偏右，合掌丹田处）。 */
 const MEDITATE_CENTER = { x: 0.625, y: 0.56 };
+
+/** 打坐图中膝上手掌的归一化锚点（竹院晨景，人物偏左）。 */
+export const REST_CENTER = { x: 0.4, y: 0.62 };
+
+export type SceneMode = 'meditate' | 'rest' | 'lianxi';
+
+function spiralCenter(mode: SceneMode): { x: number; y: number } {
+  if (mode === 'rest') return REST_CENTER;
+  if (mode === 'meditate') return MEDITATE_CENTER;
+  return { x: 0.5, y: 0.52 };
+}
 
 export function sceneArtUrl(key: SceneKey): string {
   return SCENE_URLS[key];
@@ -148,6 +168,60 @@ export function buildMeditateParticles(
       maxLife: 3.5 + rand() * 2,
       size: 1.5 + rand() * 2.1,
       alpha: 0.36 + rand() * 0.32,
+      phase: rand() * Math.PI * 2,
+    });
+  }
+  return particles;
+}
+
+/** 构造打坐回气的旋聚粒子（青玉为主，间以晨金与水雾）。 */
+export function buildRestParticles(
+  gained = 0,
+  rand: () => number = Math.random,
+): SceneParticle[] {
+  const amount = Number.isFinite(gained) ? Math.max(0, gained) : 0;
+  const count = amount <= 0 ? 24 : Math.min(52, 20 + Math.round(amount * 0.7));
+  const particles: SceneParticle[] = [];
+  for (let index = 0; index < count; index++) {
+    const angle = (index / count) * Math.PI * 2 + (rand() - 0.5) * 0.4;
+    const startRadius = 0.22 + rand() * 0.32;
+    const qiKey: QiKey = index % 6 === 0 ? 'metal' : index % 5 === 0 ? 'water' : 'wood';
+    particles.push({
+      kind: 'spiral',
+      qiKey,
+      x: REST_CENTER.x + Math.cos(angle) * startRadius,
+      y: REST_CENTER.y + Math.sin(angle) * startRadius * 0.66,
+      vx: 0,
+      vy: 0,
+      angle,
+      radius: startRadius,
+      startRadius,
+      angularSpeed: 1.8 + rand() * 1.1,
+      delay: rand() * 0.5,
+      life: 0,
+      maxLife: 1.15 + rand() * 0.4,
+      size: 2 + rand() * 2.2,
+      alpha: 0.7 + rand() * 0.26,
+      phase: rand() * Math.PI * 2,
+    });
+  }
+  for (let i = 0; i < 16; i++) {
+    particles.push({
+      kind: 'ambient',
+      qiKey: i % 3 === 0 ? 'water' : 'wood',
+      x: 0.08 + rand() * 0.84,
+      y: 0.12 + rand() * 0.8,
+      vx: (rand() - 0.5) * 0.012,
+      vy: -0.012 - rand() * 0.018,
+      angle: 0,
+      radius: 0,
+      startRadius: 0,
+      angularSpeed: 0,
+      delay: 0,
+      life: rand() * 3,
+      maxLife: 4 + rand() * 2,
+      size: 1.4 + rand() * 1.8,
+      alpha: 0.28 + rand() * 0.28,
       phase: rand() * Math.PI * 2,
     });
   }
@@ -246,7 +320,7 @@ export function buildOutcomeBurst(
 export function stepSceneParticle(
   particle: SceneParticle,
   dt: number,
-  mode: 'meditate' | 'lianxi',
+  mode: SceneMode,
 ): boolean {
   if (particle.delay > 0) {
     if (dt <= particle.delay) {
@@ -263,8 +337,9 @@ export function stepSceneParticle(
     const eased = 1 - Math.pow(1 - t, 2.1);
     particle.radius = particle.startRadius * (1 - eased);
     particle.angle += particle.angularSpeed * (1 + t * 1.6) * dt;
-    particle.x = MEDITATE_CENTER.x + Math.cos(particle.angle) * particle.radius;
-    particle.y = MEDITATE_CENTER.y + Math.sin(particle.angle) * particle.radius * 0.66;
+    const center = spiralCenter(mode);
+    particle.x = center.x + Math.cos(particle.angle) * particle.radius;
+    particle.y = center.y + Math.sin(particle.angle) * particle.radius * 0.66;
     return particle.life < particle.maxLife;
   }
   if (particle.kind === 'burst') {
@@ -303,9 +378,10 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let mode: 'meditate' | 'lianxi' = 'lianxi';
+  let mode: SceneMode = 'lianxi';
   let activeQiKey: QiKey = 'metal';
   let lastMeditateOptions: MeditateStageOptions = {};
+  let lastRestOptions: RestStageOptions = {};
   let particles: SceneParticle[] = [];
   let elapsed = 0;
   let peakBurstFired = false;
@@ -330,9 +406,14 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
     return { w, h };
   }
 
-  function drawMeditateAura(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-    const cx = MEDITATE_CENTER.x * w;
-    const cy = MEDITATE_CENTER.y * h;
+  function drawMeditateAura(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    center: { x: number; y: number },
+  ): void {
+    const cx = center.x * w;
+    const cy = center.y * h;
     const baseR = Math.min(w, h) * 0.31;
     const breath = 1 + Math.sin(elapsed * 2.1) * 0.045;
     const convergeBoost = Math.exp(-Math.pow((elapsed - 1.05) / 0.45, 2));
@@ -401,8 +482,9 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
       // 螺旋曳尾（高对比矿物彩流光）
       const prevAngle = p.angle - p.angularSpeed * 0.095;
       const prevR = Math.min(p.startRadius, p.radius + 0.055);
-      const tx = (MEDITATE_CENTER.x + Math.cos(prevAngle) * prevR) * w;
-      const ty = (MEDITATE_CENTER.y + Math.sin(prevAngle) * prevR * 0.66) * h;
+      const center = spiralCenter(mode);
+      const tx = (center.x + Math.cos(prevAngle) * prevR) * w;
+      const ty = (center.y + Math.sin(prevAngle) * prevR * 0.66) * h;
       const grad = ctx.createLinearGradient(tx, ty, px, py);
       grad.addColorStop(0, rgba(rgb, 0));
       grad.addColorStop(1, rgba(rgb, Math.min(1, alpha * 0.96)));
@@ -462,17 +544,18 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
 
     ctx.clearRect(0, 0, w, h);
 
-    if (mode === 'meditate') {
-      drawMeditateAura(ctx, w, h);
+    if (mode === 'meditate' || mode === 'rest') {
+      const center = spiralCenter(mode);
+      drawMeditateAura(ctx, w, h, center);
       if (!peakBurstFired && elapsed >= 1.0) {
         peakBurstFired = true;
         ringWave = 0.01;
-        ringColor = [214, 166, 58];
-        ringOrigin = { ...MEDITATE_CENTER };
+        ringColor = mode === 'rest' ? [72, 158, 112] : [214, 166, 58];
+        ringOrigin = { ...center };
         const burst = buildOutcomeBurst(
-          lastMeditateOptions.qiLines?.[0]?.key ?? 'metal',
-          MEDITATE_CENTER.x,
-          MEDITATE_CENTER.y,
+          mode === 'rest' ? 'wood' : (lastMeditateOptions.qiLines?.[0]?.key ?? 'metal'),
+          center.x,
+          center.y,
           'meditate-peak',
         );
         particles.push(...burst);
@@ -566,6 +649,25 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
     start();
   }
 
+  function showRest(options: RestStageOptions): void {
+    mode = 'rest';
+    lastRestOptions = options;
+    activeQiKey = 'wood';
+    peakBurstFired = false;
+    ringWave = 0;
+    host.dataset.scene = 'rest';
+    if (art !== null) {
+      art.src = sceneArtUrl('rest');
+      art.alt = '打坐';
+      triggerKenBurns();
+    }
+    if (captionEl !== null) {
+      captionEl.textContent = options.caption ?? '竹院调息 · 回气';
+    }
+    particles = buildRestParticles(options.gained ?? 0);
+    start();
+  }
+
   function showLianxi(options: LianxiStageOptions): void {
     mode = 'lianxi';
     activeQiKey = options.qiKey;
@@ -587,6 +689,8 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
   function replay(): void {
     if (mode === 'meditate') {
       showMeditate(lastMeditateOptions);
+    } else if (mode === 'rest') {
+      showRest(lastRestOptions);
     } else {
       showLianxi({
         qiKey: activeQiKey,
@@ -596,8 +700,9 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
   }
 
   function triggerOutcome(tier: AdventureTier = 'success'): void {
-    const cx = mode === 'meditate' ? MEDITATE_CENTER.x : 0.5;
-    const cy = mode === 'meditate' ? MEDITATE_CENTER.y : 0.52;
+    const center = spiralCenter(mode);
+    const cx = center.x;
+    const cy = center.y;
     const positive = tier === 'huge-success' || tier === 'success';
     ringWave = 0.01;
     ringOrigin = { x: cx, y: cy };
@@ -608,6 +713,7 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
 
   return {
     showMeditate,
+    showRest,
     showLianxi,
     replay,
     triggerOutcome,

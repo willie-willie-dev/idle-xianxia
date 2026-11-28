@@ -111,10 +111,33 @@ export interface AbsorbTurn {
   summary?: AbsorbSummary;
 }
 
+/** 打坐弹窗用的完整数值变动快照（不入存档）。 */
+export interface RestSummary {
+  staminaBefore: number;
+  staminaAfter: number;
+  staminaMax: number;
+  staminaGain: number;
+  /** 打坐前距离体力上限还差多少。 */
+  staminaRoom: number;
+  /** 单次打坐的回复上限。 */
+  restoreCap: number;
+  cultivationBefore: number;
+  cultivationAfter: number;
+  qiTotalBefore: number;
+  qiTotalAfter: number;
+  dayBefore: number;
+  dayAfter: number;
+  daysElapsed: number;
+  weekBefore: number;
+  weekAfter: number;
+  npcDeltas: { name: string; gain: number; realmStage: string }[];
+}
+
 /** 一次打坐的回报。`gained` 是实际回复的体力（不超过上限）。 */
 export interface RestTurn {
   character: MvpCharacter;
   gained: number;
+  summary: RestSummary;
 }
 
 /** 使用一件消耗品的回报。 */
@@ -457,11 +480,16 @@ class GameAppImpl implements GameApp {
   /** 打坐：时间 +REST_DAYS，体力 +REST_STAMINA_GAIN（不超过上限）。不修炼、不推进种子。 */
   async rest(): Promise<RestTurn> {
     const character = await this.#require();
-    const before = Number.isFinite(character.stamina) ? character.stamina : 0;
+    const staminaBefore = Number.isFinite(character.stamina) ? character.stamina : 0;
     const stamina = restoreStamina(
       character.stamina,
       REST_STAMINA_GAIN,
       character.staminaMax,
+    );
+    const cultivationBefore = character.cultivation;
+    const qiTotalBefore = totalQi(character.qi);
+    const prevNpcMap = new Map(
+      (character.npcs ?? []).map((npc) => [npc.id, npc.cultivation]),
     );
     const stepped = this.#stepWorld(
       character,
@@ -477,7 +505,30 @@ class GameAppImpl implements GameApp {
       npcs: stepped.npcs,
     });
     this.#character = updated;
-    return { character: updated, gained: stamina - before };
+    const npcDeltas = stepped.npcs.map((npc) => ({
+      name: npc.name,
+      gain: npc.cultivation - (prevNpcMap.get(npc.id) ?? npc.cultivation),
+      realmStage: stageLabel(npc.realm, npc.stage),
+    }));
+    const summary: RestSummary = {
+      staminaBefore,
+      staminaAfter: stamina,
+      staminaMax: character.staminaMax,
+      staminaGain: stamina - staminaBefore,
+      staminaRoom: Math.max(0, character.staminaMax - staminaBefore),
+      restoreCap: REST_STAMINA_GAIN,
+      cultivationBefore,
+      cultivationAfter: updated.cultivation,
+      qiTotalBefore,
+      qiTotalAfter: totalQi(updated.qi),
+      dayBefore: character.time.day,
+      dayAfter: stepped.clock.day,
+      daysElapsed: stepped.clock.day - character.time.day,
+      weekBefore: weekOfDay(character.time.day),
+      weekAfter: weekOfDay(stepped.clock.day),
+      npcDeltas,
+    };
+    return { character: updated, gained: stamina - staminaBefore, summary };
   }
 
   /** 使用背包里 uid 对应的消耗品，并把库存、体力、修为写回存档。 */

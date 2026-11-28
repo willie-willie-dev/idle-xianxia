@@ -5,6 +5,7 @@ import {
   buildLianxiParticles,
   buildMeditateParticles,
   buildOutcomeBurst,
+  buildRestParticles,
   sceneArtUrl,
   stepSceneParticle,
 } from '../src/ui/scene-stage.ts';
@@ -13,8 +14,8 @@ import { EVENTS } from '../src/data/events.ts';
 import { DAILY_EVENTS } from '../src/data/daily-events.ts';
 import type { QiKey } from '../src/systems/qi.ts';
 
-test('全部 8 个场景图资源（闭关 + 七处灵地）都映射到对应工笔图', () => {
-  const keys = ['meditate', 'metal', 'wood', 'water', 'fire', 'earth', 'void', 'chaos'] as const;
+test('全部 9 个场景图资源（闭关、打坐 + 七处灵地）都映射到对应工笔图', () => {
+  const keys = ['meditate', 'rest', 'metal', 'wood', 'water', 'fire', 'earth', 'void', 'chaos'] as const;
   for (const key of keys) {
     const url = sceneArtUrl(key);
     assert.ok(url.includes(`scene-${key}.jpg`), `${key} 应指向 scene-${key}.jpg`);
@@ -37,6 +38,43 @@ test('闭关螺旋粒子按吸收灵气种类生成，并随时间向丹田收�
   // 跳过延迟并前进半程
   stepSceneParticle(sample, sample.delay + 0.4, 'meditate');
   assert.ok(sample.radius < r0, '螺旋粒子应向丹田中心收敛');
+});
+
+test('打坐回气粒子向膝上收敛，体力已满时仍有调息粒子', () => {
+  const full = buildRestParticles(40, () => 0.4);
+  const spirals = full.filter((p) => p.kind === 'spiral');
+  assert.ok(spirals.length >= 30);
+  const sample = spirals[0];
+  const r0 = sample.radius;
+  stepSceneParticle(sample, sample.delay + 0.45, 'rest');
+  assert.ok(sample.radius < r0, '回气粒子应旋向膝上');
+
+  const idle = buildRestParticles(0, () => 0.5);
+  assert.ok(idle.some((p) => p.kind === 'spiral'), '体力已满也要有调息动画');
+});
+
+test('打坐返回的 summary 列出体力、修为、灵气与天时的前后值', async () => {
+  const app = createMemoryApp();
+  const created = await app.create('云澜');
+  created.stamina = 55;
+  created.qi = { ...created.qi, wood: 8 };
+  const beforeCult = created.cultivation;
+  const beforeDay = created.time.day;
+
+  const turn = await app.rest();
+  assert.equal(turn.gained, 40);
+  assert.equal(turn.summary.staminaBefore, 55);
+  assert.equal(turn.summary.staminaAfter, 95);
+  assert.equal(turn.summary.staminaRoom, 45);
+  assert.equal(turn.summary.restoreCap, 40);
+  assert.equal(turn.summary.cultivationBefore, beforeCult);
+  assert.equal(turn.summary.cultivationAfter, turn.character.cultivation);
+  assert.equal(turn.summary.qiTotalBefore, 8);
+  assert.equal(turn.summary.qiTotalAfter, 8);
+  assert.equal(turn.summary.dayBefore, beforeDay);
+  assert.equal(turn.summary.dayAfter, turn.character.time.day);
+  assert.equal(turn.summary.daysElapsed, 1);
+  assert.ok(turn.summary.npcDeltas.length > 0);
 });
 
 test('历练天象粒子与结果爆发粒子按灵地和结果档位工作', () => {

@@ -21,7 +21,7 @@ import { rollWuxing } from '../wuxing/roll.ts';
 import { randomDaoName } from './dao-name.ts';
 import { attachQiField } from './qi-field.ts';
 import { createSceneStage } from './scene-stage.ts';
-import type { AbsorbSummary, EventTurn, GameApp } from '../app.ts';
+import type { AbsorbSummary, EventTurn, GameApp, RestSummary } from '../app.ts';
 import {
   POJING_ITEM_ID,
   PERSONALITY_TIER_LINES,
@@ -75,6 +75,8 @@ interface ViewState {
   npcOpen: boolean;
   /** 闭关打坐结算弹窗开着。 */
   absorbOpen: boolean;
+  /** 打坐结算弹窗开着。 */
+  restOpen: boolean;
   openNpcId: string | null;
 }
 
@@ -377,6 +379,7 @@ export async function bootstrap(): Promise<void> {
     awaitingChoice: false,
     npcOpen: false,
     absorbOpen: false,
+    restOpen: false,
     openNpcId: null,
   };
 
@@ -468,8 +471,19 @@ export async function bootstrap(): Promise<void> {
   const absorbCallout = el<HTMLElement>('absorb-callout');
   const absorbNpcs = el<HTMLElement>('absorb-npcs');
   const btnAbsorbClose = el<HTMLButtonElement>('btn-absorb-close');
+  const restModal = el<HTMLElement>('rest-modal');
+  const restBadge = el<HTMLElement>('rest-badge');
+  const restTimeBadge = el<HTMLElement>('rest-time-badge');
+  const restStageEl = el<HTMLElement>('rest-stage');
+  const btnRestReplay = el<HTMLButtonElement>('btn-rest-replay');
+  const restStats = el<HTMLElement>('rest-stats');
+  const restBreakdown = el<HTMLElement>('rest-breakdown');
+  const restCallout = el<HTMLElement>('rest-callout');
+  const restNpcs = el<HTMLElement>('rest-npcs');
+  const btnRestClose = el<HTMLButtonElement>('btn-rest-close');
   const eventStage = createSceneStage(eventStageEl);
   const absorbStage = createSceneStage(absorbStageEl);
+  const restStage = createSceneStage(restStageEl);
   const logBox = el<HTMLElement>('log');
   const btnAbsorb = el<HTMLButtonElement>('btn-absorb');
   const btnBreakthrough = el<HTMLButtonElement>('btn-breakthrough');
@@ -1236,7 +1250,7 @@ export async function bootstrap(): Promise<void> {
 
   /** 历练、闭关或同世详情开着时，主界面不能改内容。关掉后按各自原本的可用状态恢复。 */
   function syncAdventureLock(): void {
-    const locked = state.awaitingChoice || state.npcOpen || state.absorbOpen;
+    const locked = state.awaitingChoice || state.npcOpen || state.absorbOpen || state.restOpen;
     btnAbsorb.disabled = locked;
     btnRest.disabled = locked;
     btnEvent.disabled = locked;
@@ -1370,6 +1384,7 @@ export async function bootstrap(): Promise<void> {
       unreadNpcIds.clear();
       npcModal.classList.add('hidden');
       hideAbsorb();
+      hideRest();
       setEventOpen(false);
       eventStage.stop();
       log(
@@ -1671,6 +1686,164 @@ export async function bootstrap(): Promise<void> {
     syncAdventureLock();
   }
 
+  function showRest(summary: RestSummary): void {
+    state.restOpen = true;
+    syncAdventureLock();
+
+    restBadge.textContent = '调息回气';
+    restTimeBadge.textContent = `+${summary.daysElapsed} 天 · 第 ${summary.weekAfter} 周`;
+
+    clear(restStats);
+    const cultivationDelta = summary.cultivationAfter - summary.cultivationBefore;
+    const qiDelta = summary.qiTotalAfter - summary.qiTotalBefore;
+    const statCards: {
+      label: string;
+      before: string;
+      after: string;
+      delta: string;
+      deltaClass: string;
+    }[] = [
+      {
+        label: '体力',
+        before: fmt(summary.staminaBefore),
+        after: `${fmt(summary.staminaAfter)} / ${fmt(summary.staminaMax)}`,
+        delta: summary.staminaGain > 0 ? `+${fmt(summary.staminaGain)}` : '0',
+        deltaClass: summary.staminaGain > 0 ? 'is-gain' : 'is-time',
+      },
+      {
+        label: '修为',
+        before: fmt(summary.cultivationBefore),
+        after: fmt(summary.cultivationAfter),
+        delta: formatSigned(cultivationDelta),
+        deltaClass:
+          cultivationDelta > 0 ? 'is-gold' : cultivationDelta < 0 ? 'is-cost' : 'is-time',
+      },
+      {
+        label: '灵气池',
+        before: fmt(summary.qiTotalBefore),
+        after: fmt(summary.qiTotalAfter),
+        delta: formatSigned(qiDelta),
+        deltaClass: qiDelta === 0 ? 'is-time' : qiDelta > 0 ? 'is-gain' : 'is-cost',
+      },
+      {
+        label: '历时',
+        before: `第 ${summary.dayBefore} 天`,
+        after: `第 ${summary.dayAfter} 天`,
+        delta:
+          summary.weekAfter > summary.weekBefore
+            ? `+${summary.daysElapsed} 天（入第 ${summary.weekAfter} 周）`
+            : `+${summary.daysElapsed} 天`,
+        deltaClass: 'is-time',
+      },
+    ];
+    statCards.forEach((card, idx) => {
+      const box = make('div', 'absorb-stat');
+      box.style.setProperty('--i', String(idx));
+      const top = make('div', 'absorb-stat-top');
+      top.append(
+        make('span', 'absorb-stat-label', card.label),
+        make('span', `absorb-stat-delta ${card.deltaClass}`, card.delta),
+      );
+      const values = make('div', 'absorb-stat-values');
+      values.append(
+        document.createTextNode(card.before),
+        make('span', 'arrow', '→'),
+        document.createTextNode(card.after),
+      );
+      box.append(top, values);
+      restStats.append(box);
+    });
+
+    clear(restBreakdown);
+    const head = make('div', 'absorb-line is-head');
+    head.append(
+      make('span', '', '项目'),
+      make('span', '', '变化'),
+      make('span', '', '算式'),
+      make('span', '', '结果'),
+    );
+    restBreakdown.append(head);
+
+    const room = summary.staminaRoom;
+    const rows: { label: string; change: string; note: string; result: string; gain: number }[] = [
+      {
+        label: '体力',
+        change: summary.staminaGain > 0 ? `+${fmt(summary.staminaGain)}` : '0',
+        note: `回复上限 ${fmt(summary.restoreCap)}，距满 ${fmt(room)}，实回 ${fmt(summary.staminaGain)}`,
+        result: `${fmt(summary.staminaBefore)} → ${fmt(summary.staminaAfter)}`,
+        gain: summary.staminaGain,
+      },
+      {
+        label: '修为',
+        change: formatSigned(cultivationDelta),
+        note: '打坐不增修为',
+        result: `${fmt(summary.cultivationBefore)} → ${fmt(summary.cultivationAfter)}`,
+        gain: cultivationDelta,
+      },
+      {
+        label: '灵气池',
+        change: formatSigned(qiDelta),
+        note: '打坐不耗灵气',
+        result: `${fmt(summary.qiTotalBefore)} → ${fmt(summary.qiTotalAfter)}`,
+        gain: qiDelta,
+      },
+      {
+        label: '历时',
+        change: `+${fmt(summary.daysElapsed)} 天`,
+        note: `过 ${fmt(summary.daysElapsed)} 日`,
+        result: `第 ${summary.dayBefore} 天 → 第 ${summary.dayAfter} 天`,
+        gain: summary.daysElapsed,
+      },
+    ];
+    rows.forEach((row, idx) => {
+      const line = make('div', 'absorb-line');
+      line.style.setProperty('--i', String(idx));
+      const gainClass =
+        row.gain > 0 ? 'absorb-line-gain' : row.gain < 0 ? 'absorb-line-gain is-neg' : 'absorb-line-gain is-zero';
+      line.append(
+        make('span', 'absorb-line-key', row.label),
+        make('span', '', row.change),
+        make('span', 'absorb-line-note', row.note),
+        make('span', gainClass, row.result),
+      );
+      restBreakdown.append(line);
+    });
+
+    if (summary.staminaGain === 0) {
+      restCallout.textContent = '体力已满。这一日只用来调息，天时仍向前走了一天。';
+      restCallout.classList.remove('hidden');
+    } else if (summary.staminaAfter >= summary.staminaMax) {
+      restCallout.textContent = `体力已回到满值（${fmt(summary.staminaMax)}）。`;
+      restCallout.classList.remove('hidden');
+    } else {
+      restCallout.textContent = '';
+      restCallout.classList.add('hidden');
+    }
+
+    const movedNpcs = summary.npcDeltas.filter((item) => Math.abs(item.gain) > 0.01);
+    if (movedNpcs.length > 0) {
+      const parts = movedNpcs.map((item) => `${item.name} ${formatSigned(item.gain)}`);
+      restNpcs.textContent = `同世修士随天时各行 ${summary.daysElapsed} 日：${parts.join(' · ')}`;
+      restNpcs.classList.remove('hidden');
+    } else {
+      restNpcs.textContent = '';
+      restNpcs.classList.add('hidden');
+    }
+
+    restModal.classList.remove('hidden');
+    restStage.showRest({
+      gained: summary.staminaGain,
+      caption: '竹院调息 · 回气',
+    });
+  }
+
+  function hideRest(): void {
+    state.restOpen = false;
+    restStage.stop();
+    restModal.classList.add('hidden');
+    syncAdventureLock();
+  }
+
   /** 把性格和修为的算式摊在结果里。倍数按原值写，避免 0.25 被收成 0.3。 */
   function renderAdventureCheck(check: AdventureCheck | undefined): void {
     clear(eventResultCheck);
@@ -1830,6 +2003,7 @@ export async function bootstrap(): Promise<void> {
       afterUpdate(turn.character);
       qiField.pulse('rest');
       if (turn.gained > 0) floatDelta(vitalStamina, `+${fmt(turn.gained)} 体力`, 'jade');
+      showRest(turn.summary);
     } catch (error) {
       logError(error);
     }
@@ -1924,6 +2098,7 @@ export async function bootstrap(): Promise<void> {
         state.character = null;
         hideEvent();
         hideAbsorb();
+        hideRest();
         clear(logBox);
       }
       await refreshList();
@@ -2082,16 +2257,23 @@ export async function bootstrap(): Promise<void> {
   btnAbsorbReplay.addEventListener('click', () => {
     absorbStage.replay();
   });
+  btnRestClose.addEventListener('click', () => {
+    hideRest();
+  });
+  btnRestReplay.addEventListener('click', () => {
+    restStage.replay();
+  });
   btnNpcClose.addEventListener('click', () => {
     closeNpc();
   });
   el<HTMLButtonElement>('btn-back').addEventListener('click', () => {
-    if (state.awaitingChoice || state.absorbOpen) return;
+    if (state.awaitingChoice || state.absorbOpen || state.restOpen) return;
     void (async () => {
       await state.app.leave();
       state.character = null;
       hideEvent();
       hideAbsorb();
+      hideRest();
       await refreshList();
     })();
   });

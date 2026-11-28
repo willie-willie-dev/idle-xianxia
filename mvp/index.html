@@ -2542,6 +2542,14 @@
         animation: scene-meditate-zoom 14s ease-in-out infinite alternate;
       }
 
+      .scene-stage.is-rest .scene-art {
+        transform-origin: 40% 58%;
+      }
+
+      .scene-stage.is-rest .scene-art.is-animating {
+        animation: scene-meditate-zoom 14s ease-in-out infinite alternate;
+      }
+
       .scene-fx {
         position: absolute;
         inset: 0;
@@ -2600,14 +2608,25 @@
       }
 
       /* ── 闭关打坐结算弹窗 ── */
-      #screen-game .absorb-panel {
+      #screen-game .absorb-panel,
+      #screen-game .rest-panel {
         width: min(680px, 100%);
         padding: 20px 26px 18px;
       }
 
-      #screen-game .absorb-panel .scene-stage {
+      #screen-game .absorb-panel .scene-stage,
+      #screen-game .rest-panel .scene-stage {
         max-height: 224px;
         margin: 6px 0 10px;
+      }
+
+      #screen-game .rest-panel .scene-stage {
+        max-height: 176px;
+        margin-bottom: 8px;
+      }
+
+      #screen-game .rest-panel .absorb-footer {
+        margin-top: 6px;
       }
 
       .absorb-head {
@@ -3306,6 +3325,41 @@
               <div id="absorb-npcs" class="absorb-npcs hidden"></div>
               <div class="absorb-footer">
                 <button id="btn-absorb-close" type="button">完成</button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            id="rest-modal"
+            class="event-modal hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rest-title"
+          >
+            <div class="event-modal-backdrop"></div>
+            <div id="rest-panel" class="event-panel rest-panel ornament-host is-modal-scroll">
+              <div class="absorb-head">
+                <h3 id="rest-title">打坐</h3>
+                <div class="absorb-badges">
+                  <span id="rest-badge" class="absorb-tech-badge">调息回气</span>
+                  <span id="rest-time-badge" class="absorb-time-badge"></span>
+                </div>
+              </div>
+              <div id="rest-stage" class="scene-stage is-rest">
+                <img class="scene-art" alt="打坐" />
+                <canvas class="scene-fx" aria-hidden="true"></canvas>
+                <div class="scene-bar">
+                  <span class="scene-caption">竹院调息 · 回气</span>
+                  <button id="btn-rest-replay" type="button" class="scene-replay">重播动画</button>
+                </div>
+              </div>
+              <div id="rest-stats" class="absorb-stats" aria-label="核心数值变化"></div>
+              <p class="absorb-section-title">打坐明细</p>
+              <div id="rest-breakdown" class="absorb-breakdown" aria-label="打坐明细"></div>
+              <p id="rest-callout" class="absorb-callout hidden"></p>
+              <div id="rest-npcs" class="absorb-npcs hidden"></div>
+              <div class="absorb-footer">
+                <button id="btn-rest-close" type="button">完成</button>
               </div>
             </div>
           </div>
