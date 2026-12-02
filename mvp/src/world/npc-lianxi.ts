@@ -171,7 +171,7 @@ export function runNpcLianxi(npc: WorldNpc, day: number): NpcLianxiHit | null {
 
   const qiKey = qiForEvent(picked.event);
   const parts = [
-    `历练「${picked.event.title}」，${outcome.optionText}，${qiLabel(qiKey)}灵气 +${trimNumber(outcome.cultivationGain)}`,
+    `历练「${picked.event.title}」，${outcome.stance ?? outcome.optionText}，${qiLabel(qiKey)}灵气 +${trimNumber(outcome.cultivationGain)}`,
   ];
   if (outcome.staminaCost > 0) parts.push(`体力 -${outcome.staminaCost}`);
   if (gained.length > 0) parts.push(`获得${gained.join('、')}`);

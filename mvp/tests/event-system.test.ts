@@ -3,7 +3,6 @@ import { test } from 'node:test';
 
 import { createMemoryApp } from '../src/app.ts';
 import {
-  DAILY_COOLDOWN_DAYS,
   REALMS,
   REALM_STAGES,
   techniquesOfRealm,
@@ -28,29 +27,30 @@ function lianqiIds(): string[] {
   return EVENTS.filter((event) => event.realm === '炼气').map((event) => event.id);
 }
 
-test('事件池索引：奇遇在前，日常接在后面，共 130 条且 id 唯一', () => {
+test('事件池索引：单人奇遇在前，多人接在后面，共 120 条且 id 唯一', () => {
   const system = createEventSystem();
   const all = system.list();
   const handbook = [...EVENTS, ...DAILY_EVENTS, ...TOGETHER_EVENTS];
 
-  assert.equal(all.length, 130);
-  assert.equal(system.pool.size, 130);
+  assert.equal(all.length, 120);
+  assert.equal(system.pool.size, 120);
+  assert.equal(DAILY_EVENTS.length, 0);
   assert.deepEqual(
     all.map((event) => event.id),
     handbook.map((event) => event.id),
   );
   assert.equal(new Set(all.map((event) => event.id)).size, all.length);
-  assert.equal(system.byId('daily-lianqi-01')?.kind, 'daily');
-  assert.equal(system.byId('daily-lianqi-01')?.stage, '前期');
+  assert.equal(EVENTS.length, 60);
+  assert.equal(TOGETHER_EVENTS.length, 60);
 
-  const expected: Record<(typeof REALMS)[number], number> = { 炼气: 44, 筑基: 43, 金丹: 43 };
+  const expected: Record<(typeof REALMS)[number], number> = { 炼气: 40, 筑基: 40, 金丹: 40 };
   for (const realm of REALMS) {
     const bucket = system.pool.byRealm(realm);
     assert.equal(bucket.length, expected[realm], `${realm} 条数`);
     assert.ok(bucket.every((event) => event.realm === realm));
   }
 
-  assert.equal(system.byId('lianqi-01')?.title, '山道拾遗');
+  assert.equal(system.byId('world-lianqi-qian-solo-mogen')?.together, false);
   assert.equal(system.byId('no-such-event'), null);
 });
 
@@ -85,7 +85,7 @@ test('池按境界 + doneIds 过滤，保持数据顺序', () => {
     jindanEarly.length,
   );
   assert.equal(
-    pool.eligible({ realm: '金丹', stage: '前期', doneIds: ['jindan-01'] }).length,
+    pool.eligible({ realm: '金丹', stage: '前期', doneIds: [jindanEarly[0]?.id ?? ''] }).length,
     jindanEarly.length - 1,
   );
 });
@@ -142,7 +142,7 @@ test('pickEvent：doneIds 排除后，冷却中的日常仍能抽出，种子仍
   });
   assert.equal(empty.event?.realm, '炼气');
   assert.equal(empty.event?.stage, stage);
-  assert.equal(empty.event?.kind, 'daily');
+  assert.equal(empty.event?.kind, 'story');
   assert.equal(empty.nextSeed, nextSeed(3));
 });
 
@@ -175,7 +175,7 @@ test('createEventSystem.next：接受角色切片，本境界抽完仍返回日�
   });
   assert.equal(exhausted.event?.realm, '炼气');
   assert.equal(exhausted.event?.stage, '前期');
-  assert.equal(exhausted.event?.kind, 'daily');
+  assert.equal(exhausted.event?.kind, 'story');
   assert.equal(exhausted.seed, nextSeed(1));
 
   // 没有 eventState 也能抽（默认候选全池）
@@ -203,7 +203,6 @@ test('掉落表：带功法的选项只标本境，结算时从该境五本里�
   );
 
   assert.deepEqual([...new Set(drops.map((drop) => drop.techniqueId))], ['@realm']);
-  const realms = drops.map((drop) => drop.event.realm);
   for (const event of eventPool.all().filter((item) => item.realm === '炼气')) {
     for (const [index, option] of event.options.entries()) {
       assert.ok(
@@ -212,11 +211,13 @@ test('掉落表：带功法的选项只标本境，结算时从该境五本里�
       );
     }
   }
-  assert.equal(realms.filter((realm) => realm === '筑基').length, 2);
-  assert.equal(realms.filter((realm) => realm === '金丹').length, 2);
-  const lianqiDrops = drops.filter((drop) => drop.eventId === 'lianqi-01');
-  assert.equal(lianqiDrops.length, 3);
-  assert.equal(eventPool.byId('lianqi-01')?.kind, 'daily');
+  const grantEvents = (realm: string) =>
+    new Set(drops.filter((drop) => drop.event.realm === realm).map((drop) => drop.eventId));
+  assert.equal(grantEvents('筑基').size, 2);
+  assert.equal(grantEvents('金丹').size, 2);
+  const lianqiDrops = drops.filter((drop) => drop.eventId === 'world-lianqi-qian-solo-mogen');
+  assert.equal(lianqiDrops.length, eventPool.byId('world-lianqi-qian-solo-mogen')?.options.length);
+  assert.equal(eventPool.byId('world-lianqi-qian-solo-mogen')?.kind, 'story');
 
   const seen = new Map<string, Set<string>>();
   for (const realm of REALMS) seen.set(realm, new Set());
@@ -285,7 +286,7 @@ test('历练抽到的事件自带灵地，灵气种类跟那块地走', async ()
   assert.ok(locations.size >= 2, '不同种子应送到不同灵地');
   assert.notEqual(firstId, '');
 
-  const event = eventPool.byId('lianqi-01');
+  const event = eventPool.byId('world-lianqi-qian-solo-mogen');
   assert.ok(event?.location);
   const land = LOCATIONS.find((item) => item.name === event.location);
   assert.ok(land);
@@ -345,21 +346,21 @@ test('过了性格门槛的事件还在时，历练不会抽空', () => {
   assert.notEqual(pickEvent({ ...input, personality }, pool).event, null);
 });
 
-test('resolve：选项级 grants 产出，其它选项不带掉落', () => {
+test('resolve：选项级 grants 产出，越界选项抛错', () => {
   const system = createEventSystem();
 
-  const outcome = system.resolve({ cultivation: 20, rngSeed: 1 }, 'lianqi-01', 0);
+  const outcome = system.resolve({ cultivation: 20, rngSeed: 1 }, 'world-lianqi-qian-solo-mogen', 0);
   const lianqiIds = techniquesOfRealm('炼气').map((def) => def.id);
   assert.equal(outcome.grants.length, 1);
   assert.equal(lianqiIds.includes(outcome.grants[0]), true);
-  assert.equal(outcome.cultivation, 28);
-  assert.equal(outcome.cultivationGain, 8);
+  assert.equal(outcome.cultivation, 30);
+  assert.equal(outcome.cultivationGain, 10);
   assert.deepEqual(outcome.plotFlags, []);
   assert.equal(outcome.nextSeed, nextSeed(1));
-
-  const other = system.resolve({ cultivation: 20, rngSeed: 1 }, 'lianqi-01', 1);
-  assert.deepEqual(other.grants, outcome.grants);
-  assert.deepEqual(other.plotFlags, ['藏玉简']);
+  assert.throws(
+    () => system.resolve({ cultivation: 20, rngSeed: 1 }, 'world-lianqi-qian-solo-mogen', 5),
+    RangeError,
+  );
 });
 
 test('resolve：未知事件 / 越界选项抛错', () => {
@@ -370,7 +371,7 @@ test('resolve：未知事件 / 越界选项抛错', () => {
     /未知事件/,
   );
   assert.throws(
-    () => system.resolve({ cultivation: 0, rngSeed: 1 }, 'lianqi-01', 99),
+    () => system.resolve({ cultivation: 0, rngSeed: 1 }, 'world-lianqi-qian-solo-mogen', 99),
     RangeError,
   );
 });
@@ -379,7 +380,7 @@ test('app：resolve 后功法进背包、不进槽位；重复获得被忽略', 
   const app = createMemoryApp();
   await app.create('沈青');
 
-  const event = eventPool.byId('lianqi-01');
+  const event = eventPool.byId('world-lianqi-qian-solo-mogen');
   assert.ok(event);
   assert.deepEqual(app.inventory(), []);
   assert.deepEqual(app.ownedTechniques(), []);
@@ -389,7 +390,7 @@ test('app：resolve 后功法进背包、不进槽位；重复获得被忽略', 
   const bookId = first.granted[0].techniqueId;
   assert.equal(first.granted.length, 1);
   assert.equal(techniquesOfRealm('炼气').some((def) => def.id === bookId), true);
-  assert.equal(first.granted[0].fromEventId, 'lianqi-01');
+  assert.equal(first.granted[0].fromEventId, 'world-lianqi-qian-solo-mogen');
   assert.equal(first.granted[0].kind, 'technique');
   assert.deepEqual(first.duplicates, []);
   assert.equal(app.inventory().length, 1);
@@ -435,21 +436,21 @@ test('createEventSystem：可注入自定义池', () => {
   );
 });
 
-test('按境界分组：奇遇共 35 条，炼气 11 条，筑基和金丹各 12 条', () => {
-  assert.equal(EVENTS.length, 35);
+test('按境界分组：单人奇遇共 60 条，每境 20 条', () => {
+  assert.equal(EVENTS.length, 60);
 
   const grouped = {
     炼气: EVENTS.filter((event) => event.realm === '炼气'),
     筑基: EVENTS.filter((event) => event.realm === '筑基'),
     金丹: EVENTS.filter((event) => event.realm === '金丹'),
   };
-  const expected = { 炼气: 11, 筑基: 12, 金丹: 12 };
+  const expected = { 炼气: 20, 筑基: 20, 金丹: 20 };
 
   for (const realm of REALMS) {
     const bucket = grouped[realm];
     assert.equal(bucket.length, expected[realm], `${realm} 条数`);
     assert.ok(bucket.every((event) => event.realm === realm));
-    assert.ok(bucket.every((event) => event.text.length >= 100 && event.text.length <= 200));
+    assert.ok(bucket.every((event) => event.text.length >= 100 && event.text.length <= 280));
   }
 });
 
@@ -470,7 +471,8 @@ test('pickEvent：连续抽取不重复，结果 id 不在 doneIds 中', () => {
       seed: i + 1,
     });
     if (picked.event === null) continue;
-    assert.equal(doneIds.includes(picked.event.id), false);
+    const exhausted = ids.length > 0 && ids.every((id) => doneIds.includes(id));
+    if (!exhausted) assert.equal(doneIds.includes(picked.event.id), false);
     assert.equal(picked.event.realm, realm);
     assert.equal(picked.event.stage, stage);
   }
@@ -511,72 +513,57 @@ test('pickEvent：给定境界与阶位只抽该阶事件', () => {
   }
 });
 
-test('lianqi-01：日常，阶位为前期，三个选项都会掉一本本境功法', () => {
-  const event = eventPool.byId('lianqi-01');
+test('炼气前期单人奇遇会掉一本本境功法', () => {
+  const event = eventPool.byId('world-lianqi-qian-solo-mogen');
   assert.ok(event);
-  assert.equal(event.kind, 'daily');
+  assert.equal(event.kind, 'story');
   assert.equal(event.stage, '前期');
   assert.equal(event.realm, '炼气');
   assert.ok(event.options.length > 0);
   for (const option of event.options) {
     assert.ok(
       (option.grants ?? []).includes('@realm'),
-      `lianqi-01 选项「${option.text}」应掉本境功法`,
+      `${event.id} 选项「${option.text}」应掉本境功法`,
     );
   }
 });
 
-test('山道拾遗做完不进 doneIds，冷却结束后还能再遇到', async () => {
-  const event = eventPool.byId('lianqi-01');
+test('单人奇遇做完记入 doneIds，本阶还有别的奇遇时不再抽到它', async () => {
+  const event = eventPool.byId('world-lianqi-qian-solo-mogen');
   assert.ok(event);
   const app = createMemoryApp();
   await app.create('沈青');
-  const turn = await app.resolveEvent(event, 2);
-  assert.equal(turn.character.eventState.doneIds.includes('lianqi-01'), false);
-  const finishedOn = turn.character.dailyDone?.['lianqi-01'];
-  assert.equal(typeof finishedOn, 'number');
+  const turn = await app.resolveEvent(event, 0);
+  assert.equal(turn.character.eventState.doneIds.includes(event.id), true);
 
-  const stories = eventPool
-    .byKind({ realm: '炼气', stage: '前期', kind: 'story' })
-    .map((item) => item.id);
-  const cooling = pickEvent({
+  const picked = pickEvent({
     realm: '炼气',
     stage: '前期',
-    doneIds: stories,
-    dailyDone: { 'lianqi-01': finishedOn },
-    day: finishedOn,
+    doneIds: [event.id],
+    dailyDone: {},
+    day: 1,
     seed: 1,
   });
-  assert.notEqual(cooling.event?.id, 'lianqi-01');
-
-  const others: Record<string, number> = { 'lianqi-01': finishedOn };
-  for (const item of eventPool.byKind({ realm: '炼气', stage: '前期', kind: 'daily' })) {
-    if (item.id !== 'lianqi-01') others[item.id] = finishedOn + DAILY_COOLDOWN_DAYS;
-  }
-  const again = pickEvent({
-    realm: '炼气',
-    stage: '前期',
-    doneIds: stories,
-    dailyDone: others,
-    day: finishedOn + DAILY_COOLDOWN_DAYS,
-    seed: 1,
-  });
-  assert.equal(again.event?.id, 'lianqi-01');
+  assert.notEqual(picked.event?.id, event.id);
+  assert.equal(picked.event?.kind, 'story');
+  assert.equal(picked.event?.stage, '前期');
 });
 
 test('历练灵气完整留池，不自动转化', async () => {
-  const event = eventPool.byId('lianqi-01');
+  const event = eventPool.byId('world-lianqi-qian-solo-mogen');
   assert.ok(event);
   const qiKey = qiForEvent(event);
-  assert.equal(qiKey, 'metal');
+  const qiLand = findLocationByName(event.location);
+  assert.ok(qiLand);
+  assert.equal(qiKey, qiLand.dominant);
 
   const app = createMemoryApp();
   const bare = await app.create('沈青');
   bare.personality = undefined;
   const blocked = await app.resolveEvent(event, 0);
-  assert.equal(blocked.outcome.cultivationGain, 8);
+  assert.equal(blocked.outcome.cultivationGain, 10);
   assert.equal(blocked.character.cultivation, 0);
-  assert.equal(blocked.character.qi[qiKey], 8);
+  assert.equal(blocked.character.qi[qiKey], 10);
 
   const equipped = createMemoryApp();
   const created = await equipped.create('青禾');
@@ -584,19 +571,19 @@ test('历练灵气完整留池，不自动转化', async () => {
   created.techniques = ['qingmu'];
   const turn = await equipped.resolveEvent(event, 0);
   const gain = turn.outcome.cultivationGain;
-  assert.equal(gain, 8);
+  assert.equal(gain, 10);
   assert.equal(turn.character.cultivation, 0);
   assert.equal(turn.character.qi[qiKey], gain);
   const line = lianxiLogText({
     title: event.title,
     landName: findLocationByName(event.location)?.name ?? '未知灵地',
-    qiLabel: '金',
+    qiLabel: '木',
     qiGain: gain,
     flags: '',
     week: weekOfDay(turn.character.time.day),
   });
-  assert.match(line, /历练「山道拾遗」/);
-  assert.match(line, /金灵气 \+8/);
+  assert.match(line, /历练「井栏的墨根止渴藤·滴水」/);
+  assert.match(line, /木灵气 \+10/);
   assert.doesNotMatch(line, /自动转化/);
 });
 
@@ -633,38 +620,32 @@ test('applyOption 返回的 optionText 等于选项 text、outcome 等于选项 
   }
 });
 
-test('lianqi-02 的 index 0 与 1 调用 applyOption，返回的 outcome 不同', () => {
-  const event = EVENTS.find((entry) => entry.id === 'lianqi-02');
-  assert.ok(event);
-  const first = applyOption({ cultivation: 0, rngSeed: 1 }, event, 0);
-  const second = applyOption({ cultivation: 0, rngSeed: 1 }, event, 1);
+test('两条奇遇的结果交代各不相同', () => {
+  const firstEvent = EVENTS.find((entry) => entry.realm === '炼气');
+  const secondEvent = EVENTS.find((entry) => entry.realm === '金丹');
+  assert.ok(firstEvent);
+  assert.ok(secondEvent);
+  const first = applyOption({ cultivation: 0, rngSeed: 1 }, firstEvent, 0);
+  const second = applyOption({ cultivation: 0, rngSeed: 1 }, secondEvent, 0);
   assert.notEqual(first.outcome, second.outcome);
 });
 
-test('日常事件可复用：冷却中仍有事可做，day 4 冷却结束抽回原事件', () => {
-  const id = 'daily-lianqi-01';
+test('这版事件池没有日常，抽空单人奇遇后仍回落到本阶奇遇', () => {
+  assert.equal(DAILY_EVENTS.length, 0);
   const doneIds = EVENTS.filter(
     (event) => event.realm === '炼气' && event.stage === '前期',
   ).map((event) => event.id);
-  const dailyDone: Record<string, number> = {};
-  for (const event of eventPool.byKind({ realm: '炼气', stage: '前期', kind: 'daily' })) {
-    dailyDone[event.id] = event.id === id ? 1 : 4;
-  }
-  const base = {
-    realm: '炼气' as const,
-    stage: '前期' as const,
+  const picked = pickEvent({
+    realm: '炼气',
+    stage: '前期',
     doneIds,
-    dailyDone,
+    dailyDone: {},
+    day: 1,
     seed: 1,
-  };
-
-  const during = pickEvent({ ...base, day: 2 });
-  assert.notEqual(during.event, null);
-  assert.equal(during.event?.kind, 'daily');
-
-  const ready = pickEvent({ ...base, day: 4 });
-  assert.equal(ready.event?.id, id);
-  assert.equal(ready.event?.kind, 'daily');
+  });
+  assert.equal(picked.event?.kind, 'story');
+  assert.equal(picked.event?.realm, '炼气');
+  assert.equal(picked.event?.stage, '前期');
 });
 
 test('奇遇优先：story 池还有未完成事件时，抽到的 event.kind 必为 story', () => {
@@ -758,35 +739,6 @@ test('新类别只要把规则传进抽取，就能按自己的冷却进出池�
   assert.notEqual(exhausted.event, null);
 });
 
-test('阴面门槛：九个阶位各一条阴面日常，其余历练没有逐条门槛', () => {
-  const all = eventPool.all();
-  const yin = all.filter((event) => event.id.startsWith('yin-tier-'));
-  const rest = all.filter((event) => !event.id.startsWith('yin-tier-'));
-  assert.equal(yin.length, 9);
-  assert.equal(rest.some((event) => event.gate !== undefined), false);
-  assert.equal(
-    yin.every((event) => event.gate?.side === 'yin' && event.gate.min === 1),
-    true,
-  );
-  const sample = yin.find((event) => event.id === 'yin-tier-lianqi-1-01');
-  assert.ok(sample?.gate);
-  const pool = createEventPool([sample]);
-  const kinds = [{ kind: 'daily', priority: 1, completion: 'cooldown' as const, cooldownDays: 3 }];
-  const base = {
-    realm: '炼气' as const,
-    stage: '前期' as const,
-    doneIds: [] as string[],
-    dailyDone: {},
-    day: 1,
-    seed: 1,
-  };
-  assert.equal(pickEvent(base, pool, kinds).event, null);
-  const personality = {
-    fire: { yang: 0, yin: sample.gate.min },
-    water: { yang: 0, yin: 0 },
-    wood: { yang: 0, yin: 0 },
-    metal: { yang: 0, yin: 0 },
-    earth: { yang: 0, yin: 0 },
-  };
-  assert.equal(pickEvent({ ...base, personality }, pool, kinds).event?.id, sample.id);
+test('这版事件池没有逐条性格门槛', () => {
+  assert.equal(eventPool.all().some((event) => event.gate !== undefined), false);
 });

@@ -188,6 +188,64 @@ export function reconcileMotes(
   return next;
 }
 
+const HALO_PX = 64;
+const haloCache = new Map<string, HTMLCanvasElement>();
+let veilCache: { w: number; h: number; canvas: HTMLCanvasElement } | null = null;
+
+/** 七种灵气各备一张光晕。动画帧里只贴这张图。 */
+export function prepareQiHalos(): void {
+  if (typeof document === 'undefined') return;
+  for (const key of QI_KEYS) ensureHalo(COLOR[key]);
+}
+
+function ensureHalo(rgb: readonly [number, number, number]): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const id = `${rgb[0]},${rgb[1]},${rgb[2]}`;
+  const hit = haloCache.get(id);
+  if (hit !== undefined) return hit;
+  const sprite = document.createElement('canvas');
+  sprite.width = HALO_PX;
+  sprite.height = HALO_PX;
+  const ctx = sprite.getContext('2d');
+  if (ctx === null) return null;
+  const c = HALO_PX / 2;
+  const glow = ctx.createRadialGradient(c, c, 0, c, c, c);
+  glow.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.42)`);
+  glow.addColorStop(0.4, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.12)`);
+  glow.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(c, c, c, 0, Math.PI * 2);
+  ctx.fill();
+  haloCache.set(id, sprite);
+  return sprite;
+}
+
+/** 底纱按画布尺寸备一张。尺寸没变就沿用。 */
+export function prepareQiVeil(width: number, height: number): void {
+  if (width < 2 || height < 2 || typeof document === 'undefined') return;
+  if (veilCache !== null && veilCache.w === width && veilCache.h === height) return;
+  const sprite = document.createElement('canvas');
+  sprite.width = Math.max(1, Math.round(width));
+  sprite.height = Math.max(1, Math.round(height));
+  const ctx = sprite.getContext('2d');
+  if (ctx === null) return;
+  const veil = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.22,
+    0,
+    width * 0.5,
+    height * 0.35,
+    Math.max(width, height) * 0.65,
+  );
+  veil.addColorStop(0, 'rgba(196, 152, 68, 0.070)');
+  veil.addColorStop(0.42, 'rgba(64, 138, 116, 0.045)');
+  veil.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = veil;
+  ctx.fillRect(0, 0, sprite.width, sprite.height);
+  veilCache = { w: width, h: height, canvas: sprite };
+}
+
 export function drawMotes(
   context: CanvasRenderingContext2D,
   motes: readonly Mote[],
@@ -197,19 +255,9 @@ export function drawMotes(
 ): void {
   context.clearRect(0, 0, width, height);
   const strength = pulseStrength(pulse);
-  const veil = context.createRadialGradient(
-    width * 0.5,
-    height * 0.22,
-    0,
-    width * 0.5,
-    height * 0.35,
-    Math.max(width, height) * 0.65,
-  );
-  veil.addColorStop(0, `rgba(196, 152, 68, ${(0.07 + strength * 0.05).toFixed(3)})`);
-  veil.addColorStop(0.42, 'rgba(64, 138, 116, 0.045)');
-  veil.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  context.fillStyle = veil;
-  context.fillRect(0, 0, width, height);
+  if (veilCache !== null && veilCache.w === width && veilCache.h === height) {
+    context.drawImage(veilCache.canvas, 0, 0, width, height);
+  }
 
   if (pulse !== null && strength > 0.01) {
     const [pr, pg, pb] = PULSE_COLOR[pulse.kind];
@@ -246,14 +294,13 @@ export function drawMotes(
     const [r, g, b] = COLOR[mote.key];
     const boost = 1 + strength * 0.45;
     const halo = mote.r * (7 + strength * 2.4);
-    const glow = context.createRadialGradient(mote.x, mote.y, 0, mote.x, mote.y, halo);
-    glow.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${Math.min(0.75, mote.a * 0.42 * boost).toFixed(3)})`);
-    glow.addColorStop(0.4, `rgba(${r}, ${g}, ${b}, ${Math.min(0.45, mote.a * 0.12 * boost).toFixed(3)})`);
-    glow.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-    context.fillStyle = glow;
-    context.beginPath();
-    context.arc(mote.x, mote.y, halo, 0, Math.PI * 2);
-    context.fill();
+    const sprite = ensureHalo(COLOR[mote.key]);
+    if (sprite !== null) {
+      context.save();
+      context.globalAlpha = Math.min(1, mote.a * boost);
+      context.drawImage(sprite, mote.x - halo, mote.y - halo, halo * 2, halo * 2);
+      context.restore();
+    }
     context.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(0.92, (mote.a + 0.22) * boost).toFixed(3)})`;
     context.beginPath();
     context.arc(mote.x, mote.y, mote.r * (1 + strength * 0.18), 0, Math.PI * 2);
@@ -265,46 +312,61 @@ export interface QiField {
   setQi(qi: QiPool): void;
   pulse(kind: QiPulseKind): void;
   setRunning(running: boolean): void;
+  /** 卷轴盖住浮生时暂停。关掉再接着走，不把「还在角色页」清掉。 */
+  setPaused(paused: boolean): void;
   stop(): void;
 }
 
-/** 绑到一块画布。宿主不可见或标签在后台时不申请帧。 */
+/** 绑到一块画布。宿主不可见、卷轴盖住或标签在后台时不申请帧。 */
 export function attachQiField(canvas: HTMLCanvasElement, host: HTMLElement): QiField {
   const context = canvas.getContext('2d');
   let qi = emptyQi();
   let motes: Mote[] = [];
   let activePulse: QiPulse | null = null;
   let running = false;
+  let paused = false;
   let frame = 0;
   let last = 0;
   const random = Math.random;
 
   let width = 0;
   let height = 0;
+  let appliedDpr = 0;
+
+  prepareQiHalos();
 
   function prefersReducedMotion(): boolean {
     return typeof window.matchMedia === 'function'
       && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  function resize(): void {
-    const rect = host.getBoundingClientRect();
+  function canRun(): boolean {
+    return running && !paused && !document.hidden && context !== null;
+  }
+
+  function applySize(nextWidth: number, nextHeight: number): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const nextWidth = Math.max(0, Math.round(rect.width));
-    const nextHeight = Math.max(0, Math.round(rect.height));
-    if (nextWidth === width && nextHeight === height && canvas.width !== 0) return;
-    width = nextWidth;
-    height = nextHeight;
+    const w = Math.max(0, Math.round(nextWidth));
+    const h = Math.max(0, Math.round(nextHeight));
+    if (w === width && h === height && dpr === appliedDpr && canvas.width !== 0) return;
+    width = w;
+    height = h;
+    appliedDpr = dpr;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     if (context !== null) context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    prepareQiVeil(width, height);
   }
 
   function paint(time: number): void {
     frame = 0;
-    if (!running || document.hidden || context === null) return;
-    resize();
+    if (!canRun() || context === null) return;
     if (width < 2 || height < 2) return;
+    if (prefersReducedMotion()) {
+      motes = reconcileMotes(motes, moteCounts(qi), width, height, random);
+      drawMotes(context, motes, width, height, null);
+      return;
+    }
     const dt = last === 0 ? 0.016 : Math.min(0.05, (time - last) / 1000);
     last = time;
     activePulse = stepPulse(activePulse, dt);
@@ -315,20 +377,35 @@ export function attachQiField(canvas: HTMLCanvasElement, host: HTMLElement): QiF
   }
 
   function kick(): void {
-    if (!running || document.hidden || frame !== 0) return;
+    if (!canRun() || frame !== 0) return;
     last = 0;
     frame = window.requestAnimationFrame(paint);
   }
 
+  function halt(): void {
+    if (frame !== 0) window.cancelAnimationFrame(frame);
+    frame = 0;
+  }
+
   const onHide = (): void => {
     if (document.hidden) {
-      if (frame !== 0) window.cancelAnimationFrame(frame);
-      frame = 0;
+      halt();
       return;
     }
     kick();
   };
   document.addEventListener('visibilitychange', onHide);
+
+  const observer = typeof ResizeObserver === 'function'
+    ? new ResizeObserver((entries) => {
+        const box = entries[0]?.contentRect;
+        if (box === undefined) return;
+        applySize(box.width, box.height);
+        kick();
+      })
+    : null;
+  observer?.observe(host);
+  applySize(host.clientWidth, host.clientHeight);
 
   return {
     setQi(next) {
@@ -345,17 +422,20 @@ export function attachQiField(canvas: HTMLCanvasElement, host: HTMLElement): QiF
       if (running) kick();
       else {
         activePulse = null;
-        if (frame !== 0) {
-          window.cancelAnimationFrame(frame);
-          frame = 0;
-        }
+        halt();
       }
+    },
+    setPaused(next) {
+      paused = next;
+      if (paused) halt();
+      else kick();
     },
     stop() {
       running = false;
+      paused = false;
       activePulse = null;
-      if (frame !== 0) window.cancelAnimationFrame(frame);
-      frame = 0;
+      halt();
+      observer?.disconnect();
       document.removeEventListener('visibilitychange', onHide);
     },
   };

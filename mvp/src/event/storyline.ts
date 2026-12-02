@@ -186,3 +186,43 @@ export function selectBeat(
 export function storylineSettlement(): { cultivationGain: 0 } {
   return { cultivationGain: 0 };
 }
+
+export interface StorylineTreasureRow {
+  name: string;
+  form: string;
+  placeholder: boolean;
+  /** 链上的情节名。占位宝物也能列出，但不会开演。 */
+  plots: readonly PlotType[];
+}
+
+/** 故事线卷轴要摊开的内容。占位宝物不结算，数值保持为零。 */
+export interface StorylineBoard {
+  worldName: string;
+  who: string;
+  cultivation: number;
+  treasures: readonly StorylineTreasureRow[];
+  cultivationGain: 0;
+  staminaCost: 0;
+  qiSpent: 0;
+  daysElapsed: 0;
+  settled: false;
+}
+
+export function storylineBoard(who: string, cultivation: number): StorylineBoard {
+  return {
+    worldName: TREASURE_WORLD.name,
+    who,
+    cultivation,
+    treasures: TREASURE_WORLD.entities.map((entity) => ({
+      name: entity.name,
+      form: entity.form,
+      placeholder: isTreasurePlaceholder(entity),
+      plots: expandTemplate(entity, TREASURE_WORLD, { who, cultivation }).map((beat) => beat.plotType),
+    })),
+    cultivationGain: 0,
+    staminaCost: 0,
+    qiSpent: 0,
+    daysElapsed: 0,
+    settled: false,
+  };
+}

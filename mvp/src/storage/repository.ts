@@ -37,6 +37,7 @@ import {
   nextThresholdOf,
 } from '../data/balance.ts';
 import { resolveAge, resolveGender } from '../identity.ts';
+import { normalizeRelations } from '../world/relations.ts';
 import { ensureWorldNpcs } from '../world/roster.ts';
 import type {
   CharacterSummary,
@@ -161,6 +162,7 @@ export function buildCharacter(
     plotFlags: [],
     time: { day: INITIAL_DAY, tick: 0 },
     npcs: ensureWorldNpcs(id, undefined),
+    relations: [],
     rngSeed: now >>> 0,
     ...(resolveAvatarSet(input.avatarSet) !== undefined
       ? { avatarSet: resolveAvatarSet(input.avatarSet) }
@@ -351,6 +353,7 @@ export function withDefaults(character: MvpCharacter): MvpCharacter {
     next.qi = { metal: 0, wood: 0, water: 0, fire: 0, earth: 0, void: 0, chaos: 0 };
   }
   next.npcs = ensureWorldNpcs(next.id, next.npcs);
+  next.relations = normalizeRelations(next.relations);
   if (typeof next.avatarSet !== 'string' || next.avatarSet.trim() === '') delete next.avatarSet;
   else next.avatarSet = next.avatarSet.trim();
   return next;

@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { createMemoryApp } from '../../src/app.ts';
 import type { GameApp } from '../../src/app.ts';
-import { DAILY_EVENTS } from '../../src/data/daily-events.ts';
 import { EVENTS } from '../../src/data/events.ts';
+import type { GameEvent } from '../../src/types.ts';
 
 const base = process.env.SMOKE_BASE ?? 'http://127.0.0.1:3210';
 const daoName = '青禾';
@@ -16,10 +16,10 @@ function pillCount(app: GameApp): number {
   }, 0);
 }
 
-async function playEvent(app: GameApp, title: string, optionIndex: number): Promise<void> {
-  const event = [...EVENTS, ...DAILY_EVENTS].find((item) => item.title === title);
-  assert.ok(event, `事件池里没有「${title}」`);
-  await app.resolveEvent(event, optionIndex);
+function findEvent(match: (event: GameEvent) => boolean): GameEvent {
+  const event = EVENTS.find(match);
+  assert.ok(event, '事件池里没有对上的历练');
+  return event;
 }
 
 test('登仙核心循环', async (t) => {
@@ -32,10 +32,27 @@ test('登仙核心循环', async (t) => {
     assert.match(html, /<title>登仙 · MVP<\/title>/);
     const src = html.match(/src="([^"]+\.js)"/);
     assert.ok(src, '游戏页没有脚本');
-    const bundle = await fetch(new URL(src[1], base));
+    const bundleUrl = new URL(src[1], base);
+    const bundle = await fetch(bundleUrl);
     assert.equal(bundle.status, 200);
-    const source = await bundle.text();
-    assert.match(source, /山道拾遗/);
+    const seen = new Set<string>();
+    const queue = [bundleUrl.href];
+    let source = '';
+    while (queue.length > 0) {
+      const href = queue.pop();
+      if (href === undefined || seen.has(href)) continue;
+      seen.add(href);
+      const part = await fetch(href);
+      assert.equal(part.status, 200, href);
+      const text = await part.text();
+      source += text;
+      for (const match of text.matchAll(/["']((?:\.\/|\/)[^"']+\.js)["']/g)) {
+        const rel = match[1];
+        if (rel === undefined) continue;
+        queue.push(new URL(rel, href).href);
+      }
+    }
+    assert.match(source, /墨根止渴藤/);
     assert.match(source, /青岚引息/);
   });
 
@@ -84,11 +101,21 @@ test('登仙核心循环', async (t) => {
     assert.equal(pillCount(app), 0);
   });
 
-  await t.test('历练山道拾遗获得一本炼气功法', async () => {
-    await playEvent(app, '山道拾遗', 0);
+  let bookEventId = '';
+
+  await t.test('历练获得一本炼气功法', async () => {
+    const event = findEvent(
+      (item) =>
+        item.realm === '炼气' &&
+        item.stage === '前期' &&
+        (item.options[0]?.grants ?? []).includes('@realm') &&
+        (item.options[0]?.itemGrants ?? []).length === 0,
+    );
+    bookEventId = event.id;
+    await app.resolveEvent(event, 0);
     const item = app.inventory().find((entry) => entry.kind === 'technique');
     assert.ok(item, '背包里没有功法');
-    assert.equal(item.fromEventId, 'lianqi-01');
+    assert.equal(item.fromEventId, bookEventId);
     const equipped = await app.equipTechnique(0, item.uid);
     assert.equal(equipped.techniques[0], item.techniqueId);
     assert.equal(equipped.activeSlot, 0);
@@ -105,8 +132,9 @@ test('登仙核心循环', async (t) => {
     assert.equal(turn.character.stamina, before.stamina - 5);
   });
 
-  await t.test('历练溪畔灵鲤获得破境丹，且不能直接服用', async () => {
-    await playEvent(app, '溪畔灵鲤', 0);
+  await t.test('历练获得破境丹，且不能直接服用', async () => {
+    const event = findEvent((item) => item.id === 'world-lianqi-qian-solo-mogen');
+    await app.resolveEvent(event, 1);
     assert.equal(pillCount(app), 2);
     const pill = app.inventory().find((entry) => entry.kind === 'consumable' && entry.itemId === 'pojing-dan');
     assert.ok(pill);
@@ -126,6 +154,6 @@ test('登仙核心循环', async (t) => {
     assert.equal(turn.character.realm, '炼气');
     assert.equal(turn.character.stage, '中期');
     assert.equal(pillCount(app), beforePills - 1);
-    assert.ok(app.inventory().some((entry) => entry.kind === 'technique' && entry.fromEventId === 'lianqi-01'));
+    assert.ok(app.inventory().some((entry) => entry.kind === 'technique' && entry.fromEventId === bookEventId));
   });
 });

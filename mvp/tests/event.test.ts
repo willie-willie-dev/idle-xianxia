@@ -8,6 +8,7 @@ import { createMemoryApp } from '../src/app.ts';
 import { DEFAULT_EVENT_GAIN, REALMS, REALM_STAGES } from '../src/data/balance.ts';
 import { DAILY_EVENTS } from '../src/data/daily-events.ts';
 import { EVENTS } from '../src/data/events.ts';
+import { TOGETHER_EVENTS } from '../src/data/together-events.ts';
 import { LOCATIONS } from '../src/data/locations.ts';
 import { eventAdvanceDays, eventWeeks } from '../src/event/weeks.ts';
 import {
@@ -20,7 +21,19 @@ import {
   pickEvent,
 } from '../src/systems/event.ts';
 import { nextSeed } from '../src/systems/rng.ts';
+import { qiForEvent } from '../src/data/event-sites.ts';
+import { fillNpcSlot, NPC_SLOT } from '../src/event/npc-slot.ts';
+import rosterFile from '../../tools/world-gen/npcs.json' with { type: 'json' };
+import { sceneArtUrl, sceneKeyForQi } from '../src/ui/scene-stage.ts';
 import type { GameEvent, Realm, RealmStage } from '../src/types.ts';
+
+test('每条历练的灵地都对上现成的事件图', () => {
+  for (const event of [...EVENTS, ...DAILY_EVENTS, ...TOGETHER_EVENTS]) {
+    const key = sceneKeyForQi(qiForEvent(event));
+    const url = sceneArtUrl(key);
+    assert.ok(url.includes(`scene-${key}.jpg`), `${event.id} 应使用 scene-${key}.jpg`);
+  }
+});
 
 const SEED = 1;
 /** seed=1 推进后的种子，已验算。 */
@@ -32,32 +45,76 @@ function idsOf(realm: Realm, stage?: RealmStage): string[] {
   ).map((event) => event.id);
 }
 
-test('事件池结构：35 条奇遇，正文 100–200 字，id 唯一，2–3 个选项', () => {
-  assert.equal(EVENTS.length, 35);
-  assert.equal(idsOf('炼气').length, 11);
-  assert.equal(idsOf('筑基').length, 12);
-  assert.equal(idsOf('金丹').length, 12);
-  const ids = EVENTS.map((event) => event.id);
-  assert.equal(new Set(ids).size, 35);
-  const pickup = eventPool.byId('lianqi-01');
-  assert.equal(pickup?.kind, 'daily');
-  assert.equal(EVENTS.some((event) => event.id === 'lianqi-01'), false);
-  assert.equal(DAILY_EVENTS.some((event) => event.id === 'lianqi-01'), true);
+test('历练选项按事情各写各的，不再共用同一套做法', () => {
+  const pool = [...EVENTS, ...DAILY_EVENTS, ...TOGETHER_EVENTS];
+  const banned = ['仔细做完，不留尾巴', '只做该做的那一部分', '记下经过，先退开', '与同门结伴前往', '约一位同阶修士同去'];
+  const counts = new Map<string, number>();
+  for (const event of pool) {
+    const labels = event.options.map((option) => option.text);
+    assert.equal(new Set(labels).size, labels.length, `${event.id} 选项文案重复`);
+    for (const label of labels) {
+      assert.equal(banned.includes(label), false, `${event.id} 仍用通用选项「${label}」`);
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+  }
+  const busiest = Math.max(...counts.values());
+  assert.ok(busiest <= 12, `同一句选项出现了 ${busiest} 次`);
+});
 
-  for (const event of EVENTS) {
+test('事件池结构：每境 20 条单人奇遇，背景有出演和性格结果', () => {
+  assert.equal(EVENTS.length, 60);
+  assert.equal(TOGETHER_EVENTS.length, 60);
+  assert.equal(DAILY_EVENTS.length, 0);
+  assert.equal(idsOf('炼气').length, 20);
+  assert.equal(idsOf('筑基').length, 20);
+  assert.equal(idsOf('金丹').length, 20);
+  const ids = [...EVENTS, ...TOGETHER_EVENTS].map((event) => event.id);
+  assert.equal(new Set(ids).size, 120);
+
+  for (const event of [...EVENTS, ...DAILY_EVENTS, ...TOGETHER_EVENTS]) {
     assert.ok(
       (REALM_STAGES as readonly string[]).includes(event.stage),
       `${event.id} 阶位无效：${event.stage}`,
     );
     assert.ok(event.title.length > 0, `${event.id} 缺标题`);
+    assert.equal(event.background, event.text, `${event.id} 背景应写进正文`);
     assert.ok(
-      event.text.length >= 100 && event.text.length <= 200,
-      `${event.id} 正文 ${event.text.length} 字，应在 100–200`,
+      event.text.length >= 100 && event.text.length <= 280,
+      `${event.id} 背景 ${event.text.length} 字，应在 100–280`,
     );
-    assert.ok(
-      event.options.length >= 2 && event.options.length <= 3,
-      `${event.id} 选项数应为 2–3，实际 ${event.options.length}`,
-    );
+    assert.ok(event.text.includes('你'), `${event.id} 背景里应有主角`);
+    const beats = event.performance ?? [];
+    const together = event.together === true;
+    if (together) {
+      assert.equal(beats.length, 3, `${event.id} 双人应是三段`);
+      const played = JSON.stringify(beats);
+      assert.equal(played.includes('矛盾是'), false, `${event.id} 正文不该写生成用语`);
+      assert.equal(played.includes('〈npc〉'), false, `${event.id} 生人叙述不该叫名字`);
+      const meetings = event.meetings ?? {};
+      for (const kind of ['stranger', 'familiar', 'friend', 'sect', 'grudge'] as const) {
+        const meeting = meetings[kind];
+        assert.ok(meeting, `${event.id} 缺了${kind}`);
+        assert.equal(meeting.performance.length, 3, `${event.id} ${kind} 应是三段`);
+        assert.equal(meeting.performance.every((beat) => beat.lines.length === 0), true, `${event.id} 习性用叙述来讲`);
+      }
+      assert.equal((event.background ?? '').includes('一个人'), true, `${event.id} 生人只称一个人`);
+      assert.equal(meetings.friend?.tail.includes('〈npc〉'), true, `${event.id} 朋友才用名字`);
+      assert.equal(meetings.grudge?.tail.includes('〈grudge〉'), true, `${event.id} 仇人要带旧账`);
+    } else {
+      assert.equal(beats.length, 1, `${event.id} 单人应是一段`);
+    }
+    for (const beat of beats) {
+      assert.ok(beat.action.includes('你'), `${event.id} 行动里应有主角`);
+      if (together) {
+        assert.equal(beat.lines.length, 0, `${event.id} 双人叙述不再拆成对白`);
+      } else {
+        assert.ok(beat.action.length >= 40, `${event.id} 单人应写成自然段`);
+        assert.equal(beat.lines.length, 0, `${event.id} 单人不要再拆成单句心理活动`);
+      }
+    }
+    assert.equal(event.responses?.length, 5, `${event.id} 应有五种性格结果`);
+    assert.ok(event.options.length >= 2, `${event.id} 至少要有两个选项`);
+    assert.equal(event.options.length, event.responses?.length, `${event.id} 选项应与性格应对一一对应`);
     for (const option of event.options) {
       assert.ok(option.text.length > 0, `${event.id} 有选项缺文案`);
       assert.ok(
@@ -68,9 +125,50 @@ test('事件池结构：35 条奇遇，正文 100–200 字，id 唯一，2–3 
   }
 });
 
+test('灵气从经历里来：灯亮了才写回到身上，油被拿走只剩一点', () => {
+  const lamp = TOGETHER_EVENTS.find((event) => event.id === 'world-jindan-hou-together-changming');
+  assert.ok(lamp, '缺少长明灯这条');
+  const background = lamp.background ?? '';
+  const bridgeAt = background.indexOf('这盏长明灯吃进灯油以后');
+  const handAt = background.indexOf('你的手抬到一半');
+  assert.ok(bridgeAt >= 0 && handAt > bridgeAt, '来路要写在伸手之前');
+  const upright = lamp.responses?.find((item) => item.word === '守正');
+  const cold = lamp.responses?.find((item) => item.word === '冷酷');
+  assert.ok(upright && cold);
+  assert.match(upright.results['huge-success'].text, /灵气贴着灯火回到你身上/);
+  assert.equal(upright.results.failure.text.includes('回到你身上'), false);
+  assert.match(upright.results.failure.text, /只剩一点/);
+  assert.equal(cold.results['huge-success'].text.includes('回到你身上'), false);
+  assert.match(cold.results['huge-success'].text, /只剩一点/);
+  assert.ok(
+    cold.results['huge-success'].cultivationGain < upright.results['huge-success'].cultivationGain,
+  );
+});
+
+test('单人是自语，对人说话只出现在多人事件里', () => {
+  for (const event of EVENTS) {
+    const spoken = JSON.stringify({
+      performance: event.performance,
+      responses: event.responses,
+      options: event.options,
+    });
+    assert.equal(spoken.includes('「'), false, `${event.id} 不该有对人说的引号`);
+    assert.equal(spoken.includes('你说'), false, `${event.id} 不该写成开口说话`);
+  }
+  assert.equal(
+    TOGETHER_EVENTS.some((event) => event.meetings?.friend?.tail.includes('〈npc〉')),
+    true,
+  );
+  const ui = readFileSync(new URL('../src/ui/render.ts', import.meta.url), 'utf8');
+  assert.match(ui, /心理活动/);
+  assert.match(ui, /对话/);
+  assert.match(ui, /event-voice/);
+  assert.match(ui, /event-reader/);
+});
+
 test('每条历练的周数只在 1、2、3，推进天数是自己的周数乘 7', () => {
   const seen = new Set<number>();
-  for (const event of [...EVENTS, ...DAILY_EVENTS]) {
+  for (const event of [...EVENTS, ...DAILY_EVENTS, ...TOGETHER_EVENTS]) {
     const weeks = eventWeeks(event);
     assert.equal(event.weeks, weeks, event.id);
     assert.ok(weeks === 1 || weeks === 2 || weeks === 3, event.id);
@@ -80,31 +178,20 @@ test('每条历练的周数只在 1、2、3，推进天数是自己的周数乘 
   assert.deepEqual([...seen].sort(), [1, 2, 3]);
 });
 
-test('历练从全部灵地的事件里抽，地点写在事件上', () => {
-  const stage = '前期' as const;
-  const all = eventPool.byRealmStage('炼气', stage);
-  const names = new Set(all.map((event) => event.location));
+test('历练的地点写在事件上，七块灵地都有', () => {
+  const names = new Set([...EVENTS, ...TOGETHER_EVENTS].map((event) => event.location));
   for (const land of LOCATIONS) {
-    assert.equal(names.has(land.name), true, `${land.name} 的事件应在本阶池里`);
-  }
-
-  const target = all.find((event) => event.location === '空寂');
-  assert.ok(target, '空寂上应有一条可抽的事件');
-  const doneIds = all.filter((event) => event.kind === 'story').map((event) => event.id);
-  const dailyDone: Record<string, number> = {};
-  for (const event of all) {
-    if (event.kind === 'daily' && event.id !== target.id) dailyDone[event.id] = 1;
+    assert.equal(names.has(land.name), true, `${land.name} 应出现在事件池里`);
   }
   const picked = pickEvent({
     realm: '炼气',
-    stage,
-    doneIds,
-    dailyDone,
+    stage: '前期',
+    doneIds: [],
+    dailyDone: {},
     day: 1,
     seed: 1,
   });
-  assert.equal(picked.event?.id, target.id);
-  assert.equal(picked.event?.location, '空寂');
+  assert.equal(names.has(picked.event?.location), true);
 
   const ui = readFileSync(new URL('../src/ui/render.ts', import.meta.url), 'utf8');
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -183,7 +270,7 @@ test('pickEvent：抽不到 doneIds 里已有的事件', () => {
     day: 1,
     seed: 3,
   });
-  assert.equal(empty.event?.kind, 'daily');
+  assert.equal(empty.event?.kind, 'story');
   assert.equal(empty.event?.realm, '炼气');
   assert.equal(empty.nextSeed, nextSeed(3));
 });
@@ -205,7 +292,7 @@ test('pickEvent：本境界候选耗尽时仍抽到日常，其它境界不受�
     seed: SEED,
   });
   assert.equal(event?.realm, '炼气');
-  assert.equal(event?.kind, 'daily');
+  assert.equal(event?.kind, 'story');
   const still = pickEvent({
     realm: '筑基',
     stage: '前期',
@@ -263,13 +350,13 @@ test('eligibleEvents：过滤境界、阶位 + 已完成，保持池内顺序', 
       .filter((event) => !hidden.includes(event.id))
       .map((event) => event.id),
   );
-  assert.ok(pool.some((event) => event.kind === 'daily'));
+  assert.ok(pool.some((event) => event.together === true));
   assert.ok(pool.every((event) => event.realm === '筑基' && event.stage === '中期'));
   const lianqiEarly = eventPool.byRealmStage('炼气', '前期').map((event) => event.id);
   assert.deepEqual(eligibleEvents('炼气', '前期', lianqiEarly), []);
   const opened = eligibleEvents('炼气', '前期', [], eventPool).map((event) => event.id);
   assert.deepEqual(opened.slice(0, idsOf('炼气', '前期').length), idsOf('炼气', '前期'));
-  assert.ok(opened.includes('daily-lianqi-01'));
+  assert.ok(opened.some((id) => TOGETHER_EVENTS.some((event) => event.id === id)));
 });
 
 test('applyOption：每个选项都有非空回报（修为 > 0 或剧情标记）', () => {
@@ -348,7 +435,7 @@ test('事件循环可跑：把炼气奇遇抽空', () => {
       seed = outcome.nextSeed;
     }
     const again = pickEvent({ realm: '炼气', stage, doneIds, dailyDone, day: 1, seed }).event;
-    assert.equal(again?.kind, 'daily');
+    assert.equal(again?.kind, 'story');
     assert.equal(again?.realm, '炼气');
     assert.equal(again?.stage, stage);
   }
@@ -372,12 +459,11 @@ function companyEvent(id: string, together: boolean): GameEvent {
   };
 }
 
-test('多人历练：每个境界都有，没有同境界同阶位的人就换一条', () => {
-  const file = new URL('../../tools/event-gen/out/together-30.json', import.meta.url);
-  const generated = JSON.parse(readFileSync(file, 'utf8')) as GameEvent[];
-  assert.equal(generated.length, 30);
+test('多人历练：每个境界二十条，没有同境界同阶位的人就换一条', () => {
+  const generated = [...TOGETHER_EVENTS];
+  assert.equal(generated.length, 60);
   for (const realm of ['炼气', '筑基', '金丹'] as const) {
-    assert.ok(generated.some((event) => event.realm === realm && event.together === true));
+    assert.equal(generated.filter((event) => event.realm === realm).length, 20);
   }
   for (const event of generated) {
     assert.equal(event.together, true);
@@ -447,5 +533,34 @@ test('游戏页抽取传入同世，多人历练能抽到，并点出同行的�
 
   const ui = readFileSync(new URL('../src/ui/render.ts', import.meta.url), 'utf8');
   assert.match(ui, /accompanyingCultivators\(event, state\.character\?\.npcs\)/);
+  assert.match(ui, /fillNpcSlot/);
   assert.match(ui, /同行/);
+});
+
+test('多人正文里的人名只在显示时填上', () => {
+  const people = (rosterFile as { name: string }[]).map((person) => person.name);
+  for (const event of TOGETHER_EVENTS) {
+    const facing = JSON.stringify({
+      title: event.title,
+      text: event.text,
+      background: event.background,
+      performance: event.performance,
+      meetings: event.meetings,
+      responses: event.responses,
+      options: event.options,
+    });
+    for (const name of people) {
+      assert.equal(facing.includes(name), false, `${event.id} 写进了${name}`);
+    }
+    assert.equal(event.npc?.slot, NPC_SLOT, event.id);
+    assert.equal('name' in (event.npc ?? {}), false, `${event.id} 不该记下固定人名`);
+  }
+  const event = TOGETHER_EVENTS[0];
+  assert.ok(event?.background);
+  assert.equal(event.background.includes(NPC_SLOT), false);
+  const friendTail = event.meetings?.friend?.tail ?? '';
+  const shown = fillNpcSlot(friendTail, '青禾');
+  assert.equal(shown.includes(NPC_SLOT), false);
+  assert.equal(shown.includes('青禾'), true);
+  assert.equal(EVENTS.some((item) => (item.background ?? '').includes(NPC_SLOT)), false);
 });

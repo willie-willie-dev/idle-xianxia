@@ -8,20 +8,32 @@
 import { canBreakthrough, createBrowserApp } from '../app.ts';
 import { qiForEvent } from '../data/event-sites.ts';
 import { findLocationByName } from '../data/locations.ts';
+import { facingName, fillNpcSlot } from '../event/npc-slot.ts';
+import {
+  SELF,
+  grudgeSpeech,
+  meetingKind,
+  personKeyFromNpc,
+  relationBetween,
+  relationLabel,
+  type MeetingKind,
+} from '../world/relations.ts';
 import { accompanyingCultivators } from '../event/picker.ts';
+import { personalityPair } from '../event/response.ts';
 import { lianxiLogText } from '../event/lianxi-log.ts';
 import { weekOfDay } from '../event/weeks.ts';
-import { QI_KEYS, normalizeQi } from '../systems/qi.ts';
+import { QI_KEYS, normalizeQi, totalQi } from '../systems/qi.ts';
 import type { QiKey, QiPool } from '../systems/qi.ts';
 import { requestExpressions, requestMaster } from '../avatar/api.ts';
 import { randomAvatarLine } from '../avatar/lines.ts';
 import { AGE_MAX, AGE_MIN, DEFAULT_AGE, genderLabel, resolveAge, resolveGender } from '../identity.ts';
-import { TREASURE_WORLD } from '../event/storyline.ts';
+import { storylineBoard } from '../event/storyline.ts';
+import { npcRecentLine } from '../world/roster.ts';
 import { rollWuxing } from '../wuxing/roll.ts';
 import { randomDaoName } from './dao-name.ts';
 import { attachQiField } from './qi-field.ts';
 import { createSceneStage } from './scene-stage.ts';
-import type { AbsorbSummary, EventTurn, GameApp, RestSummary } from '../app.ts';
+import type { AbsorbSummary, BreakthroughSummary, EventTurn, GameApp, RestSummary } from '../app.ts';
 import {
   POJING_ITEM_ID,
   PERSONALITY_TIER_LINES,
@@ -77,6 +89,10 @@ interface ViewState {
   absorbOpen: boolean;
   /** 打坐结算弹窗开着。 */
   restOpen: boolean;
+  /** 突破结算弹窗开着。 */
+  breakOpen: boolean;
+  /** 故事线卷轴开着。这一拍不结算。 */
+  storyOpen: boolean;
   openNpcId: string | null;
 }
 
@@ -204,7 +220,8 @@ function itemSeal(id: string, tone: string, label: string): HTMLElement {
 
 function renderQi(host: HTMLElement, qi: QiPool): void {
   const signature = QI_KEYS.map((key) => qi[key]).join(',');
-  const changed = host.dataset.qi !== undefined && host.dataset.qi !== signature;
+  if (host.dataset.qi === signature) return;
+  const changed = host.dataset.qi !== undefined;
   host.dataset.qi = signature;
   clear(host);
   const total = QI_KEYS.reduce((sum, key) => sum + Math.max(0, qi[key]), 0);
@@ -239,6 +256,12 @@ function clear(node: HTMLElement): void {
   while (node.firstChild !== null) node.removeChild(node.firstChild);
 }
 
+/** 数值变动的那一下闪。用动画接口重放，不再读布局。 */
+function flashTick(node: HTMLElement): void {
+  if (reducedMotion()) return;
+  node.animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 420, easing: 'ease' });
+}
+
 /** 文字变了才闪一下。第一次写入不闪，避免进界面就跳。 */
 function paintText(node: HTMLElement, text: string): void {
   if (node.textContent === text) return;
@@ -246,9 +269,7 @@ function paintText(node: HTMLElement, text: string): void {
   node.dataset.painted = '1';
   node.textContent = text;
   if (first) return;
-  node.classList.remove('is-tick');
-  void node.offsetWidth;
-  node.classList.add('is-tick');
+  flashTick(node);
 }
 
 const numberAnimFrames = new WeakMap<HTMLElement, number>();
@@ -300,9 +321,7 @@ function paintRatio(
       numberAnimFrames.delete(node);
     }
   };
-  node.classList.remove('is-tick');
-  void node.offsetWidth;
-  node.classList.add('is-tick');
+  flashTick(node);
   numberAnimFrames.set(node, window.requestAnimationFrame(step));
 }
 
@@ -326,9 +345,17 @@ function floatDelta(
 /** 受阻或失手时的轻微震动提示。 */
 function tremor(host: HTMLElement | null): void {
   if (host === null || reducedMotion()) return;
-  host.classList.remove('is-tremor');
-  void host.offsetWidth;
-  host.classList.add('is-tremor');
+  host.animate(
+    [
+      { transform: 'translateX(0)' },
+      { transform: 'translateX(-3px)', offset: 0.22 },
+      { transform: 'translateX(3px)', offset: 0.45 },
+      { transform: 'translateX(-2px)', offset: 0.68 },
+      { transform: 'translateX(1.5px)', offset: 0.85 },
+      { transform: 'translateX(0)' },
+    ],
+    { duration: 340, easing: 'ease' },
+  );
 }
 
 function make<K extends keyof HTMLElementTagNameMap>(
@@ -380,6 +407,8 @@ export async function bootstrap(): Promise<void> {
     npcOpen: false,
     absorbOpen: false,
     restOpen: false,
+    breakOpen: false,
+    storyOpen: false,
     openNpcId: null,
   };
 
@@ -423,8 +452,9 @@ export async function bootstrap(): Promise<void> {
       realmBanner.append(make('span', 'realm-banner-sub', subtitle));
     }
     realmBanner.classList.remove('hidden', 'is-showing');
-    void realmBanner.offsetWidth;
-    realmBanner.classList.add('is-showing');
+    window.requestAnimationFrame(() => {
+      realmBanner.classList.add('is-showing');
+    });
     if (bannerTimer !== 0) window.clearTimeout(bannerTimer);
     bannerTimer = window.setTimeout(() => {
       realmBanner.classList.remove('is-showing');
@@ -444,8 +474,10 @@ export async function bootstrap(): Promise<void> {
   const npcModal = el<HTMLElement>('npc-modal');
   const npcName = el<HTMLElement>('npc-name');
   const npcStatus = el<HTMLElement>('npc-status');
+  const npcRecent = el<HTMLElement>('npc-recent');
   const npcRoots = el<HTMLElement>('npc-roots');
   const npcPersonality = el<HTMLElement>('npc-personality');
+  const npcRelation = el<HTMLElement>('npc-relation');
   const npcHistory = el<HTMLElement>('npc-history');
   const btnNpcClose = el<HTMLButtonElement>('btn-npc-close');
   const eventModal = el<HTMLElement>('event-modal');
@@ -453,11 +485,16 @@ export async function bootstrap(): Promise<void> {
   const eventTitle = el<HTMLElement>('event-title');
   const eventAxes = el<HTMLElement>('event-axes');
   const eventStageEl = el<HTMLElement>('event-stage');
-  const eventText = el<HTMLElement>('event-text');
+  const eventReader = el<HTMLElement>('event-reader-scroll');
+  const eventPage = el<HTMLElement>('event-page');
+  const eventPageHint = el<HTMLElement>('event-page-hint');
+  const eventPageIndex = el<HTMLElement>('event-page-index');
+  const btnEventPrev = el<HTMLButtonElement>('btn-event-prev');
+  const btnEventNext = el<HTMLButtonElement>('btn-event-next');
+  const btnEventSkip = el<HTMLButtonElement>('btn-event-skip');
   const eventOptions = el<HTMLElement>('event-options');
   const eventResult = el<HTMLElement>('event-result');
   const eventResultChoice = el<HTMLElement>('event-result-choice');
-  const eventResultText = el<HTMLElement>('event-result-text');
   const eventResultCheck = el<HTMLElement>('event-result-check');
   const eventResultDeltas = el<HTMLElement>('event-result-deltas');
   const btnEventContinue = el<HTMLButtonElement>('btn-event-continue');
@@ -481,9 +518,31 @@ export async function bootstrap(): Promise<void> {
   const restCallout = el<HTMLElement>('rest-callout');
   const restNpcs = el<HTMLElement>('rest-npcs');
   const btnRestClose = el<HTMLButtonElement>('btn-rest-close');
+  const breakModal = el<HTMLElement>('break-modal');
+  const breakBadge = el<HTMLElement>('break-badge');
+  const breakTimeBadge = el<HTMLElement>('break-time-badge');
+  const breakStageEl = el<HTMLElement>('break-stage');
+  const btnBreakReplay = el<HTMLButtonElement>('btn-break-replay');
+  const breakStats = el<HTMLElement>('break-stats');
+  const breakBreakdown = el<HTMLElement>('break-breakdown');
+  const breakCallout = el<HTMLElement>('break-callout');
+  const breakNpcs = el<HTMLElement>('break-npcs');
+  const btnBreakClose = el<HTMLButtonElement>('btn-break-close');
+  const storyModal = el<HTMLElement>('story-modal');
+  const storyBadge = el<HTMLElement>('story-badge');
+  const storyTimeBadge = el<HTMLElement>('story-time-badge');
+  const storyStageEl = el<HTMLElement>('story-stage');
+  const btnStoryReplay = el<HTMLButtonElement>('btn-story-replay');
+  const storyStats = el<HTMLElement>('story-stats');
+  const storyTreasures = el<HTMLElement>('story-treasures');
+  const storyPlots = el<HTMLElement>('story-plots');
+  const storyCallout = el<HTMLElement>('story-callout');
+  const btnStoryClose = el<HTMLButtonElement>('btn-story-close');
   const eventStage = createSceneStage(eventStageEl);
   const absorbStage = createSceneStage(absorbStageEl);
   const restStage = createSceneStage(restStageEl);
+  const breakStage = createSceneStage(breakStageEl);
+  const storyStage = createSceneStage(storyStageEl);
   const logBox = el<HTMLElement>('log');
   const btnAbsorb = el<HTMLButtonElement>('btn-absorb');
   const btnBreakthrough = el<HTMLButtonElement>('btn-breakthrough');
@@ -782,6 +841,9 @@ export async function bootstrap(): Promise<void> {
       const raw = character.spiritRoots?.[key];
       return typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
     });
+    const signature = `${character.element}:${values.join(',')}`;
+    if (charRoots.dataset.sig === signature) return;
+    charRoots.dataset.sig = signature;
     const labels = RADAR_AXES.map(([key, label], index) => {
       const mark = key === main ? '主' : '';
       return `${label}${mark} ${fmt(values[index])}%`;
@@ -800,6 +862,17 @@ export async function bootstrap(): Promise<void> {
     const yin: number[] = [];
     const yangLabels: string[] = [];
     const yinLabels: string[] = [];
+    const signature = RADAR_AXES.map(([key]) => {
+      const pole = character.personality?.[key];
+      const yangValue = pole !== undefined && Number.isFinite(pole.yang) ? pole.yang : 0;
+      const yinValue = pole !== undefined && Number.isFinite(pole.yin) ? pole.yin : 0;
+      return `${yangValue}/${yinValue}`;
+    }).join(',');
+    if (charPersonalityYang.dataset.sig === signature && charPersonalityYin.dataset.sig === signature) {
+      return;
+    }
+    charPersonalityYang.dataset.sig = signature;
+    charPersonalityYin.dataset.sig = signature;
     for (const [key, label] of RADAR_AXES) {
       const pole = character.personality?.[key];
       const yangValue = pole !== undefined && Number.isFinite(pole.yang) ? pole.yang : 0;
@@ -873,10 +946,13 @@ export async function bootstrap(): Promise<void> {
    * 功法只有一槽：按钮显示当前功法，下拉只列背包里已拥有的功法。
    */
   function renderTechniqueSlots(character: MvpCharacter): void {
-    clear(techniqueSlots);
     const owned = ownedDefs(character);
     const slot: TechniqueSlot = 0;
     const current = slotDef(character, slot);
+    const signature = `${current?.id ?? ''}|${character.activeSlot}|${owned.map((def) => def.id).join(',')}`;
+    if (techniqueSlots.dataset.sig === signature) return;
+    techniqueSlots.dataset.sig = signature;
+    clear(techniqueSlots);
 
     const row = make('div', 'technique-slot is-active');
     const button = make('button', 'slot-button is-active');
@@ -950,6 +1026,9 @@ export async function bootstrap(): Promise<void> {
    * 有破境丹：本次必定成功，并会消耗 1 枚；没有则显示基础成功率（弱化配色）。
    */
   function renderBreakthroughHint(character: MvpCharacter): void {
+    const signature = holdsPoJing(character) ? 'pill' : 'base';
+    if (breakthroughHint.dataset.sig === signature) return;
+    breakthroughHint.dataset.sig = signature;
     if (holdsPoJing(character)) {
       fillAnnotated(breakthroughHint, '持有破境丹：本次突破必定成功（将消耗 1 枚）');
       breakthroughHint.classList.remove('is-weak');
@@ -968,6 +1047,16 @@ export async function bootstrap(): Promise<void> {
    * 功法只能从历练事件获得，这里不提供「凭空获得」的入口。
    */
   function renderInventory(character: MvpCharacter): void {
+    const signature = [
+      character.techniques[0] ?? '',
+      ...character.inventory.map((item) =>
+        item.kind === 'technique'
+          ? `t:${item.uid}:${item.techniqueId}`
+          : `c:${item.uid}:${item.itemId}:${item.count}`,
+      ),
+    ].join('|');
+    if (inventoryBox.dataset.sig === signature) return;
+    inventoryBox.dataset.sig = signature;
     clear(inventoryBox);
     let shown = 0;
     for (const item of character.inventory) {
@@ -1075,22 +1164,32 @@ export async function bootstrap(): Promise<void> {
 
   /** 主页面头像：有套装就先试定妆，图不在再退回正常表情；都没有则露篆意首字印。 */
   function showCharacterAvatar(setName: string | undefined, name: string): void {
+    const sealChar = name.trim().slice(0, 1) || '道';
+    if (charSeal.textContent !== sealChar) charSeal.textContent = sealChar;
+    const key = `${setName ?? ''}|${name}`;
+    const hasSet = typeof setName === 'string' && setName.length > 0;
+    const master = hasSet
+      ? `/avatars/${encodeURIComponent(setName)}/${encodeURIComponent('定妆-1.jpg')}`
+      : '';
+    const normal = hasSet ? `/avatars/${encodeURIComponent(setName)}/1-正常.jpg` : '';
+    const current = charAvatar.getAttribute('src') ?? '';
+    const showingPicture =
+      hasSet && !charAvatar.classList.contains('hidden') && (current === master || current === normal);
+    const showingSeal = !hasSet && charAvatar.classList.contains('hidden');
+    if (charAvatar.dataset.avatarKey === key && (showingPicture || showingSeal)) return;
+    charAvatar.dataset.avatarKey = key;
     avatarToken += 1;
     const token = avatarToken;
-    charSeal.textContent = name.trim().slice(0, 1) || '道';
     const showSeal = (): void => {
       charAvatar.removeAttribute('src');
       charAvatar.alt = '';
       charAvatar.classList.add('hidden');
       charSeal.classList.remove('hidden');
     };
-    if (typeof setName !== 'string' || setName.length === 0) {
+    if (!hasSet) {
       showSeal();
       return;
     }
-    const set = encodeURIComponent(setName);
-    const master = `/avatars/${set}/${encodeURIComponent('定妆-1.jpg')}`;
-    const normal = `/avatars/${set}/1-正常.jpg`;
     const probe = new Image();
     probe.onload = () => {
       if (token !== avatarToken) return;
@@ -1163,7 +1262,10 @@ export async function bootstrap(): Promise<void> {
     npcName.textContent = npc.name;
     const stamina = typeof npc.stamina === 'number' ? ` · 体力 ${fmt(npc.stamina)}` : '';
     npcStatus.textContent = `${stageLabel(npc.realm, npc.stage)} · 修为 ${fmt(npc.cultivation)}${stamina}`;
+    const latest = npc.history[npc.history.length - 1];
+    npcRecent.textContent = latest === undefined ? '尚无近况' : `近况：第 ${weekOfDay(latest.day)} 周 · ${latest.text}`;
     npcRoots.textContent = `灵根：${RADAR_AXES.map(([key, label]) => `${label} ${fmt(npc.spiritRoots[key])}`).join('、')}`;
+    npcRelation.textContent = `关系：${relationLabel(relationBetween(state.character?.relations, SELF, personKeyFromNpc(npc)))}`;
     npcPersonality.textContent = `性格：${RADAR_AXES.map(([key, label]) => {
       const pole = npc.personality[key];
       const words = PERSONALITY_WORDS[key];
@@ -1175,11 +1277,48 @@ export async function bootstrap(): Promise<void> {
     }
   }
 
+  function syncNpcPips(): void {
+    for (const button of npcBar.querySelectorAll<HTMLButtonElement>('button[data-npc-id]')) {
+      const id = button.dataset.npcId ?? '';
+      const has = unreadNpcIds.has(id);
+      button.classList.toggle('has-update', has);
+      const pip = button.querySelector('.npc-pip');
+      if (has && pip === null) {
+        const node = make('span', 'npc-pip');
+        node.setAttribute('aria-hidden', 'true');
+        node.title = '近日修为有变动';
+        button.append(node);
+      } else if (!has && pip !== null) {
+        pip.remove();
+      }
+    }
+  }
+
+  function paintOpenNpc(character: MvpCharacter): void {
+    if (state.openNpcId === null) return;
+    const current = (character.npcs ?? []).find((npc) => npc.id === state.openNpcId);
+    if (current === undefined) {
+      state.npcOpen = false;
+      state.openNpcId = null;
+      npcModal.classList.add('hidden');
+      return;
+    }
+    paintNpc(current);
+  }
+
   function renderNpcs(character: MvpCharacter): void {
     const signature = (character.npcs ?? [])
-      .map((npc) => `${npc.id}:${npc.realm}:${npc.stage}:${npc.cultivation}`)
+      .map((npc) => {
+        const latest = npc.history[npc.history.length - 1]?.text ?? '';
+        return `${npc.id}:${npc.realm}:${npc.stage}:${npc.cultivation}:${latest}`;
+      })
       .join('|');
     const sameChar = npcBar.dataset.charId === character.id;
+    if (sameChar && npcBar.dataset.roster === signature) {
+      syncNpcPips();
+      paintOpenNpc(character);
+      return;
+    }
     const changed = sameChar && npcBar.dataset.roster !== undefined && npcBar.dataset.roster !== signature;
     npcBar.dataset.charId = character.id;
     npcBar.dataset.roster = signature;
@@ -1196,6 +1335,7 @@ export async function bootstrap(): Promise<void> {
       const hasUpdate = unreadNpcIds.has(npc.id);
       const button = make('button', hasUpdate ? 'npc-chip has-update' : 'npc-chip');
       button.type = 'button';
+      button.dataset.npcId = npc.id;
       button.dataset.realm = npc.realm;
       if (changed) button.classList.add('is-tick');
       const glyph = make('span', 'npc-glyph', npc.name.slice(0, 1));
@@ -1204,6 +1344,7 @@ export async function bootstrap(): Promise<void> {
       text.append(
         make('span', 'npc-name', npc.name),
         make('small', '', `${stageLabel(npc.realm, npc.stage)} · 修为 ${fmt(npc.cultivation)}`),
+        make('span', 'npc-note', npcRecentLine(npc.history)),
       );
       button.append(glyph, text);
       if (hasUpdate) {
@@ -1217,19 +1358,11 @@ export async function bootstrap(): Promise<void> {
       });
       npcBar.append(button);
     }
-    if (state.openNpcId === null) return;
-    const current = (character.npcs ?? []).find((npc) => npc.id === state.openNpcId);
-    if (current === undefined) {
-      state.npcOpen = false;
-      state.openNpcId = null;
-      npcModal.classList.add('hidden');
-      return;
-    }
-    paintNpc(current);
+    paintOpenNpc(character);
   }
 
   function openNpc(id: string): void {
-    if (state.awaitingChoice || state.character === null) return;
+    if (state.awaitingChoice || state.storyOpen || state.character === null) return;
     const npc = (state.character.npcs ?? []).find((item) => item.id === id);
     if (npc === undefined) return;
     unreadNpcIds.delete(id);
@@ -1250,7 +1383,13 @@ export async function bootstrap(): Promise<void> {
 
   /** 历练、闭关或同世详情开着时，主界面不能改内容。关掉后按各自原本的可用状态恢复。 */
   function syncAdventureLock(): void {
-    const locked = state.awaitingChoice || state.npcOpen || state.absorbOpen || state.restOpen;
+    const locked =
+      state.awaitingChoice ||
+      state.npcOpen ||
+      state.absorbOpen ||
+      state.restOpen ||
+      state.breakOpen ||
+      state.storyOpen;
     btnAbsorb.disabled = locked;
     btnRest.disabled = locked;
     btnEvent.disabled = locked;
@@ -1280,6 +1419,13 @@ export async function bootstrap(): Promise<void> {
     for (const node of inventoryBox.querySelectorAll<HTMLButtonElement>('button')) {
       node.disabled = locked || node.classList.contains('is-equipped');
     }
+    qiField.setPaused(
+      state.awaitingChoice ||
+        state.absorbOpen ||
+        state.restOpen ||
+        state.breakOpen ||
+        state.storyOpen,
+    );
   }
 
   /** 点击槽位按钮：切换生效槽位（空槽也允许切，吸收会提示无功法）。 */
@@ -1385,6 +1531,8 @@ export async function bootstrap(): Promise<void> {
       npcModal.classList.add('hidden');
       hideAbsorb();
       hideRest();
+      hideBreak();
+      hideStory();
       setEventOpen(false);
       eventStage.stop();
       log(
@@ -1417,6 +1565,154 @@ export async function bootstrap(): Promise<void> {
     return `${name} · ${QI_LABELS[qiForEvent(event)]}灵气`;
   }
 
+  function voiceIdentity(speaker: string): { name: string; setName: string | undefined } {
+    const character = state.character;
+    if (speaker === '你' && character !== null) {
+      return { name: character.name, setName: character.avatarSet };
+    }
+    const npc = character?.npcs?.find((item) => item.name === speaker);
+    return { name: speaker, setName: npc?.avatarSet };
+  }
+
+  function mountVoiceFace(host: HTMLElement, setName: string | undefined, name: string): void {
+    const sealChar = name.trim().slice(0, 1) || '道';
+    const seal = make('span', 'event-voice-seal', sealChar);
+    seal.setAttribute('aria-hidden', 'true');
+    host.append(seal);
+    if (setName === undefined || setName === '') return;
+    const img = document.createElement('img');
+    img.className = 'event-voice-avatar hidden';
+    img.alt = `${name}的头像`;
+    host.append(img);
+    const master = `/avatars/${encodeURIComponent(setName)}/${encodeURIComponent('定妆-1.jpg')}`;
+    const normal = `/avatars/${encodeURIComponent(setName)}/1-正常.jpg`;
+    const show = (src: string): void => {
+      img.src = src;
+      img.classList.remove('hidden');
+      seal.classList.add('hidden');
+    };
+    const probe = new Image();
+    probe.onload = () => show(master);
+    probe.onerror = () => {
+      const fallback = new Image();
+      fallback.onload = () => show(normal);
+      fallback.src = normal;
+    };
+    probe.src = master;
+  }
+
+  function voiceCard(spoken: boolean, speaker: string, text: string): HTMLElement {
+    const who = voiceIdentity(speaker);
+    const card = make('article', `event-voice ${spoken ? 'is-speech' : 'is-thought'}${speaker === '你' ? ' is-player' : ''}`);
+    const face = make('div', 'event-voice-face');
+    mountVoiceFace(face, who.setName, who.name);
+    const body = make('div', 'event-voice-body');
+    const head = make('div', 'event-voice-head');
+    const mode = make('span', 'event-voice-mode', spoken ? '对话' : '心理活动');
+    if (!spoken) {
+      const cue = make('span', 'event-voice-thought');
+      cue.setAttribute('aria-hidden', 'true');
+      cue.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+      mode.append(cue);
+    }
+    head.append(make('span', 'event-voice-name', who.name), mode);
+    const said = spoken ? (text.startsWith('「') ? text : `「${text}」`) : text;
+    const line = make('p', 'event-voice-say', said);
+    body.append(head, line);
+    card.append(face, body);
+    return card;
+  }
+
+  type ReaderPage =
+    | { kind: 'narration'; text: string }
+    | { kind: 'speech' | 'thought'; speaker: string; text: string };
+
+  let readerPages: ReaderPage[] = [];
+  let readerIndex = 0;
+  /** 故事正文的最后一页。走到这里才放出选项。 */
+  let readerGate = 0;
+  let readerPhase: 'story' | 'result' = 'story';
+  let readerTimer = 0;
+
+  /** 一段叙述停在一页上。空行才另起一段，不再按句号切开。 */
+  function narrationPages(text: string): string[] {
+    const trimmed = text.trim();
+    if (trimmed === '') return [];
+    const parts = trimmed
+      .split(/\n+/u)
+      .map((part) => part.trim())
+      .filter((part) => part !== '');
+    return parts.length > 0 ? parts : [trimmed];
+  }
+
+  function stopReaderSkip(): void {
+    if (readerTimer !== 0) window.clearInterval(readerTimer);
+    readerTimer = 0;
+    btnEventSkip.classList.remove('is-on');
+    btnEventSkip.textContent = '快进';
+    btnEventSkip.disabled = readerAtStop();
+  }
+
+  function readerAtStop(): boolean {
+    if (readerPages.length === 0) return true;
+    if (readerPhase === 'story') return readerIndex >= readerGate;
+    return readerIndex >= readerPages.length - 1;
+  }
+
+  function renderReader(): void {
+    const page = readerPages[readerIndex];
+    clear(eventPage);
+    if (page !== undefined) {
+      if (page.kind === 'narration') {
+        const line = make('p', 'event-narration');
+        fillAnnotated(line, page.text);
+        eventPage.append(line);
+      } else {
+        eventPage.append(voiceCard(page.kind === 'speech', page.speaker, page.text));
+      }
+    }
+    const last = Math.max(readerPages.length, 1);
+    eventPageIndex.textContent = `${readerIndex + 1} / ${last}`;
+    const stopped = readerAtStop();
+    eventPageHint.classList.toggle('hidden', stopped);
+    btnEventPrev.disabled = readerIndex <= 0;
+    btnEventNext.disabled = stopped;
+    btnEventSkip.disabled = stopped && readerTimer === 0;
+    const showChoices = readerPhase === 'story' && readerIndex === readerGate && readerPages.length > 0;
+    eventOptions.classList.toggle('hidden', !showChoices);
+    const showResult = readerPhase === 'result' && readerIndex === readerPages.length - 1;
+    eventResult.classList.toggle('hidden', !showResult);
+    btnEventContinue.classList.toggle('hidden', !showResult);
+    eventReader.scrollTop = 0;
+  }
+
+  function readerNext(): void {
+    if (readerAtStop()) return;
+    readerIndex += 1;
+    renderReader();
+    if (readerAtStop()) stopReaderSkip();
+  }
+
+  function readerPrev(): void {
+    stopReaderSkip();
+    if (readerIndex <= 0) return;
+    readerIndex -= 1;
+    renderReader();
+  }
+
+  function readerSkip(): void {
+    if (readerTimer !== 0) {
+      stopReaderSkip();
+      return;
+    }
+    if (readerAtStop()) return;
+    btnEventSkip.classList.add('is-on');
+    btnEventSkip.textContent = '停止';
+    readerTimer = window.setInterval(() => {
+      readerNext();
+    }, 140);
+  }
+
   function showEvent(event: GameEvent): void {
     state.pendingEvent = event;
     eventTitle.textContent = event.title;
@@ -1427,25 +1723,75 @@ export async function bootstrap(): Promise<void> {
     if (company.length > 0) {
       eventAxes.append(make('span', 'event-axis', `同行 · ${company.join('、')}`));
     }
+    const npcName = facingName(event, state.character?.npcs);
+    const fellow = (state.character?.npcs ?? []).find(
+      (npc) => npc.realm === event.realm && npc.stage === event.stage,
+    );
+    const relation = relationBetween(
+      state.character?.relations,
+      SELF,
+      fellow === undefined ? '' : personKeyFromNpc(fellow),
+    );
+    const kind: MeetingKind = event.together === true ? meetingKind(relation) : 'stranger';
+    const meeting = event.meetings?.[kind];
+    const opening = event.lead !== undefined && meeting !== undefined
+      ? event.lead + meeting.tail
+      : (event.background ?? event.text);
+    const beats = meeting?.performance ?? event.performance ?? [];
+    const face = (text: string) => fillNpcSlot(text.replaceAll('〈grudge〉', grudgeSpeech(relation)), npcName);
     renderEventKind(event);
     eventStageEl.classList.remove('hidden');
-    fillAnnotated(eventText, event.text);
+    const pages: ReaderPage[] = [];
+    for (const text of narrationPages(face(opening))) {
+      pages.push({ kind: 'narration', text });
+    }
+    const spoken = event.together === true;
+    for (const beat of beats) {
+      for (const text of narrationPages(face(beat.action))) {
+        pages.push({ kind: 'narration', text });
+      }
+      for (const line of beat.lines) {
+        pages.push({
+          kind: spoken ? 'speech' : 'thought',
+          speaker: face(line.speaker),
+          text: face(line.text),
+        });
+      }
+    }
+    if (pages.length === 0) pages.push({ kind: 'narration', text: '……' });
+    stopReaderSkip();
+    readerPages = pages;
+    readerIndex = 0;
+    readerGate = pages.length - 1;
+    readerPhase = 'story';
     clear(eventOptions);
-    eventOptions.classList.remove('hidden');
+    eventOptions.classList.remove('is-confirm');
     eventResult.classList.add('hidden');
     clear(eventResultCheck);
     eventResultCheck.classList.add('hidden');
     clear(eventResultDeltas);
-    event.options.forEach((option, index) => {
+    const pair = personalityPair(state.character?.personality, event.responses ?? []);
+    const choices =
+      pair === undefined
+        ? event.options.slice(0, 2).map((option, index) => ({ option, index }))
+        : pair.flatMap((response) => {
+            const index = event.options.findIndex((option) => option.text.includes(response.word));
+            const option = event.options[index];
+            return option === undefined ? [] : [{ option, index }];
+          });
+    const shown = choices.length === 2 ? choices : event.options.slice(0, 2).map((option, index) => ({ option, index }));
+    for (const { option, index } of shown) {
       const button = make('button', 'event-option');
-      fillAnnotated(button, option.text);
+      fillAnnotated(button, face(option.text));
       button.type = 'button';
       button.addEventListener('click', () => {
         void resolveEvent(event, index);
       });
       eventOptions.append(button);
-    });
+    }
     setEventOpen(true);
+    renderReader();
+    eventReader.scrollTop = 0;
     eventStage.showLianxi({
       qiKey: qiForEvent(event),
       caption: place,
@@ -1453,42 +1799,78 @@ export async function bootstrap(): Promise<void> {
   }
 
   function showStoryline(): void {
-    if (state.character === null || state.awaitingChoice) return;
-    state.pendingEvent = null;
-    state.awaitingChoice = true;
-    syncAdventureLock();
-    eventTitle.textContent = '夺宝';
-    clear(eventAxes);
-    for (const entity of TREASURE_WORLD.entities) {
-      eventAxes.append(make('span', 'event-axis', `${entity.name} · ${entity.form} · 占位`));
+    if (state.character === null) return;
+    if (
+      state.awaitingChoice ||
+      state.npcOpen ||
+      state.absorbOpen ||
+      state.restOpen ||
+      state.breakOpen ||
+      state.storyOpen
+    ) {
+      return;
     }
-    let badge = eventPanel.querySelector<HTMLSpanElement>('span.event-kind');
-    if (badge === null) {
-      badge = make('span', 'event-kind', '占位');
-      eventTitle.after(badge);
-    } else {
-      badge.textContent = '占位';
-      badge.classList.remove('is-daily');
-    }
-    eventStageEl.classList.add('hidden');
-    eventStage.stop();
-    fillAnnotated(
-      eventText,
-      '宝物甲、宝物乙、宝物丙先占着位子。多人抢同一件宝物的规则还没接上，点开不会结算。',
-    );
-    clear(eventOptions);
-    eventOptions.classList.remove('hidden');
-    eventResult.classList.add('hidden');
-    const button = make('button', 'event-option', '返回');
-    button.type = 'button';
-    button.addEventListener('click', () => {
-      hideEvent();
+    const board = storylineBoard(state.character.name, state.character.cultivation);
+    const qiNow = totalQi(state.character.qi);
+    storyBadge.textContent = '夺宝 · 占位';
+    storyTimeBadge.textContent = `第 ${weekOfDay(state.character.time.day)} 周 · 不耗天`;
+
+    const cards = [
+      { label: '修为', before: fmt(board.cultivation), after: fmt(board.cultivation), delta: '+0' },
+      { label: '体力', before: fmt(state.character.stamina), after: fmt(state.character.stamina), delta: '−0' },
+      { label: '灵气', before: fmt(qiNow), after: fmt(qiNow), delta: '−0' },
+      { label: '历时', before: `第 ${state.character.time.day} 天`, after: `第 ${state.character.time.day} 天`, delta: '不耗天' },
+    ];
+    clear(storyStats);
+    cards.forEach((card, idx) => {
+      const box = make('div', 'absorb-stat');
+      box.style.setProperty('--i', String(idx));
+      const top = make('div', 'absorb-stat-top');
+      top.append(
+        make('span', 'absorb-stat-label', card.label),
+        make('span', 'absorb-stat-delta is-time', card.delta),
+      );
+      const values = make('div', 'absorb-stat-values');
+      values.append(document.createTextNode(card.before), make('span', 'arrow', '→'), document.createTextNode(card.after));
+      box.append(top, values);
+      storyStats.append(box);
     });
-    eventOptions.append(button);
-    setEventOpen(true);
+
+    clear(storyTreasures);
+    board.treasures.forEach((treasure, idx) => {
+      const line = make('div', 'absorb-line');
+      line.style.setProperty('--i', String(idx));
+      line.append(
+        make('span', 'absorb-line-key', treasure.name),
+        make('span', '', treasure.form),
+        make('span', 'absorb-line-note', '多人争夺尚未接上'),
+        make('span', 'absorb-line-gain is-zero', treasure.placeholder ? '占位 · 未开演' : '可开演'),
+      );
+      storyTreasures.append(line);
+    });
+
+    clear(storyPlots);
+    const chain = board.treasures[0];
+    for (const plot of chain?.plots ?? []) {
+      storyPlots.append(make('span', 'story-plot', `${plot} · 未开演`));
+    }
+
+    storyCallout.textContent =
+      '宝物甲、宝物乙、宝物丙先占着位子。多人抢同一件宝物的规则还没接上，这一拍修为、体力、灵气和天数都是 0。';
+    state.storyOpen = true;
+    syncAdventureLock();
+    storyModal.classList.remove('hidden');
+    storyStage.showStory({ caption: `${board.worldName} · 未开演` });
   }
 
-  /** 历练和故事线都走这层遮罩。点遮罩不能关掉，只能自己收束。 */
+  function hideStory(): void {
+    state.storyOpen = false;
+    storyStage.stop();
+    storyModal.classList.add('hidden');
+    syncAdventureLock();
+  }
+
+  /** 历练走这层遮罩。点遮罩不能关掉，只能自己收束。 */
   function setEventOpen(open: boolean): void {
     eventModal.classList.toggle('hidden', !open);
     eventPanel.classList.toggle('hidden', !open);
@@ -1497,6 +1879,7 @@ export async function bootstrap(): Promise<void> {
   function hideEvent(): void {
     state.pendingEvent = null;
     state.awaitingChoice = false;
+    stopReaderSkip();
     eventStage.stop();
     setEventOpen(false);
     eventResult.classList.add('hidden');
@@ -1844,6 +2227,198 @@ export async function bootstrap(): Promise<void> {
     syncAdventureLock();
   }
 
+  function showBreak(summary: BreakthroughSummary): void {
+    state.breakOpen = true;
+    syncAdventureLock();
+
+    breakBadge.textContent = summary.success ? '破境成' : '未成';
+    breakTimeBadge.textContent =
+      summary.daysElapsed === 0
+        ? `不耗天 · 第 ${summary.weekAfter} 周`
+        : `+${summary.daysElapsed} 天 · 第 ${summary.weekAfter} 周`;
+
+    clear(breakStats);
+    const cultivationDelta = summary.cultivationAfter - summary.cultivationBefore;
+    const pillDelta = summary.pillAfter - summary.pillBefore;
+    const statCards: {
+      label: string;
+      before: string;
+      after: string;
+      delta: string;
+      deltaClass: string;
+    }[] = [
+      {
+        label: '境界',
+        before: summary.realmBefore,
+        after: summary.realmAfter,
+        delta: summary.success ? '破境' : '未成',
+        deltaClass: summary.success ? 'is-gold' : 'is-cost',
+      },
+      {
+        label: '修为',
+        before: fmt(summary.cultivationBefore),
+        after: `${fmt(summary.cultivationAfter)} / ${fmt(summary.thresholdAfter)}`,
+        delta: formatSigned(cultivationDelta),
+        deltaClass: summary.success ? 'is-gold' : cultivationDelta < 0 ? 'is-cost' : 'is-time',
+      },
+      {
+        label: '破境丹',
+        before: fmt(summary.pillBefore),
+        after: fmt(summary.pillAfter),
+        delta: pillDelta === 0 ? '0' : formatSigned(pillDelta),
+        deltaClass: pillDelta < 0 ? 'is-cost' : 'is-time',
+      },
+      {
+        label: '历时',
+        before: `第 ${summary.dayBefore} 天`,
+        after: `第 ${summary.dayAfter} 天`,
+        delta: summary.daysElapsed === 0 ? '不耗天' : `+${summary.daysElapsed} 天`,
+        deltaClass: 'is-time',
+      },
+    ];
+    statCards.forEach((card, idx) => {
+      const box = make('div', 'absorb-stat');
+      box.style.setProperty('--i', String(idx));
+      const top = make('div', 'absorb-stat-top');
+      top.append(
+        make('span', 'absorb-stat-label', card.label),
+        make('span', `absorb-stat-delta ${card.deltaClass}`, card.delta),
+      );
+      const values = make('div', 'absorb-stat-values');
+      values.append(
+        document.createTextNode(card.before),
+        make('span', 'arrow', '→'),
+        document.createTextNode(card.after),
+      );
+      box.append(top, values);
+      breakStats.append(box);
+    });
+
+    clear(breakBreakdown);
+    const head = make('div', 'absorb-line is-head');
+    head.append(
+      make('span', '', '项目'),
+      make('span', '', '变化'),
+      make('span', '', '算式'),
+      make('span', '', '结果'),
+    );
+    breakBreakdown.append(head);
+
+    const rateText = `${Math.round(summary.successRate * 100)}%`;
+    const rollText = `${(summary.roll * 100).toFixed(1)}%`;
+    const lossPct = `${Math.round(summary.failLossRate * 100)}%`;
+    const cultivationNote = summary.success
+      ? `${fmt(summary.cultivationBefore)} − 门槛 ${fmt(summary.thresholdBefore)} = ${fmt(summary.cultivationAfter)}`
+      : summary.lost > 0
+        ? `⌊${fmt(summary.cultivationBefore)} × ${lossPct}⌋ = ${fmt(summary.lost)}`
+        : '修为未过门槛，不扣';
+    const qiDelta = summary.qiTotalAfter - summary.qiTotalBefore;
+    const rows: { label: string; change: string; note: string; result: string; gain: number }[] = [
+      {
+        label: '境界',
+        change: summary.success ? '破境' : '未成',
+        note: summary.success ? '阶位向前一阶' : '阶位保持',
+        result: `${summary.realmBefore} → ${summary.realmAfter}`,
+        gain: summary.success ? 1 : 0,
+      },
+      {
+        label: '修为',
+        change: formatSigned(cultivationDelta),
+        note: cultivationNote,
+        result: `${fmt(summary.cultivationBefore)} → ${fmt(summary.cultivationAfter)}`,
+        gain: cultivationDelta,
+      },
+      {
+        label: '门槛',
+        change: formatSigned(summary.thresholdAfter - summary.thresholdBefore),
+        note: summary.success ? '按新阶重算' : '失败不改门槛',
+        result: `${fmt(summary.thresholdBefore)} → ${fmt(summary.thresholdAfter)}`,
+        gain: summary.success ? 1 : 0,
+      },
+      {
+        label: '上限',
+        change: formatSigned(summary.maxAfter - summary.maxBefore),
+        note: summary.success ? '按新阶重算' : '失败不改上限',
+        result: `${fmt(summary.maxBefore)} → ${fmt(summary.maxAfter)}`,
+        gain: summary.success ? 1 : 0,
+      },
+      {
+        label: '破境丹',
+        change: summary.pillUsed ? '-1' : '0',
+        note: summary.pillUsed ? '持丹则必定成功，消耗 1 枚' : `无丹，成功率 ${rateText}`,
+        result: `${fmt(summary.pillBefore)} → ${fmt(summary.pillAfter)}`,
+        gain: summary.pillUsed ? -1 : 0,
+      },
+      {
+        label: '掷点',
+        change: rollText,
+        note: `成功率 ${rateText}，掷点低于此线则成`,
+        result: summary.success ? '破境' : '未成',
+        gain: summary.success ? 1 : -1,
+      },
+      {
+        label: '灵气池',
+        change: formatSigned(qiDelta),
+        note: '突破不耗灵气',
+        result: `${fmt(summary.qiTotalBefore)} → ${fmt(summary.qiTotalAfter)}`,
+        gain: qiDelta,
+      },
+      {
+        label: '历时',
+        change: summary.daysElapsed === 0 ? '0' : `+${fmt(summary.daysElapsed)} 天`,
+        note: '突破不耗天',
+        result: `第 ${summary.dayBefore} 天 → 第 ${summary.dayAfter} 天`,
+        gain: 0,
+      },
+    ];
+    rows.forEach((row, idx) => {
+      const line = make('div', 'absorb-line');
+      line.style.setProperty('--i', String(idx));
+      const gainClass =
+        row.gain > 0 ? 'absorb-line-gain' : row.gain < 0 ? 'absorb-line-gain is-neg' : 'absorb-line-gain is-zero';
+      line.append(
+        make('span', 'absorb-line-key', row.label),
+        make('span', '', row.change),
+        make('span', 'absorb-line-note', row.note),
+        make('span', gainClass, row.result),
+      );
+      breakBreakdown.append(line);
+    });
+
+    if (summary.success) {
+      breakCallout.textContent = `✦ ${summary.realmBefore} → ${summary.realmAfter}。门槛 ${fmt(summary.thresholdBefore)} 已扣，余修为 ${fmt(summary.cultivationAfter)}。`;
+      breakCallout.classList.remove('hidden');
+    } else if (summary.lost > 0) {
+      breakCallout.textContent = `雷光散去。修为 −${fmt(summary.lost)}，仍是${summary.realmBefore}，可再试。`;
+      breakCallout.classList.remove('hidden');
+    } else {
+      breakCallout.textContent = '修为未过门槛，这一次没有扣修为。';
+      breakCallout.classList.remove('hidden');
+    }
+
+    const movedNpcs = summary.npcDeltas.filter((item) => Math.abs(item.gain) > 0.01);
+    if (movedNpcs.length > 0) {
+      const parts = movedNpcs.map((item) => `${item.name} ${formatSigned(item.gain)}`);
+      breakNpcs.textContent = `同世修士：${parts.join(' · ')}`;
+    } else {
+      breakNpcs.textContent = '同世修士这一拍不随突破涨修为。';
+    }
+    breakNpcs.classList.remove('hidden');
+
+    breakModal.classList.remove('hidden');
+    breakStage.showBreakthrough({
+      success: summary.success,
+      caption: summary.success ? '云台破境 · 金光贯顶' : '云台破境 · 雷光散去',
+    });
+  }
+
+  function hideBreak(): void {
+    state.breakOpen = false;
+    breakStage.stop();
+    breakModal.classList.add('hidden');
+    syncAdventureLock();
+  }
+
   /** 把性格和修为的算式摊在结果里。倍数按原值写，避免 0.25 被收成 0.3。 */
   function renderAdventureCheck(check: AdventureCheck | undefined): void {
     clear(eventResultCheck);
@@ -1856,7 +2431,7 @@ export async function bootstrap(): Promise<void> {
       `性格：${check.element} ${check.yangWord} ${fmt(check.yang)} − ${check.yinWord} ${fmt(check.yin)} = ${fmt(check.lean)}`,
       `掷点：${fmt(check.roll)} − ${fmt(check.lean)} = ${fmt(check.adjusted)}`,
       `档线：<${PERSONALITY_TIER_LINES.hugeSuccess} 大成 · <${PERSONALITY_TIER_LINES.success} 成功 · <${PERSONALITY_TIER_LINES.failure} 失手 · 其余大败`,
-      `修为：${fmt(check.baseGain)} × ${factor} = ${fmt(check.gain)}（${tierLabel(check.tier)}）`,
+      `灵气：${fmt(check.baseGain)} × ${factor} = ${fmt(check.gain)} · ${tierLabel(check.tier)}`,
     ];
     lines.forEach((line, index) => {
       const row = make('p', index === lines.length - 1 ? 'is-tier' : '');
@@ -1868,8 +2443,22 @@ export async function bootstrap(): Promise<void> {
 
   /** 选完后的结果仍留在弹窗里，锁要等到按下「完成」才解开。 */
   function showEventResult(turn: EventTurn): void {
-    eventResultChoice.textContent = `你的选择：${turn.outcome.optionText}`;
-    fillAnnotated(eventResultText, turn.outcome.outcome);
+    const npcName = facingName(turn.event, state.character?.npcs);
+    if (turn.outcome.stance !== undefined && turn.outcome.tier !== undefined) {
+      eventResultChoice.textContent = `${turn.outcome.stance} · ${tierLabel(turn.outcome.tier)}`;
+    } else {
+      eventResultChoice.textContent = `你的选择：${fillNpcSlot(turn.outcome.optionText, npcName)}`;
+    }
+    const outcomeStart = readerPages.length;
+    for (const text of narrationPages(fillNpcSlot(turn.outcome.outcome, npcName))) {
+      readerPages.push({ kind: 'narration', text });
+    }
+    if (readerPages.length === outcomeStart) {
+      readerPages.push({ kind: 'narration', text: '……' });
+    }
+    readerPhase = 'result';
+    readerIndex = outcomeStart;
+    stopReaderSkip();
     renderAdventureCheck(turn.outcome.check);
     clear(eventResultDeltas);
     if (turn.outcome.cultivationGain > 0) {
@@ -1899,8 +2488,7 @@ export async function bootstrap(): Promise<void> {
     Array.from(eventResultDeltas.children).forEach((child, idx) => {
       (child as HTMLElement).style.setProperty('--i', String(idx));
     });
-    eventOptions.classList.add('hidden');
-    eventResult.classList.remove('hidden');
+    renderReader();
   }
 
   function afterUpdate(character: MvpCharacter): void {
@@ -1959,7 +2547,7 @@ export async function bootstrap(): Promise<void> {
   }
 
   async function doAbsorb(): Promise<void> {
-    if (state.character === null || state.awaitingChoice) return;
+    if (state.character === null || state.awaitingChoice || state.storyOpen) return;
     try {
       const turn = await state.app.absorb();
       if (turn.blocked) {
@@ -1992,7 +2580,7 @@ export async function bootstrap(): Promise<void> {
   }
 
   async function doRest(): Promise<void> {
-    if (state.character === null || state.awaitingChoice) return;
+    if (state.character === null || state.awaitingChoice || state.storyOpen) return;
     try {
       const turn = await state.app.rest();
       log(
@@ -2035,7 +2623,7 @@ export async function bootstrap(): Promise<void> {
   }
 
   async function doBreakthrough(): Promise<void> {
-    if (state.character === null || state.awaitingChoice) return;
+    if (state.character === null || state.awaitingChoice || state.storyOpen) return;
     const before = stageLabel(state.character.realm, state.character.stage);
     try {
       const turn = await state.app.breakthrough();
@@ -2053,18 +2641,20 @@ export async function bootstrap(): Promise<void> {
         afterUpdate(turn.character);
         qiField.pulse('breakthrough');
         floatDelta(vitalCultivation, '破境成', 'gold');
-        showRealmBanner(`${after} · 破境成`, `${before} → ${after}`);
+        showBreak(turn.summary);
       } else if (turn.result.lost > 0) {
         log(`突破失败：损失修为 ${fmt(turn.result.lost)}，可立即重试`, 'bad');
         afterUpdate(turn.character);
         qiField.pulse('fail');
         tremor(commandDeck);
         floatDelta(vitalCultivation, `-${fmt(turn.result.lost)} 修为`, 'blood');
+        showBreak(turn.summary);
       } else {
         log('突破未成：先攒够修为。', 'bad');
         afterUpdate(turn.character);
         qiField.pulse('fail');
         tremor(commandDeck);
+        showBreak(turn.summary);
       }
     } catch (error) {
       logError(error);
@@ -2072,7 +2662,7 @@ export async function bootstrap(): Promise<void> {
   }
 
   async function doEvent(): Promise<void> {
-    if (state.character === null || state.awaitingChoice) return;
+    if (state.character === null || state.awaitingChoice || state.storyOpen) return;
     state.awaitingChoice = true;
     syncAdventureLock();
     try {
@@ -2099,6 +2689,8 @@ export async function bootstrap(): Promise<void> {
         hideEvent();
         hideAbsorb();
         hideRest();
+        hideBreak();
+        hideStory();
         clear(logBox);
       }
       await refreshList();
@@ -2251,6 +2843,32 @@ export async function bootstrap(): Promise<void> {
   btnEventContinue.addEventListener('click', () => {
     hideEvent();
   });
+  btnEventPrev.addEventListener('click', () => {
+    readerPrev();
+  });
+  btnEventNext.addEventListener('click', () => {
+    readerNext();
+  });
+  btnEventSkip.addEventListener('click', () => {
+    readerSkip();
+  });
+  eventPage.addEventListener('click', () => {
+    if (readerTimer !== 0) {
+      stopReaderSkip();
+      return;
+    }
+    readerNext();
+  });
+  window.addEventListener('keydown', (event) => {
+    if (eventModal.classList.contains('hidden')) return;
+    if (event.key === 'ArrowLeft') {
+      readerPrev();
+      event.preventDefault();
+    } else if (event.key === 'ArrowRight') {
+      readerNext();
+      event.preventDefault();
+    }
+  });
   btnAbsorbClose.addEventListener('click', () => {
     hideAbsorb();
   });
@@ -2263,17 +2881,31 @@ export async function bootstrap(): Promise<void> {
   btnRestReplay.addEventListener('click', () => {
     restStage.replay();
   });
+  btnBreakClose.addEventListener('click', () => {
+    hideBreak();
+  });
+  btnBreakReplay.addEventListener('click', () => {
+    breakStage.replay();
+  });
+  btnStoryClose.addEventListener('click', () => {
+    hideStory();
+  });
+  btnStoryReplay.addEventListener('click', () => {
+    storyStage.replay();
+  });
   btnNpcClose.addEventListener('click', () => {
     closeNpc();
   });
   el<HTMLButtonElement>('btn-back').addEventListener('click', () => {
-    if (state.awaitingChoice || state.absorbOpen || state.restOpen) return;
+    if (state.awaitingChoice || state.absorbOpen || state.restOpen || state.breakOpen || state.storyOpen) return;
     void (async () => {
       await state.app.leave();
       state.character = null;
       hideEvent();
       hideAbsorb();
       hideRest();
+      hideBreak();
+      hideStory();
       await refreshList();
     })();
   });

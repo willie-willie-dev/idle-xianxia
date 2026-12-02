@@ -6,7 +6,30 @@
  */
 
 import type { AdventureCheck, OutcomeTier } from '../systems/personality.ts';
-import type { Personality, Realm, RealmStage, WuXing } from '../types.ts';
+import type { Personality, PersonalityElement, Realm, RealmStage, WuXing } from '../types.ts';
+import type { MeetingKind } from '../world/relations.ts';
+
+/** 主角出演的一段：先做，再说。 */
+export interface EventBeat {
+  action: string;
+  lines: { speaker: string; text: string }[];
+}
+
+/** 性格选定之后，某一档的结果。 */
+export interface EventTierResult {
+  text: string;
+  cultivationFactor: number;
+  cultivationGain: number;
+}
+
+/** 一种性格应对。事件只列出这场冲突真正会拆开的几面。 */
+export interface EventResponse {
+  element: PersonalityElement;
+  side: 'yang' | 'yin';
+  word: string;
+  text: string;
+  results: Record<OutcomeTier, EventTierResult>;
+}
 
 /** 事件的一个选项：给修为、给剧情标记、掉功法，至少给一样。 */
 export interface EventOption {
@@ -68,7 +91,22 @@ export interface GameEvent {
   /** 境界内阶位：前期 / 中期 / 后期。 */
   stage: RealmStage;
   title: string;
+  /** 背景。和 `background` 相同，留给只读正文的旧路径。 */
   text: string;
+  /** 背景描述：地点、人物、这份东西为什么不够分。 */
+  background?: string;
+  /** 主角出演。三到五段行动和对白。双人事件这是生人那一版。 */
+  performance?: readonly EventBeat[];
+  /**
+   * 双人背景里，灵气来路写完、手抬到一半之后，按关系接上的那一句。
+   * `lead` 是两人开口之前的共同半段。
+   */
+  lead?: string;
+  meetings?: Partial<Record<MeetingKind, { tail: string; performance: readonly EventBeat[] }>>;
+  /** 性格应对。选定一行之后，再用那一行做四档检定。 */
+  responses?: readonly EventResponse[];
+  /** 成功档的修为基数。四档是基数乘 2、1、0.5、0.25。 */
+  baseGain?: number;
   /**
    * 这条历练把人送到的灵地，取值是七块地的名字：金脉、青林、灵泉、火山、厚土、空寂、混沌。
    * 收入的灵气种类由这块地的主灵气决定，不由界面选择。
@@ -78,6 +116,16 @@ export interface GameEvent {
   sites?: readonly EventSite[];
   /** 性格门槛。分层阴面事件用 side: yin。 */
   gate?: PersonalityGate;
+  /**
+   * 场上对你开口的那个人。正文只写 slot。
+   * 名字不是事件的一部分，展示时才用当前出场的人换上。
+   * 单人事件不写这一栏。
+   */
+  npc?: {
+    slot: string;
+    claim: string;
+    press: string;
+  };
   /**
    * 要跟同境界、同阶位的同世修士一起历练。
    * 抽到时若没有这样的人，这条作废，改抽本阶别的事件。
@@ -129,6 +177,8 @@ export interface ResolveResult {
   itemGrants: string[];
   nextSeed: number;
   optionText: string;
+  /** 性格选定的那一面。没带性格、或事件没有性格应对时不写。 */
+  stance?: string;
   /** 选项被选中后的结果交代。 */
   outcome: string;
   /** 性格推出来的成败档。没带性格结算时不写。 */

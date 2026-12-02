@@ -2,20 +2,23 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  buildBreakthroughParticles,
   buildLianxiParticles,
   buildMeditateParticles,
   buildOutcomeBurst,
   buildRestParticles,
+  buildStoryParticles,
   sceneArtUrl,
   stepSceneParticle,
 } from '../src/ui/scene-stage.ts';
+import { nextSeed, seedToUnit } from '../src/systems/rng.ts';
 import { createMemoryApp } from '../src/app.ts';
 import { EVENTS } from '../src/data/events.ts';
 import { DAILY_EVENTS } from '../src/data/daily-events.ts';
 import type { QiKey } from '../src/systems/qi.ts';
 
-test('全部 9 个场景图资源（闭关、打坐 + 七处灵地）都映射到对应工笔图', () => {
-  const keys = ['meditate', 'rest', 'metal', 'wood', 'water', 'fire', 'earth', 'void', 'chaos'] as const;
+test('全部 11 个场景图资源（闭关、打坐、突破、故事线 + 七处灵地）都映射到对应工笔图', () => {
+  const keys = ['meditate', 'rest', 'breakthrough', 'story', 'metal', 'wood', 'water', 'fire', 'earth', 'void', 'chaos'] as const;
   for (const key of keys) {
     const url = sceneArtUrl(key);
     assert.ok(url.includes(`scene-${key}.jpg`), `${key} 应指向 scene-${key}.jpg`);
@@ -77,6 +80,74 @@ test('打坐返回的 summary 列出体力、修为、灵气与天时的前后�
   assert.ok(turn.summary.npcDeltas.length > 0);
 });
 
+test('突破粒子旋向云台中央，失败时粒子更少', () => {
+  const won = buildBreakthroughParticles(true, () => 0.4);
+  const lost = buildBreakthroughParticles(false, () => 0.4);
+  assert.ok(won.length > lost.length);
+  const sample = won[0];
+  const r0 = sample.radius;
+  stepSceneParticle(sample, sample.delay + 0.4, 'breakthrough');
+  assert.ok(sample.radius < r0);
+  assert.ok(lost.every((p) => p.qiKey === 'earth' || p.qiKey === 'void'));
+});
+
+test('故事线金尘只在宝库里飘，不往中心旋', () => {
+  const motes = buildStoryParticles(() => 0.3);
+  assert.ok(motes.length > 10);
+  assert.ok(motes.every((p) => p.kind === 'ambient' && (p.qiKey === 'metal' || p.qiKey === 'earth')));
+  const sample = motes[0];
+  const y0 = sample.y;
+  stepSceneParticle(sample, 0.4, 'story');
+  assert.ok(sample.y < y0);
+});
+
+test('持破境丹且修为足门槛时，突破 summary 记下阶位、扣门槛与耗丹', async () => {
+  const app = createMemoryApp();
+  const created = await app.create('云澜');
+  const threshold = created.nextThreshold;
+  created.cultivation = threshold;
+  created.inventory = [
+    {
+      uid: 'pill-1',
+      kind: 'consumable',
+      itemId: 'pojing-dan',
+      count: 2,
+      fromEventId: 'test',
+      obtainedAt: 1,
+    },
+  ];
+  const turn = await app.breakthrough();
+  assert.equal(turn.result.success, true);
+  assert.equal(turn.summary.success, true);
+  assert.equal(turn.summary.cultivationBefore, threshold);
+  assert.equal(turn.summary.cultivationAfter, 0);
+  assert.notEqual(turn.summary.realmAfter, turn.summary.realmBefore);
+  assert.equal(turn.summary.pillBefore, 2);
+  assert.equal(turn.summary.pillAfter, 1);
+  assert.equal(turn.summary.pillUsed, true);
+  assert.equal(turn.summary.successRate, 1);
+  assert.equal(turn.summary.daysElapsed, 0);
+  assert.equal(turn.summary.lost, 0);
+});
+
+test('无破境丹且掷点落在失败区时，突破 summary 记下扣修为且不升阶', async () => {
+  let seed = 1;
+  while (seedToUnit(nextSeed(seed)) < 0.8) seed += 1;
+  const app = createMemoryApp();
+  const created = await app.create('云澜');
+  created.rngSeed = seed;
+  created.cultivation = created.nextThreshold + 9;
+  const before = created.cultivation;
+  const turn = await app.breakthrough();
+  assert.equal(turn.summary.success, false);
+  assert.equal(turn.summary.realmAfter, turn.summary.realmBefore);
+  assert.ok(turn.summary.lost > 0);
+  assert.equal(turn.summary.cultivationAfter, before - turn.summary.lost);
+  assert.equal(turn.summary.pillUsed, false);
+  assert.equal(turn.summary.successRate, 0.8);
+  assert.ok(turn.summary.roll >= 0.8);
+});
+
 test('历练天象粒子与结果爆发粒子按灵地和结果档位工作', () => {
   const wood = buildLianxiParticles('wood', () => 0.4);
   assert.ok(wood.length > 20);
@@ -94,7 +165,7 @@ test('闭关打坐返回的 summary 包含全部前后数值与逐行灵气转�
   await app.create('云澜', {
     spiritRoots: { metal: 60, wood: 40, water: 0, fire: 0, earth: 0 },
   });
-  const pick = [...EVENTS, ...DAILY_EVENTS].find((item) => item.id === 'lianqi-01');
+  const pick = [...EVENTS, ...DAILY_EVENTS].find((item) => item.id === 'world-lianqi-qian-solo-mogen');
   assert.ok(pick);
   const ev = await app.resolveEvent(pick, 0);
   const techItem = ev.granted.find((item) => item.kind === 'technique');

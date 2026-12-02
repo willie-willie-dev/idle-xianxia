@@ -68,9 +68,9 @@ test('历练拿到青木诀 → 进背包；装备前仍无修为，装备后吸
   const app = createMemoryApp();
   await app.create('沈青');
 
-  const source = eventById('lianqi-01');
+  const source = eventById('world-lianqi-qian-solo-mogen');
   const land = LOCATIONS.find((item) => item.name === source.location);
-  assert.ok(land, '山道拾遗应写着自己的灵地');
+  assert.ok(land, '这条历练应写着自己的灵地');
   const resolved = await app.resolveEvent(source, 0);
   assert.equal(resolved.granted.length, 1);
   const item = resolved.granted[0];
@@ -81,7 +81,7 @@ test('历练拿到青木诀 → 进背包；装备前仍无修为，装备后吸
     resolved.outcome.tier !== undefined && resolved.outcome.check !== undefined,
     '历练应带回性格检定',
   );
-  close(eventGain, 8 * resolved.outcome.check.factor, '性格缩放灵气');
+  close(eventGain, (source.baseGain ?? 10) * resolved.outcome.check.factor, '性格缩放灵气');
   close(resolved.character.cultivation, 0, '事件灵气只入池，不自动转化成修为');
   close(resolved.character.qi[land.dominant], eventGain, `灵气整笔留在${land.name}`);
   for (const key of ['metal', 'wood', 'water', 'fire', 'earth', 'void', 'chaos'] as const) {
@@ -113,8 +113,8 @@ test('换上另一本功法会替换唯一槽，吸收立刻按新功法计算',
   const app = createMemoryApp();
   await app.create('沈青');
 
-  const qingmu = await app.resolveEvent(eventById('lianqi-01'), 0);
-  const liehuo = await app.resolveEvent(eventById('zhuji-01'), 0);
+  const qingmu = await app.resolveEvent(eventById('world-lianqi-qian-solo-mogen'), 0);
+  const liehuo = await app.resolveEvent(eventById('world-zhuji-qian-solo-molin'), 0);
   const firstId = qingmu.granted[0].techniqueId;
   const secondId = liehuo.granted[0].techniqueId;
   assert.equal(techniqueById(firstId).realm, '炼气');
@@ -138,7 +138,7 @@ test('装备到唯一槽后吸收立刻生效', async () => {
   const app = createMemoryApp();
   await app.create('沈青');
 
-  const resolved = await app.resolveEvent(eventById('lianqi-01'), 0);
+  const resolved = await app.resolveEvent(eventById('world-lianqi-qian-solo-mogen'), 0);
   const equipped = await app.equipTechnique(0, resolved.granted[0].uid);
   assert.deepEqual(equipped.techniques, [resolved.granted[0].techniqueId]);
   assert.equal(equipped.activeSlot, 0);

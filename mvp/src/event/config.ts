@@ -9,7 +9,7 @@ import { EVENTS } from '../data/events.ts';
 import { TOGETHER_EVENTS } from '../data/together-events.ts';
 import type { EventKindModule, EventSourceModule } from './registry.ts';
 
-/** 默认数据源：gen-lianxi.py 一次写出的奇遇和日常。 */
+/** 默认数据源：gen-matrix.py 写出的单人奇遇、空的日常、多人奇遇。 */
 export const eventSources: readonly EventSourceModule[] = [
   { id: 'lianxi-story', load: () => EVENTS },
   { id: 'lianxi-daily', load: () => DAILY_EVENTS },

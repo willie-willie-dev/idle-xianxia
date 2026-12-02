@@ -27,6 +27,12 @@ const PUBLIC_DIR = path.join(ADMIN_DIR, 'public');
 const CARDS_DIR = path.join(ROOT, 'tools', 'avatar-gen', 'cards');
 const GEN_SCRIPT = path.join(ROOT, 'tools', 'avatar-gen', 'gen-avatar-set.py');
 const AVATARS_DIR = path.join(ROOT, 'assets', 'avatars');
+const WORLD_ICONS_DIR = path.join(ROOT, 'assets', 'world-icons');
+const WORLD_GEN = path.join(ROOT, 'tools', 'world-gen', 'generate.py');
+const BEING_ICON_SCRIPT = path.join(ROOT, 'tools', 'icon-gen', 'gen-being-icon.py');
+const WORLD_STYLE_PATH = path.join(ROOT, 'tools', 'world-gen', 'world-style.json');
+const NPC_CATALOG = path.join(ROOT, 'tools', 'world-gen', 'npcs.json');
+const EVENT_POOL = path.join(ROOT, 'tools', 'event-gen', 'out', 'events.json');
 const MVP_DIR = path.join(ROOT, 'mvp');
 const DIST_DIR = path.join(MVP_DIR, 'dist');
 const DIST_ASSETS_DIR = path.join(DIST_DIR, 'assets');
@@ -60,7 +66,8 @@ const GAME_MISSING_HTML = `<!DOCTYPE html>
 `;
 
 const EXPRESSIONS = ['正常', '开心', '大笑', '冷淡', '愤怒', '厌恶', '害羞', '惊恐'] as const;
-const STYLES = ['cel', 'gongbi', 'pixel'] as const;
+const STYLES = ['cel', 'gongbi', 'pixel', 'realistic', 'complex', 'custom'] as const;
+const STYLE_TEXT_MAX = 200;
 const ROOT_KEYS = ['qian', 'kun', 'fire', 'water', 'wood', 'metal', 'earth'] as const;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/;
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
@@ -81,6 +88,30 @@ interface EventOption {
   itemGrants?: string[];
 }
 
+interface EventLine {
+  speaker: string;
+  text: string;
+}
+
+interface EventBeat {
+  action: string;
+  lines: EventLine[];
+}
+
+interface EventTierResult {
+  text: string;
+  cultivationFactor: number;
+  cultivationGain: number;
+}
+
+interface EventResponse {
+  element: string;
+  side: string;
+  word: string;
+  text: string;
+  results: Record<string, EventTierResult>;
+}
+
 interface GameEvent {
   id: string;
   kind: 'story' | 'daily' | string;
@@ -89,6 +120,14 @@ interface GameEvent {
   title: string;
   text: string;
   days?: number;
+  location?: string;
+  together?: boolean;
+  npc?: { key?: string; name?: string };
+  background?: string;
+  lead?: string;
+  meetings?: Record<string, { tail: string; performance: EventBeat[] }>;
+  performance?: EventBeat[];
+  responses?: EventResponse[];
   options: EventOption[];
 }
 
@@ -116,6 +155,7 @@ interface Job {
   cardId: string;
   name: string;
   style: Style;
+  styleText: string;
   expressions: Expression[];
   seeds: number;
   onlyMaster: boolean;
@@ -460,6 +500,8 @@ function eventSummary(event: GameEvent, hasOverride: boolean) {
     realm: event.realm,
     stage: event.stage,
     title: event.title,
+    location: event.location ?? '',
+    together: event.together === true,
     optionCount: event.options.length,
     hasOverride,
   };
@@ -625,6 +667,7 @@ async function generateMaster(
     '--only-master',
     '--gender', gender,
     '--persona', persona,
+    '--style', worldStyleId(),
   ]);
   const images = listImages(setName);
   const master = images.find((item) => item.expression === '定妆');
@@ -864,7 +907,7 @@ function progressOf(job: Job): { done: number; total: number } {
   return { done: Math.min(done, total), total };
 }
 
-function appendLog(job: Job, chunk: string, stream: 'out' | 'err'): void {
+function appendLog(job: { logs: string[]; logBuf: string; logsDropped: number }, chunk: string, stream: 'out' | 'err'): void {
   job.logBuf += chunk;
   const parts = job.logBuf.split('\n');
   job.logBuf = parts.pop() ?? '';
@@ -878,7 +921,7 @@ function appendLog(job: Job, chunk: string, stream: 'out' | 'err'): void {
   }
 }
 
-function flushLog(job: Job): void {
+function flushLog(job: { logs: string[]; logBuf: string; logsDropped: number }): void {
   if (!job.logBuf) return;
   job.logs.push(job.logBuf);
   job.logBuf = '';
@@ -896,6 +939,7 @@ function publicJob(job: Job, withDetail: boolean) {
     cardId: job.cardId,
     name: job.name,
     style: job.style,
+    styleText: job.styleText,
     expressions: job.expressions,
     seeds: job.seeds,
     onlyMaster: job.onlyMaster,
@@ -954,6 +998,7 @@ async function spawnJob(job: Job): Promise<void> {
     '--seeds',
     String(job.seeds),
   ];
+  if (job.style === 'custom') args.push('--style-text', job.styleText);
   if (job.expressions.length > 0) args.push('--expressions', job.expressions.join(','));
   if (job.onlyMaster) args.push('--only-master');
   appendLog(job, '$ python3 ' + args.map((arg) => (/\s/.test(arg) ? JSON.stringify(arg) : arg)).join(' ') + '\n', 'out');
@@ -989,8 +1034,14 @@ function createJob(body: Record<string, unknown>): Job {
   const cardId = body.cardId;
   if (typeof cardId !== 'string' || !ID_RE.test(cardId)) fail(400, 'cardId 无效');
   readCard(cardId);
-  const style = (body.style ?? 'cel') as string;
-  if (!STYLES.includes(style as Style)) fail(400, '风格必须是 cel、gongbi 或 pixel');
+  const style = (body.style ?? worldStyleId()) as string;
+  if (!STYLES.includes(style as Style)) fail(400, '风格必须是当前模板、工笔、像素、写实、精细，或自定义');
+  const styleText = typeof body.styleText === 'string' ? body.styleText.trim() : '';
+  if (style === 'custom') {
+    if (!styleText) fail(400, '自定义风格要写一段画风');
+    if (styleText.length > STYLE_TEXT_MAX) fail(400, '自定义画风请控制在 200 字以内');
+    if (/[\u0000-\u001f]/.test(styleText)) fail(400, '自定义画风不要换行');
+  }
   const seeds = body.seeds == null ? 1 : body.seeds;
   if (typeof seeds !== 'number' || !Number.isInteger(seeds) || seeds < 1 || seeds > 3) {
     fail(400, '定妆候选数必须是 1 到 3 的整数');
@@ -1012,6 +1063,7 @@ function createJob(body: Record<string, unknown>): Job {
     cardId,
     name: cardId,
     style: style as Style,
+    styleText: style === 'custom' ? styleText : '',
     expressions: selected,
     seeds,
     onlyMaster,
@@ -1030,6 +1082,396 @@ function createJob(body: Record<string, unknown>): Job {
   return job;
 }
 
+interface PoolEvent {
+  id: string;
+  title: string;
+  location?: string;
+  together?: boolean;
+}
+
+interface CatalogLand {
+  id: string;
+  name: string;
+  dominant: string;
+}
+
+interface CatalogBeing {
+  key: string;
+  kind: string;
+  name: string;
+  landId: string;
+  landName: string;
+  color: string;
+  form: string;
+  nature: string;
+  origin?: string;
+  qi?: string;
+}
+
+interface NpcRow {
+  key: string;
+  name: string;
+  gender: Gender;
+  age: number;
+  landId: string;
+  beingKey: string;
+  roots: Record<'metal' | 'wood' | 'water' | 'fire' | 'earth', number>;
+  face: string;
+  eyes: string;
+  hair: string;
+  ornament: string;
+  robe: string;
+  faceScore: number;
+  walk?: boolean;
+}
+
+interface IconJob {
+  id: string;
+  key: string;
+  name: string;
+  kind: string;
+  status: JobStatus;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  exitCode: number | null;
+  error: string | null;
+  logs: string[];
+  logBuf: string;
+  logsDropped: number;
+}
+
+let catalogCache: { lands: CatalogLand[]; beings: CatalogBeing[] } | null = null;
+const iconJobs: IconJob[] = [];
+let iconSeq = 0;
+let iconPumping = false;
+let activeIconChild: ReturnType<typeof spawn> | null = null;
+const portraitJobs: IconJob[] = [];
+let portraitSeq = 0;
+let portraitPumping = false;
+let activePortraitChild: ReturnType<typeof spawn> | null = null;
+
+const STYLE_LABELS: Record<string, string> = {
+  cel: '国漫赛璐璐',
+  gongbi: '工笔',
+  pixel: '像素',
+  realistic: '写实',
+  complex: '精细厚涂',
+};
+
+function worldStyleId(): Style {
+  try {
+    const raw = JSON.parse(fs.readFileSync(WORLD_STYLE_PATH, 'utf8')) as { id?: string };
+    if (raw.id && STYLES.includes(raw.id as Style) && raw.id !== 'custom') return raw.id as Style;
+  } catch {
+    /* 文件缺了就用写实 */
+  }
+  return 'realistic';
+}
+
+function readCatalog(): { lands: CatalogLand[]; beings: CatalogBeing[] } {
+  if (catalogCache) return catalogCache;
+  const result = spawnSync('python3', [WORLD_GEN, '--catalog'], {
+    cwd: path.dirname(WORLD_GEN),
+    encoding: 'utf8',
+  });
+  if (result.status !== 0) fail(500, (result.stderr || '世界设定读不出来').slice(0, 300));
+  const parsed = JSON.parse(result.stdout) as { lands: CatalogLand[]; beings: CatalogBeing[] };
+  if (!Array.isArray(parsed.lands) || !Array.isArray(parsed.beings)) fail(500, '世界设定格式不对');
+  catalogCache = parsed;
+  return parsed;
+}
+
+function readPoolEvents(): PoolEvent[] {
+  if (!fs.existsSync(EVENT_POOL)) return [];
+  const raw = JSON.parse(fs.readFileSync(EVENT_POOL, 'utf8')) as { events?: PoolEvent[] };
+  return Array.isArray(raw.events) ? raw.events : [];
+}
+
+function iconUrl(key: string): string {
+  if (!ID_RE.test(key)) return '';
+  const file = path.join(WORLD_ICONS_DIR, key + '.png');
+  if (!fs.existsSync(file)) return '';
+  return '/world-icons/' + key + '.png?v=' + String(fs.statSync(file).mtimeMs);
+}
+
+function worldPayload() {
+  const catalog = readCatalog();
+  const events = readPoolEvents();
+  const lands = catalog.lands.map((land) => ({
+    key: land.id,
+    kind: 'land',
+    name: land.name,
+    landName: land.name,
+    dominant: land.dominant,
+    color: '',
+    form: '',
+    nature: '',
+    origin: '',
+    qi: '',
+    image: iconUrl(land.id),
+    events: events
+      .filter((event) => event.location === land.name)
+      .map((event) => ({ id: event.id, title: event.title, together: event.together === true })),
+  }));
+  const beings = catalog.beings.map((being) => ({
+    ...being,
+    dominant: '',
+    image: iconUrl(being.key),
+    events: events
+      .filter((event) => event.id.split('-').includes(being.key))
+      .map((event) => ({ id: event.id, title: event.title, together: event.together === true })),
+  }));
+  const style = worldStyleId();
+  return {
+    style,
+    styleLabel: STYLE_LABELS[style] ?? style,
+    items: [...lands, ...beings],
+    npcs: npcPayload(catalog),
+    jobs: iconJobs.slice(-JOB_LIST).reverse().map(publicIcon),
+    npcJobs: portraitJobs.slice(-JOB_LIST).reverse().map(publicIcon),
+  };
+}
+
+function publicIcon(job: IconJob) {
+  return {
+    id: job.id,
+    key: job.key,
+    name: job.name,
+    kind: job.kind,
+    status: job.status,
+    createdAt: job.createdAt,
+    finishedAt: job.finishedAt,
+    error: job.error,
+  };
+}
+
+function portraitUrl(key: string): string {
+  const setName = 'npc-' + key;
+  if (!ID_RE.test(setName)) return '';
+  const file = path.join(AVATARS_DIR, setName, '定妆-1.jpg');
+  if (!fs.existsSync(file)) return '';
+  return '/avatars/' + encodeURIComponent(setName) + '/' + encodeURIComponent('定妆-1.jpg') + '?v=' + String(fs.statSync(file).mtimeMs);
+}
+
+function polesFromRoots(roots: NpcRow['roots']) {
+  const keys = ['metal', 'wood', 'water', 'fire', 'earth'] as const;
+  const personality = {} as Record<(typeof keys)[number], { yang: number; yin: number }>;
+  for (const key of keys) {
+    const value = roots[key];
+    personality[key] = { yang: value, yin: value };
+  }
+  return personality;
+}
+
+function npcPayload(_catalog: { lands: CatalogLand[]; beings: CatalogBeing[] }) {
+  const rows = JSON.parse(fs.readFileSync(NPC_CATALOG, 'utf8')) as NpcRow[];
+  return rows.map((npc) => ({
+    key: npc.key,
+    name: npc.name,
+    gender: npc.gender,
+    age: npc.age,
+    roots: npc.roots,
+    personality: polesFromRoots(npc.roots),
+    walk: npc.walk === true,
+    avatarSet: 'npc-' + npc.key,
+    image: portraitUrl(npc.key),
+  }));
+}
+
+function subjectOf(key: string): { name: string; kind: string } {
+  const catalog = readCatalog();
+  const land = catalog.lands.find((item) => item.id === key);
+  if (land) return { name: land.name, kind: 'land' };
+  const being = catalog.beings.find((item) => item.key === key);
+  if (!being) fail(404, '设定库里没有这条');
+  return { name: being.name, kind: being.kind };
+}
+
+function pumpIcons(): void {
+  if (iconPumping) return;
+  const next = iconJobs.find((job) => job.status === 'queued');
+  if (!next) return;
+  iconPumping = true;
+  runIconJob(next).finally(() => {
+    iconPumping = false;
+    pumpIcons();
+  });
+}
+
+async function runIconJob(job: IconJob): Promise<void> {
+  job.status = 'running';
+  job.startedAt = new Date().toISOString();
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const child = spawn('python3', [BEING_ICON_SCRIPT, '--key', job.key], { cwd: ROOT, env: process.env });
+    activeIconChild = child;
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => appendLog(job, chunk, 'out'));
+    child.stderr.on('data', (chunk: string) => appendLog(job, chunk, 'err'));
+    const finish = (status: JobStatus, code: number | null, error: string | null) => {
+      if (settled) return;
+      settled = true;
+      flushLog(job);
+      job.status = status;
+      job.exitCode = code;
+      job.error = error;
+      job.finishedAt = new Date().toISOString();
+      if (activeIconChild && activeIconChild.pid === child.pid) activeIconChild = null;
+      resolve();
+    };
+    child.on('error', (err) => finish('failed', null, err.message));
+    child.on('close', (code) => {
+      if (code === 0) finish('done', 0, null);
+      else finish('failed', code, '生成器退出码 ' + String(code));
+    });
+  });
+}
+
+function createIconJob(body: Record<string, unknown>): IconJob {
+  const key = body.key;
+  if (typeof key !== 'string' || !ID_RE.test(key)) fail(400, 'key 无效');
+  const subject = subjectOf(key);
+  const existing = iconJobs.find((job) => job.key === key && (job.status === 'queued' || job.status === 'running'));
+  if (existing) return existing;
+  const job: IconJob = {
+    id: String(++iconSeq),
+    key,
+    name: subject.name,
+    kind: subject.kind,
+    status: 'queued',
+    createdAt: new Date().toISOString(),
+    startedAt: null,
+    finishedAt: null,
+    exitCode: null,
+    error: null,
+    logs: [],
+    logBuf: '',
+    logsDropped: 0,
+  };
+  iconJobs.push(job);
+  pumpIcons();
+  return job;
+}
+
+function writeNpcCard(setName: string, npc: NpcRow): string {
+  if (!ID_RE.test(setName)) fail(400, '套装名无效');
+  const dir = resolveInside(AVATARS_DIR, setName);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'card.json');
+  const ugly = npc.faceScore <= 4;
+  fs.writeFileSync(
+    file,
+    JSON.stringify(
+      {
+        face: npc.face,
+        eyes: npc.eyes,
+        hair: npc.hair,
+        ornament: npc.ornament,
+        earring: '无',
+        robe: npc.robe,
+        forbid: (ugly ? '不要美化五官，不要把这张脸画好看。' : '不要塑料网红脸。')
+          + '头饰的样子和数量不得改。衣服的华丽或素净不得改。不要第二张脸，不要文字，不要水印。',
+      },
+      null,
+      2,
+    ),
+  );
+  return file;
+}
+
+function findNpc(key: string): NpcRow {
+  const rows = JSON.parse(fs.readFileSync(NPC_CATALOG, 'utf8')) as NpcRow[];
+  const found = rows.find((npc) => npc.key === key);
+  if (!found) fail(404, '同世池子里没有这个人');
+  return found;
+}
+
+function pumpPortraits(): void {
+  if (portraitPumping) return;
+  const next = portraitJobs.find((job) => job.status === 'queued');
+  if (!next) return;
+  portraitPumping = true;
+  runPortraitJob(next).finally(() => {
+    portraitPumping = false;
+    pumpPortraits();
+  });
+}
+
+async function runPortraitJob(job: IconJob): Promise<void> {
+  job.status = 'running';
+  job.startedAt = new Date().toISOString();
+  const npc = findNpc(job.key);
+  const setName = 'npc-' + npc.key;
+  const persona = (npc.gender === 'male'
+    ? '性别：男性。成年男子，男相。'
+    : '性别：女性。成年女子，女相。')
+    + '年龄：' + String(npc.age) + '岁。'
+    + '好看程度' + String(npc.faceScore) + '分（十分最好看）。'
+    + (npc.faceScore <= 6 ? '不要画成美人，不要网红脸，不要完美对称的偶像脸。' : '可以好看，仍要像真人。');
+  const card = writeNpcCard(setName, npc);
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const child = spawn('python3', [
+      GEN_SCRIPT,
+      '--name', setName,
+      '--card-file', card,
+      '--only-master',
+      '--gender', npc.gender,
+      '--persona', persona,
+      '--style', worldStyleId(),
+    ], { cwd: ROOT, env: process.env });
+    activePortraitChild = child;
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => appendLog(job, chunk, 'out'));
+    child.stderr.on('data', (chunk: string) => appendLog(job, chunk, 'err'));
+    const finish = (status: JobStatus, code: number | null, error: string | null) => {
+      if (settled) return;
+      settled = true;
+      flushLog(job);
+      job.status = status;
+      job.exitCode = code;
+      job.error = error;
+      job.finishedAt = new Date().toISOString();
+      if (activePortraitChild && activePortraitChild.pid === child.pid) activePortraitChild = null;
+      resolve();
+    };
+    child.on('error', (err) => finish('failed', null, err.message));
+    child.on('close', (code) => {
+      if (code === 0) finish('done', 0, null);
+      else finish('failed', code, '生成器退出码 ' + String(code));
+    });
+  });
+}
+
+function createPortraitJob(body: Record<string, unknown>): IconJob {
+  const key = body.key;
+  if (typeof key !== 'string' || !ID_RE.test(key)) fail(400, 'key 无效');
+  const npc = findNpc(key);
+  const existing = portraitJobs.find((job) => job.key === key && (job.status === 'queued' || job.status === 'running'));
+  if (existing) return existing;
+  const job: IconJob = {
+    id: String(++portraitSeq),
+    key,
+    name: npc.name,
+    kind: 'npc',
+    status: 'queued',
+    createdAt: new Date().toISOString(),
+    startedAt: null,
+    finishedAt: null,
+    exitCode: null,
+    error: null,
+    logs: [],
+    logBuf: '',
+    logsDropped: 0,
+  };
+  portraitJobs.push(job);
+  pumpPortraits();
+  return job;
+}
+
 const startedAt = Date.now();
 
 const routes: Route[] = [
@@ -1042,6 +1484,9 @@ const routes: Route[] = [
   { method: 'GET', pattern: '/api/avatars/jobs', name: 'jobList' },
   { method: 'GET', pattern: '/api/avatars/jobs/:id', name: 'jobGet' },
   { method: 'GET', pattern: '/api/avatars/sets', name: 'sets' },
+  { method: 'GET', pattern: '/api/world', name: 'world' },
+  { method: 'POST', pattern: '/api/world/icons', name: 'worldIcon' },
+  { method: 'POST', pattern: '/api/world/npcs/avatars', name: 'worldNpcAvatar' },
   { method: 'POST', pattern: '/api/game/avatars/master', name: 'gameAvatarMaster' },
   { method: 'POST', pattern: '/api/game/avatars/expressions', name: 'gameAvatarExpressions' },
   { method: 'GET', pattern: '/api/saves', name: 'saves' },
@@ -1168,6 +1613,20 @@ async function dispatch(name: string, req: http.IncomingMessage, res: http.Serve
       sendJson(res, 200, { sets: listSets() });
       return;
     }
+    case 'world': {
+      sendJson(res, 200, worldPayload());
+      return;
+    }
+    case 'worldIcon': {
+      const job = createIconJob(await readJson(req));
+      sendJson(res, 200, { jobId: job.id, key: job.key, status: job.status });
+      return;
+    }
+    case 'worldNpcAvatar': {
+      const job = createPortraitJob(await readJson(req));
+      sendJson(res, 200, { jobId: job.id, key: job.key, status: job.status });
+      return;
+    }
     case 'gameAvatarMaster': {
       const body = await readJson(req);
       const description = body.description;
@@ -1259,6 +1718,14 @@ async function dispatch(name: string, req: http.IncomingMessage, res: http.Serve
         ...eventSummary(merged, hasOverride),
         text: merged.text,
         days: merged.days ?? null,
+        location: merged.location ?? '',
+        together: merged.together === true,
+        npc: merged.npc ?? null,
+        background: merged.background ?? '',
+        lead: merged.lead ?? '',
+        meetings: merged.meetings ?? null,
+        performance: merged.performance ?? [],
+        responses: merged.responses ?? [],
         options: merged.options,
         source: { title: event.title, text: event.text, options: event.options },
         override: hasOverride ? overrides[event.id] : null,
@@ -1306,6 +1773,30 @@ async function dispatch(name: string, req: http.IncomingMessage, res: http.Serve
     default:
       fail(404, '没有这个接口');
   }
+}
+
+function serveWorldIcon(res: http.ServerResponse, pathname: string): void {
+  const prefix = '/world-icons/';
+  if (!pathname.startsWith(prefix)) {
+    sendJson(res, 404, { error: '文件不存在' });
+    return;
+  }
+  const rel = pathname.slice(prefix.length);
+  if (!rel || rel.includes('/') || rel.includes('\0') || path.extname(rel).toLowerCase() !== '.png') {
+    sendJson(res, 404, { error: '文件不存在' });
+    return;
+  }
+  const abs = path.resolve(WORLD_ICONS_DIR, rel);
+  if (!withinRoot(WORLD_ICONS_DIR, abs)) {
+    sendJson(res, 400, { error: '路径越界' });
+    return;
+  }
+  const real = realInside(WORLD_ICONS_DIR, abs);
+  if (!real) {
+    sendJson(res, 404, { error: '文件不存在' });
+    return;
+  }
+  serveFile(res, real);
 }
 
 function serveAvatar(res: http.ServerResponse, pathname: string): void {
@@ -1456,6 +1947,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
       serveAvatar(res, pathname);
       return;
     }
+    if (pathname === '/world-icons' || pathname.startsWith('/world-icons/')) {
+      serveWorldIcon(res, pathname);
+      return;
+    }
     if (pathname === '/assets' || pathname.startsWith('/assets/')) {
       serveGameAsset(res, pathname);
       return;
@@ -1480,6 +1975,8 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
 function shutdown(signal: string): void {
   console.log('[admin] 收到 ' + signal + '，正在退出');
   if (activeChild && !activeChild.killed) activeChild.kill('SIGTERM');
+  if (activeIconChild && !activeIconChild.killed) activeIconChild.kill('SIGTERM');
+  if (activePortraitChild && !activePortraitChild.killed) activePortraitChild.kill('SIGTERM');
   if (buildChild && !buildChild.killed) buildChild.kill('SIGTERM');
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 800).unref();

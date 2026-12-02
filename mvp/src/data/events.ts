@@ -1,11 +1,14 @@
 /**
- * 历练奇遇。正文由 tools/event-gen/gen-lianxi.py 一次生成，不要在这里手写。
+ * 历练奇遇。正文由 tools/event-gen/gen-matrix.py 按冻结世界一次生成。
+ * 单人事件在这里。多人事件从同一份池里分出去。
  */
 
-import raw from '../../../tools/event-gen/out/lianxi-100.json' with { type: 'json' };
+import raw from '../../../tools/event-gen/out/events.json' with { type: 'json' };
 import type { GameEvent } from '../event/types.ts';
 import { bindEventSites } from './event-sites.ts';
 
-const all = bindEventSites(raw as readonly GameEvent[]);
+const loaded = raw as { events: readonly GameEvent[] };
 
-export const EVENTS: readonly GameEvent[] = all.filter((event) => event.kind === 'story');
+export const MATRIX_EVENTS: readonly GameEvent[] = bindEventSites(loaded.events);
+
+export const EVENTS: readonly GameEvent[] = MATRIX_EVENTS.filter((event) => event.together !== true);

@@ -43,21 +43,10 @@ EDITS = "https://api.x.ai/v1/images/edits"
 DEFAULT_OUT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "avatars"))
 REMbg = "/tmp/rembg-env/bin/python"
 
-# ---------------------------------------------------------------- 风格块（固化）
-STYLES = {
-    "cel": (
-        "新中式国漫赛璐璐风格人物头像，清晰描边，平涂上色，柔和两段阴影，"
-        "方形胸像构图，无文字无水印。"
-    ),
-    "gongbi": (
-        "中国古风工笔淡彩人物头像，绢本设色，铁线描，矿物颜料，米黄绢底，"
-        "胸像半身，柔和均匀布光，无文字无水印。"
-    ),
-    "pixel": (
-        "16-bit 像素风人物头像，有限调色板约十六色，硬边像素块，无抗锯齿，"
-        "复古游戏美术，方形胸像构图，无文字无水印。"
-    ),
-}
+from styles import PERSON, person_style
+
+# 画风写在定妆提示的开头和结尾。只放开头时，后面的脸、发、衣服会把画风冲成同一种赛璐璐。
+STYLES = PERSON
 
 BACKGROUND = (
     "背景：纯白色（#FFFFFF）单一平涂背景，无渐变、无投影、无纹理、无边框、无装饰，"
@@ -206,8 +195,23 @@ def data_uri(path):
     return "data:image/jpeg;base64," + base64.b64encode(raw).decode()
 
 
-def build_master_prompt(style, card, theme="", persona="", gender=""):
-    parts = [STYLES[style], BACKGROUND]
+def resolve_style(style, style_text=""):
+    if style == "custom":
+        text = (style_text or "").strip()
+        if not text:
+            die("自定义风格需要 --style-text")
+        if len(text) > 200:
+            die("自定义画风超过 200 字")
+        return (
+            "【画风锁定】" + text +
+            "。整张图必须是这个画风，不要改成赛璐璐、工笔、像素或别的画风。"
+        )
+    return person_style(style)
+
+
+def build_master_prompt(style, card, theme="", persona="", gender="", style_text=""):
+    block = resolve_style(style, style_text)
+    parts = [block, BACKGROUND]
     lock = GENDER_LOCK.get(gender, "")
     if lock:
         parts.append(lock)
@@ -221,6 +225,7 @@ def build_master_prompt(style, card, theme="", persona="", gender=""):
     if persona:
         parts.append("【气质】" + persona + "。")
     parts.append(EXPRESSIONS["正常"])
+    parts.append(block)
     return "".join(parts)
 
 
@@ -241,7 +246,8 @@ def main(argv=None):
     ap.add_argument("--card-file", help="角色卡 JSON 文件（覆盖默认卡）")
     ap.add_argument("--face"); ap.add_argument("--eyes"); ap.add_argument("--hair")
     ap.add_argument("--ornament"); ap.add_argument("--robe"); ap.add_argument("--forbid")
-    ap.add_argument("--style", default="cel", choices=sorted(STYLES))
+    ap.add_argument("--style", default="realistic", choices=[*sorted(STYLES), "custom"])
+    ap.add_argument("--style-text", default="", help="style=custom 时整段写进画风锁定")
     ap.add_argument("--model", default="grok-imagine-image-2.0")
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--seeds", type=int, default=1, help="定妆候选数（>1 时只出定妆）")
@@ -276,7 +282,7 @@ def main(argv=None):
     persona = args.persona or card.get("persona", "") or ""
     gender = infer_gender(args.gender, persona, card)
     apply_gender(card, gender)
-    master_prompt = build_master_prompt(args.style, card, theme, persona, gender)
+    master_prompt = build_master_prompt(args.style, card, theme, persona, gender, args.style_text)
 
     print("角色:", args.name)
     print("风格:", args.style, "| 模型:", args.model)
@@ -288,7 +294,7 @@ def main(argv=None):
         return
 
     key = load_key()
-    manifest = {"name": args.name, "style": args.style, "model": args.model,
+    manifest = {"name": args.name, "style": args.style, "style_text": args.style_text, "model": args.model,
                 "card": card, "theme": theme, "persona": persona, "master_prompt": master_prompt, "expressions": {}, "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
     # ---- 1) 定妆（或复用已有）----

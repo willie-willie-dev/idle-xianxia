@@ -7,6 +7,7 @@
 import { DEFAULT_EVENT_GAIN, techniquesOfRealm } from '../data/balance.ts';
 import { describeAdventureCheck } from '../systems/personality.ts';
 import { variantOutcome } from './copy.ts';
+import { pickListedResponse } from './response.ts';
 import { nextSeed } from '../systems/rng.ts';
 import type { Personality, WuXing } from '../types.ts';
 import type { GameEvent, ResolveResult } from './types.ts';
@@ -76,10 +77,20 @@ export function applyOption(
       ? option.cultivationGain
       : 0;
   const baseGain = declared > 0 ? declared : DEFAULT_EVENT_GAIN;
+  const listed = event.responses ?? [];
+  const picked =
+    state.personality === undefined || listed.length === 0
+      ? undefined
+      : pickListedResponse(state.personality, listed, option.text);
   const check =
     state.personality === undefined || state.element === undefined
       ? undefined
-      : describeAdventureCheck(state.personality, state.element, state.rngSeed, baseGain);
+      : describeAdventureCheck(
+          state.personality,
+          picked === undefined ? state.element : picked.wuxing,
+          state.rngSeed,
+          baseGain,
+        );
   const gain = check === undefined ? baseGain : check.gain;
   const plotFlags = option.plotFlag === undefined ? [] : [option.plotFlag];
   const marked = normalizeGrants(option.grants);
@@ -97,7 +108,13 @@ export function applyOption(
     itemGrants: option.itemGrants ?? [],
     nextSeed: nextSeed(state.rngSeed),
     optionText: option.text,
-    outcome: check === undefined ? option.outcome : variantOutcome(option.outcome, check, option),
+    ...(picked === undefined ? {} : { stance: picked.response.word }),
+    outcome:
+      check === undefined
+        ? option.outcome
+        : picked === undefined
+          ? variantOutcome(option.outcome, check, option)
+          : picked.response.results[check.tier].text,
     ...(check === undefined ? {} : { tier: check.tier, check }),
   };
 }

@@ -10,4 +10,13 @@ export default defineConfig({
       allow: [path.resolve(here, '..')],
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('events.json')) return 'event-pool';
+        },
+      },
+    },
+  },
 });

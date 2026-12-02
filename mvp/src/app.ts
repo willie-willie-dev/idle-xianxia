@@ -9,6 +9,7 @@ import {
   ABSORB_STAMINA_COST,
   ACTION_DAYS,
   BREAKTHROUGH_SUCCESS_RATE,
+  FAIL_LOSS_RATE,
   POJING_ITEM_ID,
   POJING_SUCCESS_RATE,
   REST_DAYS,
@@ -51,7 +52,7 @@ import {
   findItemByUid,
   hasTechnique,
 } from './systems/inventory.ts';
-import { nextSeed } from './systems/rng.ts';
+import { nextSeed, seedToUnit } from './systems/rng.ts';
 import { canAbsorb, restoreStamina, spendStamina } from './systems/stamina.ts';
 import { createTimeService } from './time/time-service.ts';
 import type { TimeService } from './time/time-service.ts';
@@ -146,10 +147,41 @@ export interface UseItemTurn {
   effect: ConsumableEffect;
 }
 
+/** 突破弹窗用的完整数值变动快照（不入存档）。 */
+export interface BreakthroughSummary {
+  success: boolean;
+  realmBefore: string;
+  realmAfter: string;
+  cultivationBefore: number;
+  cultivationAfter: number;
+  thresholdBefore: number;
+  thresholdAfter: number;
+  maxBefore: number;
+  maxAfter: number;
+  lost: number;
+  /** 失败扣修为的比例，成功时仍记下，便于算式对照。 */
+  failLossRate: number;
+  successRate: number;
+  /** 本次掷点，范围 [0, 1)。小于成功率则破境。 */
+  roll: number;
+  pillBefore: number;
+  pillAfter: number;
+  pillUsed: boolean;
+  qiTotalBefore: number;
+  qiTotalAfter: number;
+  dayBefore: number;
+  dayAfter: number;
+  daysElapsed: number;
+  weekBefore: number;
+  weekAfter: number;
+  npcDeltas: { name: string; gain: number; realmStage: string }[];
+}
+
 /** 一次突破的回报。 */
 export interface BreakthroughTurn {
   character: MvpCharacter;
   result: BreakthroughResult;
+  summary: BreakthroughSummary;
 }
 
 /** 一次抽事件的回报。本阶还有事件时 `event` 不会是 null。 */
@@ -551,13 +583,21 @@ class GameAppImpl implements GameApp {
   async breakthrough(): Promise<BreakthroughTurn> {
     const character = await this.#require();
     const withPill = hasPoJing(character);
+    const pillBefore = poJingCount(character);
+    const successRate = withPill ? POJING_SUCCESS_RATE : BREAKTHROUGH_SUCCESS_RATE;
+    const cultivationBefore = character.cultivation;
+    const qiTotalBefore = totalQi(character.qi);
+    const realmBefore = stageLabel(character.realm, character.stage);
+    const prevNpcMap = new Map(
+      (character.npcs ?? []).map((npc) => [npc.id, npc.cultivation]),
+    );
     const result = tryBreakthrough(
       {
         cultivation: character.cultivation,
         nextThreshold: character.nextThreshold,
         realm: character.realm,
         stage: character.stage,
-        successRate: withPill ? POJING_SUCCESS_RATE : BREAKTHROUGH_SUCCESS_RATE,
+        successRate,
       },
       character.rngSeed,
     );
@@ -587,7 +627,38 @@ class GameAppImpl implements GameApp {
         : {}),
     });
     this.#character = updated;
-    return { character: updated, result };
+    const npcDeltas = stepped.npcs.map((npc) => ({
+      name: npc.name,
+      gain: npc.cultivation - (prevNpcMap.get(npc.id) ?? npc.cultivation),
+      realmStage: stageLabel(npc.realm, npc.stage),
+    }));
+    const summary: BreakthroughSummary = {
+      success: result.success,
+      realmBefore,
+      realmAfter: stageLabel(updated.realm, updated.stage),
+      cultivationBefore,
+      cultivationAfter: updated.cultivation,
+      thresholdBefore: character.nextThreshold,
+      thresholdAfter: updated.nextThreshold,
+      maxBefore: character.cultivationMax,
+      maxAfter: updated.cultivationMax,
+      lost: result.lost,
+      failLossRate: FAIL_LOSS_RATE,
+      successRate,
+      roll: seedToUnit(result.nextSeed),
+      pillBefore,
+      pillAfter: poJingCount(updated),
+      pillUsed: withPill,
+      qiTotalBefore,
+      qiTotalAfter: totalQi(updated.qi),
+      dayBefore: character.time.day,
+      dayAfter: stepped.clock.day,
+      daysElapsed: stepped.clock.day - character.time.day,
+      weekBefore: weekOfDay(character.time.day),
+      weekAfter: weekOfDay(stepped.clock.day),
+      npcDeltas,
+    };
+    return { character: updated, result, summary };
   }
 
   /**

@@ -7,6 +7,7 @@ import {
   expandTemplate,
   isTreasurePlaceholder,
   selectBeat,
+  storylineBoard,
   storylineSettlement,
 } from '../src/event/storyline.ts';
 
@@ -52,4 +53,14 @@ test('故事线：十二种情节按顺序，模板按事物展开，结算不�
     ['宝物甲', '宝物乙', '宝物丙'],
   );
   assert.deepEqual(storylineSettlement(), { cultivationGain: 0 });
+
+  const board = storylineBoard('浮生', 12);
+  assert.equal(board.settled, false);
+  assert.equal(board.cultivationGain, 0);
+  assert.equal(board.staminaCost, 0);
+  assert.equal(board.qiSpent, 0);
+  assert.equal(board.daysElapsed, 0);
+  assert.equal(board.treasures.length, 3);
+  assert.ok(board.treasures.every((row) => row.placeholder && row.plots.length === 12));
+  assert.deepEqual(board.treasures[0]?.plots, [...PLOT_TYPES]);
 });

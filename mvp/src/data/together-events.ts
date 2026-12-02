@@ -1,9 +1,10 @@
 /**
- * 多人历练。由 tools/event-gen/gen-events.py --family together 写出。
+ * 多人历练。与单人同一份世界奇遇池，见 tools/event-gen/gen-matrix.py。
  */
 
-import raw from '../../../tools/event-gen/out/together-30.json' with { type: 'json' };
 import type { GameEvent } from '../event/types.ts';
-import { bindEventSites } from './event-sites.ts';
+import { MATRIX_EVENTS } from './events.ts';
 
-export const TOGETHER_EVENTS: readonly GameEvent[] = bindEventSites(raw as readonly GameEvent[]);
+export const TOGETHER_EVENTS: readonly GameEvent[] = MATRIX_EVENTS.filter(
+  (event) => event.together === true,
+);

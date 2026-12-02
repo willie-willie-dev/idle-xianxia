@@ -5,6 +5,8 @@
  * 顶层是 60fps Canvas 灵气粒子与周天光轮叠加：
  * - 闭关打坐：按本次实际吸收的灵气种类，从四周旋入打坐者丹田，汇成金莲光环与上升修为星火。
  * - 打坐：同一套周天光轮与旋聚，锚在竹院调息的新画上，青玉回气汇入膝上。
+ * - 突破：云台引雷的新画上，金光旋入身躯，成则金莲炸开，败则光轮转暗。
+ * - 故事线：宝库三宝的新画上，金尘缓缓绕着铜镜，这一拍不结算。
  * - 历练：按灵地五行呈现对应天象（金芒 / 翠叶 / 灵雾水纹 / 火星 / 尘金 / 空环 / 紫金涡流），
  *   并在玩家做出选择后响应大成 / 成功 / 失手 / 大败的粒子爆发。
  */
@@ -12,7 +14,7 @@
 import type { QiConvertLine, QiKey } from '../systems/qi.ts';
 import type { AdventureTier } from '../types.ts';
 
-export type SceneKey = 'meditate' | 'rest' | QiKey;
+export type SceneKey = 'meditate' | 'rest' | 'breakthrough' | 'story' | QiKey;
 
 export interface SceneParticle {
   kind: 'spiral' | 'ambient' | 'burst';
@@ -46,6 +48,11 @@ export interface RestStageOptions {
   caption?: string;
 }
 
+export interface BreakthroughStageOptions {
+  success?: boolean;
+  caption?: string;
+}
+
 export interface LianxiStageOptions {
   qiKey: QiKey;
   caption?: string;
@@ -54,6 +61,8 @@ export interface LianxiStageOptions {
 export interface SceneStageController {
   showMeditate(options: MeditateStageOptions): void;
   showRest(options: RestStageOptions): void;
+  showBreakthrough(options: BreakthroughStageOptions): void;
+  showStory(options?: { caption?: string }): void;
   showLianxi(options: LianxiStageOptions): void;
   replay(): void;
   triggerOutcome(tier?: AdventureTier): void;
@@ -63,6 +72,8 @@ export interface SceneStageController {
 const SCENE_URLS: Record<SceneKey, string> = {
   meditate: new URL('./scenes/scene-meditate.jpg', import.meta.url).href,
   rest: new URL('./scenes/scene-rest.jpg', import.meta.url).href,
+  breakthrough: new URL('./scenes/scene-breakthrough.jpg', import.meta.url).href,
+  story: new URL('./scenes/scene-story.jpg', import.meta.url).href,
   metal: new URL('./scenes/scene-metal.jpg', import.meta.url).href,
   wood: new URL('./scenes/scene-wood.jpg', import.meta.url).href,
   water: new URL('./scenes/scene-water.jpg', import.meta.url).href,
@@ -89,10 +100,18 @@ const MEDITATE_CENTER = { x: 0.625, y: 0.56 };
 /** 打坐图中膝上手掌的归一化锚点（竹院晨景，人物偏左）。 */
 export const REST_CENTER = { x: 0.4, y: 0.62 };
 
-export type SceneMode = 'meditate' | 'rest' | 'lianxi';
+/** 突破图中立于云台中央的修士胸口。 */
+export const BREAK_CENTER = { x: 0.5, y: 0.47 };
+
+/** 故事线图中案上铜镜的中心。 */
+export const STORY_CENTER = { x: 0.48, y: 0.58 };
+
+export type SceneMode = 'meditate' | 'rest' | 'breakthrough' | 'story' | 'lianxi';
 
 function spiralCenter(mode: SceneMode): { x: number; y: number } {
   if (mode === 'rest') return REST_CENTER;
+  if (mode === 'breakthrough') return BREAK_CENTER;
+  if (mode === 'story') return STORY_CENTER;
   if (mode === 'meditate') return MEDITATE_CENTER;
   return { x: 0.5, y: 0.52 };
 }
@@ -107,6 +126,56 @@ export function sceneKeyForQi(key: QiKey): SceneKey {
 
 function rgba(rgb: [number, number, number], alpha: number): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+}
+
+const PARTICLE_PX = 64;
+const particleHalos = new Map<QiKey, HTMLCanvasElement>();
+let auraSprite: HTMLCanvasElement | null = null;
+
+function ensureParticleHalo(qiKey: QiKey): HTMLCanvasElement | null {
+  const hit = particleHalos.get(qiKey);
+  if (hit !== undefined) return hit;
+  if (typeof document === 'undefined') return null;
+  const sprite = document.createElement('canvas');
+  sprite.width = PARTICLE_PX;
+  sprite.height = PARTICLE_PX;
+  const ctx = sprite.getContext('2d');
+  if (ctx === null) return null;
+  const c = PARTICLE_PX / 2;
+  const rgb = QI_RGB[qiKey];
+  const glow = ctx.createRadialGradient(c, c, 0, c, c, c);
+  glow.addColorStop(0, 'rgba(255, 252, 238, 1)');
+  glow.addColorStop(0.38, rgba(rgb, 0.85));
+  glow.addColorStop(1, rgba(rgb, 0));
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(c, c, c, 0, Math.PI * 2);
+  ctx.fill();
+  particleHalos.set(qiKey, sprite);
+  return sprite;
+}
+
+function ensureAura(): HTMLCanvasElement | null {
+  if (auraSprite !== null) return auraSprite;
+  if (typeof document === 'undefined') return null;
+  const size = 256;
+  const sprite = document.createElement('canvas');
+  sprite.width = size;
+  sprite.height = size;
+  const ctx = sprite.getContext('2d');
+  if (ctx === null) return null;
+  const c = size / 2;
+  const glow = ctx.createRadialGradient(c, c, 4, c, c, c);
+  glow.addColorStop(0, 'rgba(255, 246, 206, 0.56)');
+  glow.addColorStop(0.42, 'rgba(206, 152, 46, 0.28)');
+  glow.addColorStop(0.75, 'rgba(42, 138, 96, 0.11)');
+  glow.addColorStop(1, 'rgba(255, 248, 224, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(c, c, c, 0, Math.PI * 2);
+  ctx.fill();
+  auraSprite = sprite;
+  return sprite;
 }
 
 /** 构造闭关打坐时的旋聚灵气粒子列表（纯函数，便于单测）。 */
@@ -222,6 +291,71 @@ export function buildRestParticles(
       maxLife: 4 + rand() * 2,
       size: 1.4 + rand() * 1.8,
       alpha: 0.28 + rand() * 0.28,
+      phase: rand() * Math.PI * 2,
+    });
+  }
+  return particles;
+}
+
+/** 构造突破时旋向云台修士的粒子。成功偏金火，失败偏土与空。 */
+export function buildBreakthroughParticles(
+  success = true,
+  rand: () => number = Math.random,
+): SceneParticle[] {
+  const count = success ? 48 : 28;
+  const particles: SceneParticle[] = [];
+  for (let index = 0; index < count; index++) {
+    const angle = (index / count) * Math.PI * 2 + (rand() - 0.5) * 0.35;
+    const startRadius = 0.18 + rand() * 0.34;
+    const qiKey: QiKey = success
+      ? index % 4 === 0
+        ? 'fire'
+        : 'metal'
+      : index % 3 === 0
+        ? 'void'
+        : 'earth';
+    particles.push({
+      kind: 'spiral',
+      qiKey,
+      x: BREAK_CENTER.x + Math.cos(angle) * startRadius,
+      y: BREAK_CENTER.y + Math.sin(angle) * startRadius * 0.66,
+      vx: 0,
+      vy: 0,
+      angle,
+      radius: startRadius,
+      startRadius,
+      angularSpeed: (success ? 2.4 : 1.3) + rand() * 1.2,
+      delay: rand() * (success ? 0.28 : 0.55),
+      life: 0,
+      maxLife: (success ? 0.95 : 1.2) + rand() * 0.35,
+      size: 2.1 + rand() * 2.3,
+      alpha: success ? 0.78 + rand() * 0.2 : 0.45 + rand() * 0.25,
+      phase: rand() * Math.PI * 2,
+    });
+  }
+  return particles;
+}
+
+/** 构造故事线宝库里的常驻金尘。不旋聚、不爆发，因为这一拍不结算。 */
+export function buildStoryParticles(rand: () => number = Math.random): SceneParticle[] {
+  const particles: SceneParticle[] = [];
+  for (let i = 0; i < 28; i++) {
+    particles.push({
+      kind: 'ambient',
+      qiKey: i % 4 === 0 ? 'earth' : 'metal',
+      x: 0.12 + rand() * 0.76,
+      y: 0.18 + rand() * 0.7,
+      vx: (rand() - 0.5) * 0.01,
+      vy: -0.008 - rand() * 0.014,
+      angle: rand() * Math.PI * 2,
+      radius: 0.08 + rand() * 0.16,
+      startRadius: 0,
+      angularSpeed: 0,
+      delay: 0,
+      life: rand() * 3,
+      maxLife: 4 + rand() * 2,
+      size: 1.3 + rand() * 1.8,
+      alpha: 0.32 + rand() * 0.3,
       phase: rand() * Math.PI * 2,
     });
   }
@@ -382,6 +516,8 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
   let activeQiKey: QiKey = 'metal';
   let lastMeditateOptions: MeditateStageOptions = {};
   let lastRestOptions: RestStageOptions = {};
+  let lastBreakOptions: BreakthroughStageOptions = { success: true };
+  let lastStoryCaption = '宝库 · 未开演';
   let particles: SceneParticle[] = [];
   let elapsed = 0;
   let peakBurstFired = false;
@@ -390,44 +526,59 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
   let ringOrigin = { x: 0.5, y: 0.5 };
   let rafId = 0;
   let lastTs = 0;
+  let playing = false;
+  let viewW = 0;
+  let viewH = 0;
+  let appliedDpr = 0;
+  const ctx = canvas?.getContext('2d') ?? null;
 
-  function resize(): { w: number; h: number } {
-    if (canvas === null) return { w: 0, h: 0 };
-    const rect = host.getBoundingClientRect();
+  for (const key of Object.keys(QI_RGB) as QiKey[]) ensureParticleHalo(key);
+  ensureAura();
+
+  function applySize(cssW: number, cssH: number): void {
+    if (canvas === null || ctx === null) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(1, Math.round(rect.width));
-    const h = Math.max(1, Math.round(rect.height));
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
-    const ctx = canvas.getContext('2d');
-    if (ctx !== null) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w, h };
+    const w = Math.max(0, Math.round(cssW));
+    const h = Math.max(0, Math.round(cssH));
+    if (w === viewW && h === viewH && dpr === appliedDpr && canvas.width !== 0) return;
+    viewW = w;
+    viewH = h;
+    appliedDpr = dpr;
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+
+  const observer = typeof ResizeObserver === 'function'
+    ? new ResizeObserver((entries) => {
+        const box = entries[0]?.contentRect;
+        if (box === undefined) return;
+        applySize(box.width, box.height);
+      })
+    : null;
+  observer?.observe(host);
 
   function drawMeditateAura(
     ctx: CanvasRenderingContext2D,
     w: number,
     h: number,
     center: { x: number; y: number },
+    radiusScale = 1,
   ): void {
     const cx = center.x * w;
     const cy = center.y * h;
-    const baseR = Math.min(w, h) * 0.31;
+    const baseR = Math.min(w, h) * 0.31 * radiusScale;
     const breath = 1 + Math.sin(elapsed * 2.1) * 0.045;
     const convergeBoost = Math.exp(-Math.pow((elapsed - 1.05) / 0.45, 2));
 
-    // 丹田暖金晕光
-    const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, baseR * (1.35 + convergeBoost * 0.4));
-    glow.addColorStop(0, `rgba(255, 246, 206, ${(0.56 + convergeBoost * 0.32).toFixed(3)})`);
-    glow.addColorStop(0.42, `rgba(206, 152, 46, ${(0.28 + convergeBoost * 0.24).toFixed(3)})`);
-    glow.addColorStop(0.75, 'rgba(42, 138, 96, 0.11)');
-    glow.addColorStop(1, 'rgba(255, 248, 224, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(cx, cy, baseR * 1.7, 0, Math.PI * 2);
-    ctx.fill();
+    const aura = ensureAura();
+    if (aura !== null) {
+      const radius = baseR * 1.7 * (1 + convergeBoost * 0.18);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, 0.82 + convergeBoost * 0.18);
+      ctx.drawImage(aura, cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.restore();
+    }
 
     // 双重逆向旋转周天金环
     ctx.save();
@@ -485,10 +636,7 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
       const center = spiralCenter(mode);
       const tx = (center.x + Math.cos(prevAngle) * prevR) * w;
       const ty = (center.y + Math.sin(prevAngle) * prevR * 0.66) * h;
-      const grad = ctx.createLinearGradient(tx, ty, px, py);
-      grad.addColorStop(0, rgba(rgb, 0));
-      grad.addColorStop(1, rgba(rgb, Math.min(1, alpha * 0.96)));
-      ctx.strokeStyle = grad;
+      ctx.strokeStyle = rgba(rgb, Math.min(1, alpha * 0.72));
       ctx.lineWidth = Math.max(1.8, p.size * 0.95);
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -525,38 +673,53 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
       return;
     }
 
-    const halo = ctx.createRadialGradient(px, py, 0, px, py, p.size * 2.8);
-    halo.addColorStop(0, `rgba(255, 252, 238, ${Math.min(1, alpha * 1.05).toFixed(3)})`);
-    halo.addColorStop(0.38, rgba(rgb, alpha * 0.85));
-    halo.addColorStop(1, rgba(rgb, 0));
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(px, py, p.size * 2.8, 0, Math.PI * 2);
-    ctx.fill();
+    const sprite = ensureParticleHalo(p.qiKey);
+    if (sprite === null) return;
+    const drawR = p.size * 2.8;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.drawImage(sprite, px - drawR, py - drawR, drawR * 2, drawR * 2);
+    ctx.restore();
   }
 
   function paintFrame(dt: number): void {
-    if (canvas === null) return;
-    const { w, h } = resize();
+    if (canvas === null || ctx === null) return;
+    const w = viewW;
+    const h = viewH;
     if (w <= 1 || h <= 1) return;
-    const ctx = canvas.getContext('2d');
-    if (ctx === null) return;
 
     ctx.clearRect(0, 0, w, h);
 
-    if (mode === 'meditate' || mode === 'rest') {
+    if (mode === 'meditate' || mode === 'rest' || mode === 'breakthrough' || mode === 'story') {
       const center = spiralCenter(mode);
-      drawMeditateAura(ctx, w, h, center);
-      if (!peakBurstFired && elapsed >= 1.0) {
+      const broke = lastBreakOptions.success !== false;
+      const radiusScale = mode === 'story' ? 0.42 : mode === 'breakthrough' ? 0.58 : 1;
+      drawMeditateAura(ctx, w, h, center, radiusScale);
+      if (mode !== 'story' && !peakBurstFired && elapsed >= 1.0) {
         peakBurstFired = true;
         ringWave = 0.01;
-        ringColor = mode === 'rest' ? [72, 158, 112] : [214, 166, 58];
+        ringColor =
+          mode === 'breakthrough'
+            ? broke
+              ? [232, 196, 92]
+              : [150, 124, 108]
+            : mode === 'rest'
+              ? [72, 158, 112]
+              : [214, 166, 58];
         ringOrigin = { ...center };
+        const burstKey: QiKey =
+          mode === 'breakthrough'
+            ? broke
+              ? 'metal'
+              : 'earth'
+            : mode === 'rest'
+              ? 'wood'
+              : (lastMeditateOptions.qiLines?.[0]?.key ?? 'metal');
         const burst = buildOutcomeBurst(
-          mode === 'rest' ? 'wood' : (lastMeditateOptions.qiLines?.[0]?.key ?? 'metal'),
+          burstKey,
           center.x,
           center.y,
-          'meditate-peak',
+          mode === 'breakthrough' && !broke ? 'failure' : 'meditate-peak',
         );
         particles.push(...burst);
       }
@@ -598,6 +761,10 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
   }
 
   function loop(ts: number): void {
+    if (!playing || document.hidden) {
+      rafId = 0;
+      return;
+    }
     const dt = lastTs === 0 ? 0.016 : Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     elapsed += dt;
@@ -605,29 +772,48 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
     rafId = requestAnimationFrame(loop);
   }
 
-  function start(): void {
-    stop();
-    elapsed = 0;
-    lastTs = 0;
-    if (reduced) {
-      paintFrame(0.016);
-      return;
-    }
-    rafId = requestAnimationFrame(loop);
-  }
-
-  function stop(): void {
+  function halt(): void {
     if (rafId !== 0) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
   }
 
+  function resume(): void {
+    if (!playing || reduced || document.hidden || rafId !== 0) return;
+    lastTs = 0;
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function start(): void {
+    halt();
+    elapsed = 0;
+    lastTs = 0;
+    playing = true;
+    applySize(host.clientWidth, host.clientHeight);
+    if (reduced) {
+      paintFrame(0.016);
+      return;
+    }
+    resume();
+  }
+
+  function stop(): void {
+    playing = false;
+    halt();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) halt();
+    else resume();
+  });
+
   function triggerKenBurns(): void {
     if (art === null) return;
     art.classList.remove('is-animating');
-    void art.offsetWidth;
-    art.classList.add('is-animating');
+    window.requestAnimationFrame(() => {
+      art.classList.add('is-animating');
+    });
   }
 
   function showMeditate(options: MeditateStageOptions): void {
@@ -668,6 +854,43 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
     start();
   }
 
+  function showBreakthrough(options: BreakthroughStageOptions): void {
+    mode = 'breakthrough';
+    lastBreakOptions = options;
+    const success = options.success !== false;
+    activeQiKey = success ? 'metal' : 'earth';
+    peakBurstFired = false;
+    ringWave = 0;
+    host.dataset.scene = 'breakthrough';
+    if (art !== null) {
+      art.src = sceneArtUrl('breakthrough');
+      art.alt = '突破';
+      triggerKenBurns();
+    }
+    if (captionEl !== null) {
+      captionEl.textContent = options.caption ?? (success ? '云台破境 · 金光贯顶' : '云台破境 · 雷光散去');
+    }
+    particles = buildBreakthroughParticles(success);
+    start();
+  }
+
+  function showStory(options: { caption?: string } = {}): void {
+    mode = 'story';
+    lastStoryCaption = options.caption ?? '宝库 · 未开演';
+    activeQiKey = 'metal';
+    peakBurstFired = true;
+    ringWave = 0;
+    host.dataset.scene = 'story';
+    if (art !== null) {
+      art.src = sceneArtUrl('story');
+      art.alt = '故事线';
+      triggerKenBurns();
+    }
+    if (captionEl !== null) captionEl.textContent = lastStoryCaption;
+    particles = buildStoryParticles();
+    start();
+  }
+
   function showLianxi(options: LianxiStageOptions): void {
     mode = 'lianxi';
     activeQiKey = options.qiKey;
@@ -691,6 +914,10 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
       showMeditate(lastMeditateOptions);
     } else if (mode === 'rest') {
       showRest(lastRestOptions);
+    } else if (mode === 'breakthrough') {
+      showBreakthrough(lastBreakOptions);
+    } else if (mode === 'story') {
+      showStory({ caption: lastStoryCaption });
     } else {
       showLianxi({
         qiKey: activeQiKey,
@@ -714,6 +941,8 @@ export function createSceneStage(host: HTMLElement): SceneStageController {
   return {
     showMeditate,
     showRest,
+    showBreakthrough,
+    showStory,
     showLianxi,
     replay,
     triggerOutcome,

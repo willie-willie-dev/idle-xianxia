@@ -9,6 +9,7 @@ import type { ElementRatios, Roots } from './systems/absorb.ts';
 import type { QiPool } from './systems/qi.ts';
 import type { TimeState } from './time/types.ts';
 import type { ResolveResult } from './event/types.ts';
+import type { Relation } from './world/relations.ts';
 
 export type { QiPool, Roots, ElementRatios, TimeState };
 export type {
@@ -167,6 +168,8 @@ export interface WorldNpc {
   staminaMax?: number;
   plotFlags?: string[];
   inventory?: InventoryItem[];
+  /** 头像套装。固定池子里的人记成 npc-名字键，图还没生成时界面用姓名首字。 */
+  avatarSet?: string;
 }
 
 /** 存档里的完整角色。 */
@@ -206,8 +209,13 @@ export interface MvpCharacter {
   plotFlags: string[];
   /** 时间状态（v0.2：day 为最小单位）。这也是该角色世界的唯一时钟。 */
   time: TimeState;
-  /** 这个角色自己的五名同世修士。别的存档角色不共用这份名单。 */
+  /** 跟着这个存档走的五名同世修士。名字来自世界池，进度仍只属于这个存档。 */
   npcs: WorldNpc[];
+  /**
+   * 这个存档里的人和人。没有的一对就是互不认识。
+   * 主角的键是 `self`，同世的键是头像套装名去掉 `npc-`。
+   */
+  relations?: Relation[];
   rngSeed: number;
   /** 头像套装目录名。图片在 assets/avatars，这里只记名字。 */
   avatarSet?: string;

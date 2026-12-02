@@ -1,33 +1,27 @@
 /**
- * 每个存档角色自己的五名同世修士。
+ * 当前世界固定的同世修士。
  *
- * 名单由角色 id 决定，所以浮生和云中鹤各有各的世界，不会合成一池。
- * 已经写进存档的五人原样留下，只有缺了或坏了才按 id 重新生成。
+ * 池子在 tools/world-gen/npcs.json。跟着主角走的是其中五人，换存档角色也不换这五个人。
+ * 已经写进存档的五人原样留下，只有缺了或坏了才按这套池子补。
  */
 
+import rosterFile from '../../../tools/world-gen/npcs.json' with { type: 'json' };
 import { personalityFromRoots, STAMINA_INITIAL, STAMINA_MAX } from '../data/balance.ts';
 import { emptyQi } from '../systems/qi.ts';
 import type { InventoryItem, NpcHistoryEntry, Personality, Roots, WorldNpc } from '../types.ts';
 
 export const WORLD_NPC_COUNT = 5;
 
-const NAME_POOL = [
-  '林晚照',
-  '赵石',
-  '苏清商',
-  '顾沉舟',
-  '阿禾',
-  '沈砧',
-  '白露',
-  '江晚',
-  '陈柿',
-  '周衡',
-  '秦桑',
-  '叶沉',
-  '吴柿',
-  '韩照',
-  '方迟',
-] as const;
+interface FixedNpc {
+  key: string;
+  name: string;
+  age: number;
+  roots: Roots;
+  walk?: boolean;
+}
+
+const FIXED_ROSTER = rosterFile as FixedNpc[];
+const WALKERS = FIXED_ROSTER.filter((npc) => npc.walk === true).slice(0, WORLD_NPC_COUNT);
 
 const PACES = [0.2, 0.25, 0.3, 0.35, 0.4] as const;
 const START_CULTIVATION = [3, 6, 11, 4, 8] as const;
@@ -40,44 +34,6 @@ function hash(text: string): number {
     value = Math.imul(value, 16777619);
   }
   return value >>> 0;
-}
-
-function pickNames(seed: number): string[] {
-  const pool = [...NAME_POOL];
-  const picked: string[] = [];
-  let state = seed >>> 0;
-  while (picked.length < WORLD_NPC_COUNT) {
-    const index = state % pool.length;
-    picked.push(pool[index] ?? pool[0]);
-    pool.splice(index, 1);
-    state = (Math.imul(state, 1664525) + index + 1) >>> 0;
-  }
-  return picked;
-}
-
-/** 五个正数，合计恰好 100。 */
-function rootsFromSeed(seed: number): Roots {
-  const weights = ROOT_KEYS.map((_, index) => ((seed >>> (index * 5)) & 31) + 8);
-  const sum = weights.reduce((total, item) => total + item, 0);
-  const roots = {} as Roots;
-  let used = 0;
-  ROOT_KEYS.forEach((key, index) => {
-    if (index === ROOT_KEYS.length - 1) {
-      roots[key] = 100 - used;
-      return;
-    }
-    const value = Math.max(1, Math.round((weights[index] / sum) * 100));
-    roots[key] = value;
-    used += value;
-  });
-  if (roots.earth < 1) {
-    const need = 1 - roots.earth;
-    roots.earth = 1;
-    roots.metal = Math.max(1, roots.metal - need);
-  }
-  const drift = 100 - ROOT_KEYS.reduce((total, key) => total + roots[key], 0);
-  roots.metal += drift;
-  return roots;
 }
 
 function clonePersonality(personality: Personality): Personality {
@@ -142,14 +98,16 @@ function cloneNpc(npc: WorldNpc): WorldNpc {
   };
 }
 
-/** 按角色 id 生成五名同世修士。同一 id 每次结果相同。 */
+/** 按固定池子生成跟着主角走的五人。名字、灵根、头像套装不随存档角色改变。 */
 export function seedWorldNpcs(characterId: string): WorldNpc[] {
-  const names = pickNames(hash(characterId));
-  return names.map((name, index) => {
-    const spiritRoots = rootsFromSeed(hash(`${characterId}:${index}:${name}`));
+  if (WALKERS.length < WORLD_NPC_COUNT) {
+    throw new Error('同世池子里跟着走的人不足五名');
+  }
+  return WALKERS.map((npc, index) => {
+    const spiritRoots = { ...npc.roots };
     return {
       id: `${characterId}:npc:${index}`,
-      name,
+      name: npc.name,
       realm: '炼气',
       stage: index === 2 ? '中期' : '前期',
       cultivation: START_CULTIVATION[index] ?? 1,
@@ -158,7 +116,7 @@ export function seedWorldNpcs(characterId: string): WorldNpc[] {
       qi: emptyQi(),
       techniqueId: null,
       pace: PACES[index] ?? 0.2,
-      history: [{ day: 1, text: `${name}入世，灵根已定，开始自行修行。` }],
+      history: [{ day: 1, text: `${npc.name}入世，灵根已定，开始自行修行。` }],
       rngSeed: hash(`${characterId}:seed:${index}`) || 1,
       doneIds: [],
       dailyDone: {},
@@ -166,8 +124,17 @@ export function seedWorldNpcs(characterId: string): WorldNpc[] {
       staminaMax: STAMINA_MAX,
       plotFlags: [],
       inventory: [],
+      avatarSet: `npc-${npc.key}`,
     };
   });
+}
+
+/** 名单上能看见的最近一条。没有记录时给一句空状态。 */
+export function npcRecentLine(history: readonly { text: string }[], limit = 18): string {
+  const last = history[history.length - 1];
+  const text = last?.text.replace(/\s+/g, '') ?? '';
+  if (text.length === 0) return '尚无近况';
+  return text.length > limit ? `${text.slice(0, limit)}…` : text;
 }
 
 /** 存档里已经有完整的五人就留下；否则按角色 id 补一套。 */

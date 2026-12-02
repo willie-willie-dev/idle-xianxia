@@ -24,15 +24,15 @@ function eventById(id: string): GameEvent {
   return event;
 }
 
-/** 日常池里第一条会掉指定消耗品的事件，以及对应选项下标。 */
+/** 事件池里第一条会掉指定消耗品的事件，以及对应选项下标。 */
 function dailyGrant(itemId: string): { event: GameEvent; optionIndex: number } {
-  for (const event of DAILY_EVENTS) {
+  for (const event of eventPool.all()) {
     const optionIndex = event.options.findIndex((option) =>
       option.itemGrants?.includes(itemId),
     );
     if (optionIndex >= 0) return { event, optionIndex };
   }
-  assert.fail(`日常事件里应有掉落 ${itemId} 的选项`);
+  assert.fail(`事件池里应有掉落 ${itemId} 的选项`);
 }
 
 /**
@@ -51,13 +51,13 @@ function tune(
   return character;
 }
 
-/** 领一本青木诀并装备到槽 0。选项 2 不扣体力。 */
+/** 领一本青木诀并装备到槽 0。 */
 async function appWithQingmu(): Promise<GameApp> {
   const app = createMemoryApp();
   await app.create('沈青');
-  const resolved = await app.resolveEvent(eventById('lianqi-01'), 2);
+  const resolved = await app.resolveEvent(eventById('world-lianqi-qian-solo-mogen'), 0);
   const item = resolved.granted[0];
-  assert.ok(item, '山道拾遗应掉落一本炼气功法');
+  assert.ok(item, '炼气历练应掉落一本炼气功法');
   await app.equipTechnique(0, item.uid);
   const character = app.current();
   assert.ok(character);
@@ -142,10 +142,10 @@ test('打坐：60 回复到上限并过一天，满体力再打坐仍是 100', a
   assert.equal(full.gained, 0);
 });
 
-test('lianqi-01 选项 0：结算后体力 -10', async () => {
+test('炼气前期选项 0：结算后体力 -10', async () => {
   const app = createMemoryApp();
   const created = await app.create('沈青');
-  const turn = await app.resolveEvent(eventById('lianqi-01'), 0);
+  const turn = await app.resolveEvent(eventById('world-lianqi-qian-solo-mogen'), 0);
 
   assert.equal(turn.staminaCost, 10);
   assert.equal(turn.character.stamina, created.stamina - 10);
@@ -190,7 +190,7 @@ test('消耗品：同 id 堆成 2，回气丹恢复 30 并封顶，破境丹不�
     false,
   );
 
-  const granted = await app.resolveEvent(eventById('jindan-04'), 0);
+  const granted = await app.resolveEvent(eventById('world-lianqi-qian-solo-mogen'), 1);
   const dan = granted.character.inventory.find(
     (item) => item.kind === 'consumable' && item.itemId === 'pojing-dan',
   );

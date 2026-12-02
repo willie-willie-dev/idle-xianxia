@@ -1,0 +1,136 @@
+{
+  "seed": 1,
+  "lands": [
+    {
+      "id": "metal-vein",
+      "name": "金脉",
+      "dominant": "metal"
+    },
+    {
+      "id": "wood-grove",
+      "name": "青林",
+      "dominant": "wood"
+    },
+    {
+      "id": "spirit-spring",
+      "name": "灵泉",
+      "dominant": "water"
+    },
+    {
+      "id": "volcano",
+      "name": "火山",
+      "dominant": "fire"
+    },
+    {
+      "id": "earth-field",
+      "name": "厚土",
+      "dominant": "earth"
+    },
+    {
+      "id": "void-rift",
+      "name": "空寂",
+      "dominant": "void"
+    },
+    {
+      "id": "chaos-sea",
+      "name": "混沌",
+      "dominant": "chaos"
+    }
+  ],
+  "plants": [
+    {
+      "key": "mogen",
+      "kind": "plant",
+      "name": "墨根止渴藤",
+      "landId": "spirit-spring",
+      "landName": "灵泉",
+      "color": "藤墨色",
+      "form": "沿井栏垂下来",
+      "nature": "叶能吸潮，离了水一夜就卷边。"
+    },
+    {
+      "key": "kongxin",
+      "kind": "plant",
+      "name": "空心兰",
+      "landId": "void-rift",
+      "landName": "空寂",
+      "color": "花近乎透明",
+      "form": "一茎直立，没有叶子",
+      "nature": "花里没有香，折断之后什么也不留。"
+    },
+    {
+      "key": "qingzhen",
+      "kind": "plant",
+      "name": "青针草",
+      "landId": "wood-grove",
+      "landName": "青林",
+      "color": "针叶青绿",
+      "form": "一丛竖在雾里",
+      "nature": "针尖见血即合，合上之后不再张开。"
+    }
+  ],
+  "beasts": [
+    {
+      "key": "molin",
+      "kind": "beast",
+      "name": "墨鳞蛟",
+      "landId": "spirit-spring",
+      "landName": "灵泉",
+      "color": "鳞墨色",
+      "form": "只有一臂长",
+      "nature": "离水就喘，人影覆到水面它就沉下去。"
+    },
+    {
+      "key": "hundunshou",
+      "kind": "beast",
+      "name": "混沌兽",
+      "landId": "chaos-sea",
+      "landName": "混沌",
+      "color": "毛色随光变",
+      "form": "四肢不对称",
+      "nature": "上一息靠近，下一息躲开，没有认准的人。"
+    },
+    {
+      "key": "tuming",
+      "kind": "beast",
+      "name": "土鸣",
+      "landId": "earth-field",
+      "landName": "厚土",
+      "color": "皮色如土",
+      "form": "圆，几乎没有颈",
+      "nature": "不动时像一块土，被翻出来才露出眼。"
+    }
+  ],
+  "artifacts": [
+    {
+      "key": "jiping",
+      "kind": "artifact",
+      "name": "汲水瓶",
+      "landId": "spirit-spring",
+      "landName": "灵泉",
+      "color": "釉色水青",
+      "form": "小口鼓腹",
+      "nature": "只盛得住刚汲上的那一桶，放下超过一刻，水就回到井里。"
+    },
+    {
+      "key": "kongling",
+      "kind": "artifact",
+      "name": "空铃",
+      "landId": "void-rift",
+      "landName": "空寂",
+      "color": "铃身透明",
+      "form": "没有铃舌",
+      "nature": "摇起来没有声音，人却会忘了刚才要做的事。"
+    },
+    {
+      "key": "changming",
+      "kind": "artifact",
+      "name": "长明灯",
+      "landId": "earth-field",
+      "landName": "厚土",
+      "color": "铜座，灯芯短",
+      "form": "一盏，油壶是另件",
+      "nature": "吃进灯油才把夜里的灵气收成一缕。油不进芯，这一缕不回头。"
+    }
+  ]
+}

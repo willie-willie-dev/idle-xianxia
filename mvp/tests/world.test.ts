@@ -8,7 +8,8 @@ import { EVENTS } from '../src/data/events.ts';
 import { MemoryCharacterRepository, withDefaults } from '../src/storage/repository.ts';
 import { createTimeService } from '../src/time/time-service.ts';
 import type { MvpCharacter } from '../src/types.ts';
-import { WORLD_NPC_COUNT, seedWorldNpcs } from '../src/world/roster.ts';
+import { meetingKind, normalizeRelations, relationBetween, relationLabel, SELF } from '../src/world/relations.ts';
+import { WORLD_NPC_COUNT, npcRecentLine, seedWorldNpcs } from '../src/world/roster.ts';
 import { stepWorld } from '../src/world/step.ts';
 
 const ROOT_KEYS = ['metal', 'wood', 'water', 'fire', 'earth'] as const;
@@ -35,7 +36,13 @@ test('每个角色自己的世界有五名同世修士，灵根合计 100，性�
       assert.ok(npc.spiritRoots[key] >= 1);
     }
     assert.equal(npc.history[0]?.day, 1);
+    assert.equal(typeof npc.avatarSet, 'string');
+    assert.equal(npc.avatarSet?.startsWith('npc-'), true, npc.name);
   }
+  assert.deepEqual(
+    first.npcs.map((npc) => npc.name),
+    second.npcs.map((npc) => npc.name),
+  );
 });
 
 test('老存档没有同世修士时，按角色 id 补回同一套五人', async () => {
@@ -103,9 +110,9 @@ test('闭关打坐即使传入 0 天，世界钟也至少走一天', () => {
 test('吸收推进一天时，这名角色的五名同世修士跟着涨修为', async () => {
   const app = createMemoryApp();
   const created = await app.create('沈青');
-  const event = [...EVENTS, ...DAILY_EVENTS].find((item) => item.id === 'lianqi-01');
+  const event = [...EVENTS, ...DAILY_EVENTS].find((item) => item.id === 'world-lianqi-qian-solo-mogen');
   assert.ok(event);
-  const granted = await app.resolveEvent(event, 2);
+  const granted = await app.resolveEvent(event, 0);
   const technique = granted.granted[0];
   assert.ok(technique);
   await app.equipTechnique(0, technique.uid);
@@ -201,4 +208,34 @@ test('历练按自己的周数推进，主角和同世界面走同一周', async
   }
   assert.equal(day, 1 + 7 + 14 + 21);
   assert.equal(weekOfDay(day), 7);
+});
+
+test('没有关系记录就是生人，仇按笔数和事由记在同一行', async () => {
+  const repo = new MemoryCharacterRepository();
+  const character = await repo.create({ name: '沈青' });
+  assert.deepEqual(character.relations, []);
+  assert.equal(relationLabel(relationBetween(character.relations, SELF, 'fangchi')), '不相识');
+  const loaded = withDefaults({
+    ...character,
+    relations: [
+      {
+        pair: ['fangchi', SELF],
+        bond: 'friend',
+        grudges: [{ weight: 2, what: '你抢走了井栏上的藤。', eventId: 'world-lianqi-qian-together-mogen', day: 8 }],
+      },
+    ],
+  } as MvpCharacter);
+  const row = relationBetween(loaded.relations, SELF, 'fangchi');
+  assert.equal(row?.bond, 'friend');
+  assert.equal(meetingKind(row), 'grudge');
+  assert.equal(relationLabel(row).includes('你抢走了井栏上的藤'), true);
+  assert.deepEqual(normalizeRelations([{ pair: ['a', 'a'], bond: 'friend' }]), []);
+});
+
+test('同世近况取最后一条修行记录，过长截断，没有记录时给空状态', () => {
+  assert.equal(npcRecentLine([]), '尚无近况');
+  assert.equal(npcRecentLine([{ text: '   ' }]), '尚无近况');
+  assert.equal(npcRecentLine([{ text: '入世，灵根已定' }]), '入世，灵根已定');
+  const long = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申';
+  assert.equal(npcRecentLine([{ text: '较早' }, { text: long }]), `${long.slice(0, 18)}…`);
 });
