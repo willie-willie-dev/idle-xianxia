@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>事件生成 · 双人</title>
+<style>
+  :root {
+    --ink: #1c1712;
+    --muted: #6b5e50;
+    --line: #d9cbb8;
+    --paper: #f6f0e6;
+    --card: #fffaf3;
+    --settled: #2f5d50;
+    --open: #8a4b2f;
+    --pick: #8c2f2f;
+    --lit: #efe2c2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.55 "Songti SC", "Source Han Serif SC", "Noto Serif SC", serif;
+  }
+  .page {
+    width: min(1280px, calc(100% - 16px));
+    margin: 0 auto; padding: 10px 0 48px;
+  }
+  .stage {
+    position: sticky; top: 0; z-index: 5;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.95fr);
+    gap: 12px; align-items: stretch;
+    max-height: 66vh;
+    background: var(--paper);
+    padding: 0 0 10px;
+  }
+  .showcase, .manuscript {
+    max-height: calc(66vh - 10px);
+    overflow: auto;
+    margin: 0;
+  }
+  .showcase {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px 6px;
+  }
+  .showcase h2, .manuscript h2 { margin: 0 0 10px; font-size: 18px; font-weight: 500; letter-spacing: 0.08em; }
+  .manuscript {
+    background: #fffaf3; border: 1px solid #8a7048; border-radius: 12px;
+    padding: 14px 16px 8px;
+    box-shadow: 0 8px 18px rgba(28, 23, 18, 0.06);
+  }
+  .manuscript .beat { font-size: 15px; line-height: 1.7; }
+  .lower { padding-top: 8px; }
+  .beat { margin: 0 0 8px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+  .picker .name { flex: none; width: 5.5em; color: var(--muted); font-size: 14px; }
+  .picker.sub { margin: -4px 0 8px; padding: 6px 8px; border-radius: 8px; background: #f3efe4; }
+  .picker.sub .word { text-align: left; }
+  .beat.live { background: #f6e6dc; padding: 4px 8px; border-radius: 6px; }
+  .beat.tagged { display: flex; align-items: flex-start; gap: 8px; }
+  .beat.debut {
+    background: #e4eef0; border-left: 3px solid #2f5d6b;
+    padding: 4px 8px; border-radius: 6px;
+  }
+  .debut-chip, .type-chip {
+    flex: none; margin-top: 3px; padding: 0 8px;
+    border-radius: 999px; letter-spacing: 0.04em; font-size: 12px; line-height: 1.7;
+    white-space: nowrap;
+  }
+  .debut-chip {
+    border: 1px solid #2f5d6b; background: #d5e6ea; color: #1e4650;
+  }
+  .type-chip {
+    border: 1px solid #8a7048; background: #f3efe4; color: #6b4e2e;
+  }
+  .beat-body { min-width: 0; }
+  .slot.debut-slot { background: #e4eef0; margin: 0 -16px; padding: 8px 16px; }
+  .slot.debut-slot b { color: #1e4650; }
+  .beat.option { display: flex; align-items: flex-start; gap: 10px; }
+  .option-chip {
+    flex: none; margin-top: 2px; padding: 1px 10px;
+    border: 1px solid var(--pick); border-radius: 999px;
+    background: #f8e8e4; color: var(--pick); letter-spacing: 0.08em;
+  }
+  .option-line { display: flex; align-items: flex-start; gap: 8px; }
+  .slot.chosen { outline: 1px solid var(--pick); }
+  section { scroll-margin-top: 60vh; }
+  header { padding: 0 0 8px; }
+  h1 { font-size: 28px; font-weight: 500; margin: 0 0 8px; letter-spacing: 0.06em; }
+  .pages { display: flex; gap: 8px; margin: 0 0 8px; }
+  .pages a {
+    color: inherit; text-decoration: none; border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 10px; background: var(--card);
+  }
+  .pages a[aria-current="page"] { border-color: var(--settled); background: #e7f0ec; }
+  .lead { color: var(--muted); margin: 0; }
+  .rail {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin: 18px 0 8px; padding: 0; list-style: none;
+  }
+  .rail li { display: flex; align-items: center; gap: 8px; }
+  .rail button, .node > button.bar, .word, .branch button {
+    font: inherit; color: inherit; background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  }
+  .rail button { padding: 6px 10px; }
+  .rail button[aria-current="true"] { border-color: var(--settled); background: #e7f0ec; }
+  .arrow { color: var(--muted); }
+  .rule { color: var(--muted); font-size: 14px; margin: 0 0 22px; }
+  section { margin: 0 0 28px; }
+  h2 { font-size: 18px; font-weight: 500; margin: 0 0 12px; letter-spacing: 0.08em; }
+  .tag {
+    display: inline-block; margin-left: 8px; padding: 0 6px;
+    border-radius: 999px; font-size: 12px; letter-spacing: 0;
+    vertical-align: 2px;
+  }
+  .tag.settled { color: var(--settled); background: #e7f0ec; }
+  .tag.open { color: var(--open); background: #f6e6dc; }
+  .inputs, .opens { display: grid; gap: 12px; }
+  .inputs { grid-template-columns: repeat(3, 1fr); }
+  .card, .node, .branch, .open-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  }
+  .card > button, .open-card > button {
+    width: 100%; text-align: left; font: inherit; color: inherit;
+    background: transparent; border: 0; padding: 14px 16px; cursor: pointer;
+  }
+  .card h3, .open-card h3 { margin: 0; font-size: 16px; font-weight: 500; }
+  .card .body, .node .slots, .open-card .body { padding: 0 16px 14px; }
+  .field { display: grid; grid-template-columns: 4.5em 1fr; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+  .blank {
+    min-height: 1.6em; border-bottom: 1px dashed var(--line); color: var(--muted);
+  }
+  .spine { display: grid; gap: 0; }
+  .node { overflow: hidden; }
+  .node + .node { margin-top: 10px; }
+  .node > button.bar {
+    width: 100%; display: flex; justify-content: space-between; gap: 12px;
+    text-align: left; padding: 12px 14px; border-radius: 12px; background: var(--card);
+  }
+  .node.open > button.bar { border-radius: 12px 12px 0 0; border-bottom-color: transparent; }
+  .node .duty { color: var(--muted); font-size: 14px; }
+  .slot {
+    display: grid; grid-template-columns: 7em 1fr; gap: 10px;
+    padding: 8px 0; border-top: 1px solid var(--line);
+  }
+  .slot.lit { background: var(--lit); margin: 0 -16px; padding: 8px 16px; }
+  .slot b { font-weight: 500; }
+  .slot .fill { color: var(--muted); }
+  .words { display: grid; grid-template-columns: 3em repeat(2, 1fr); gap: 8px; }
+  .words span { align-self: center; color: var(--muted); }
+  .word { padding: 8px 10px; }
+  .word[aria-pressed="true"] { border-color: var(--pick); background: #f8e8e4; }
+  .note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .branch { width: 100%; border-collapse: collapse; overflow: hidden; }
+  .branch th, .branch td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .branch tr:last-child td { border-bottom: 0; }
+  .branch button { width: 100%; text-align: left; padding: 8px 10px; }
+  .branch tr.lit td { background: var(--lit); }
+  .opens { grid-template-columns: 1fr; }
+  .sample {
+    background: #f3efe4;
+    border: 1px dashed #8a7048;
+    border-radius: 12px;
+    padding: 14px 16px 6px;
+  }
+  .sample .meta { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .sample .slot b { color: #6b4e2e; }
+  .sample .fill { color: var(--ink); }
+  .slot.fresh { background: #f6e6dc; margin: 0 -16px; padding: 8px 16px; }
+  .sample .slot.fresh { border-radius: 8px; }
+  .splice { margin: 10px 0 18px; }
+  .splice button {
+    font: inherit; margin-top: 8px; padding: 6px 10px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); cursor: pointer;
+  }
+  .splice-out {
+    margin: 8px 0 0; padding: 8px 10px; min-height: 3.2em;
+    background: var(--card); border-radius: 8px;
+  }
+  @media (max-width: 800px) {
+    .inputs { grid-template-columns: 1fr; }
+    .slot, .field { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="stage">
+<section class="showcase" id="showcase"></section>
+<aside class="manuscript" id="manuscript" aria-label="样品成品"></aside>
+</div>
+<div class="lower">
+<header>
+  <h1>事件生成 · 双人</h1>
+  <p class="pages"><a href="event-gen-canvas.html">单人</a><a href="event-gen-canvas-pair.html" aria-current="page">双人</a><a href="place-gen-canvas.html">地点</a><a href="item-gen-canvas.html">物品</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html">功法</a></p>
+  <p class="lead">这一页是主角和一名同行。句子按事情发生的先后排。同来、先到时，人在你到的时候就在，初遇、行为、登场接在到来后面。后到、伏击时，人在你看过这件东西之后才进来。人只出场一次，第 4 段的同行只写看向这件东西和动手。选了赤灵狐，仍走原来那场。右上是拼好的文案。</p>
+  <ol class="rail" id="rail"></ol>
+  <p class="rule">后一槽只用前面已经出现的东西。奇物名字不早于第 3 段。灵气不早于第 4 段。叙述始终是「你」。</p>
+</header>
+<main>
+  <section id="inputs">
+    <h2>三个输入 <span class="tag settled">已定</span></h2>
+    <div class="inputs" id="input-board"></div>
+  </section>
+  <section id="segments">
+    <h2>六段句槽 <span class="tag settled">已定</span></h2>
+    <div class="spine" id="spine"></div>
+  </section>
+  <section id="personality">
+    <h2>性格检定 <span class="tag settled">已定 · 十选一</span></h2>
+    <div class="words" id="words"></div>
+    <p class="note" id="picked-note">检定现为「守正」。点另一个词，右上成品跟着换。</p>
+  </section>
+  <section id="branches">
+    <h2>有限分支 <span class="tag settled">已定 · 生成时定死</span></h2>
+    <table class="branch">
+      <thead><tr><th>分支</th><th>集合</th><th>填入的槽</th></tr></thead>
+      <tbody id="branch-body"></tbody>
+    </table>
+  </section>
+  <section id="sample">
+    <h2>句库 <span class="tag settled">点一句，右上成品跟着换</span></h2>
+    <div class="sample" id="sample-board"></div>
+  </section>
+</main>
+</div>
+</div>
+<script src="place-item-lib.js?v=2"></script>
+<script src="method-lib.js?v=2"></script>
+<script src="person-lib.js?v=2"></script>
+<script>
+const flow = ["输入", "有限分支", "六段句槽", "按序拼接", "按槽润色", "入库"];
+const inputs = [
+  { title: "人物", fields: [
+    ["谁", "主角 + 一名同行"],
+    ["境界", "炼气 / 筑基 / 金丹"],
+    ["阶位", "前期 / 中期 / 后期"],
+    ["自己的性格", "十词之一，不含检定，只进第 4 段的初步反应。"],
+    ["性格", "十词里抽一个，生成时定死"],
+    ["关系", "生人 / 熟识 / 朋友 / 同门 / 仇 / 恩情。生人不叫名字。仇、恩情再选一条原因。"],
+    ["同行", "名字填进〈同行〉。生人仍称那人。"],
+    ["初遇", "同来 / 先到 / 后到 / 伏击。各一句。"],
+    ["两人", "行为：合作 / 争抢 / 谦让。谦让再选让给你或让给对方。结果：分享 / 回给。回给再选给你或给对方。各写三到四句，句里有双方。"]
+  ]},
+  { title: "地点", fields: [["灵地", "金脉 / 青林 / 灵泉 / 火山 / 厚土 / 空寂 / 混沌"]] },
+  { title: "奇遇实体", fields: [
+    ["种类", "物品 / 灵气 / 灵兽 / ……"],
+    ["这一条", "目录中的名字"],
+    ["这一场面", "该实体自己的一个场面"]
+  ]}
+];
+const segments = [
+  { id: "s1", name: "1 地方背景", duty: "天气、声音、温度。无奇物名，无灵气。", slots: [
+    ["1a 触感", ""], ["1b 声色", ""]
+  ]},
+  { id: "s2", name: "2 主角体验", duty: "你在此地的动作和感受。境界阶位只改气度。同来、先到时，人在你到的时候就在，遇见人整段接在 2a 后面。", slots: [
+    ["2a 到来", "你____走到____的____。"],
+    ["初遇", "同来、先到接在 2a 后面。后到、伏击接在第 4 段你和这件东西的往来之后。人只出场这一次。"],
+    ["行为", "紧跟初遇。打招呼、叙旧、记仇、直接动手，随自己的性格变。叙旧填〈旧事〉，记仇填〈仇因〉。生人只有打招呼和直接动手。"],
+    ["登场", "紧跟行为。名字已经叫过，就从名字接着写。生人写「那人是个」。"],
+    ["2b 身体", ""]
+  ]},
+  { id: "s3", name: "3 奇遇异象", duty: "先常态，再不对劲的一点。名字出现。不解释习性。", slots: [
+    ["3a 初见", ""], ["3b 异相", ""]
+  ]},
+  { id: "s4", name: "4 主角反应", duty: "先写你和这件东西。后到、伏击时，人在这之后才进来。同行的两句排在最后，挨在一起。", slots: [
+    ["4a 试探", "你____，它____。"], ["4b 改手", ""], ["4c 识破", ""],
+    ["4d 性格初应", "主角自己的性格，不是本条检定词。十词各一句。", "new"],
+    ["4e 同行见物", "同行看向这件东西。人已经在初遇出过场，这里不再写站着、认出、想起。"],
+    ["4f 同行动手", "对方伸向水袋的那一下。"]
+  ]},
+  { id: "s5", name: "5 性格检定", duty: "空位填用户正在用的功法。性格决定这门功法在这场里怎么运。", slots: [
+    ["5a 选项", "〈功法〉。守正是按功法引气，贪婪是催功法去取。"],
+    ["5b 分档", "通过很多、通过、勉强、不通过，都是这门功法运成了多少。", "new"]
+  ]},
+  { id: "s6", name: "6 结果", duty: "从这门功法的运使写起。四档是通过很多、通过、勉强、不通过。", slots: [
+    ["6a 做法落地", "功法走到哪一步，并写明同行随后怎样。"], ["6b 奇物下落", ""], ["6c 灵气去向", "灵气有没有顺着功法进来。"],
+    ["6·分档", "四档写的是〈功法〉运成了多少。上面选定的功法会换进这个空。", "new"]
+  ]}
+];
+const rows = [
+  ["火", "热血", "贪婪"],
+  ["水", "包容", "沉溺"],
+  ["木", "传承", "侵夺"],
+  ["金", "守正", "冷酷"],
+  ["土", "厚德", "吝啬"]
+];
+const branches = [
+  { name: "地点", set: "金脉、青林、灵泉、火山、厚土、空寂、混沌", slots: ["1a 触感", "1b 声色"] },
+  { name: "主角属性", set: "炼气 / 筑基 / 金丹 × 前期 / 中期 / 后期", slots: ["2a 到来"] },
+  { name: "性格", set: "十词里抽一个，决定用户的功法在这场怎么运", slots: ["5a 选项", "6a 做法落地", "6c 灵气去向"] },
+  { name: "自己的性格", set: "十词之一，是主角自己的，不是本条检定", slots: ["4d 性格初应", "行为"] },
+  { name: "检定分档", set: "小于 15 通过很多；小于 45 通过；小于 75 勉强；其余不通过", slots: ["5b 分档", "6·分档"] },
+  { name: "关系", set: "生人、熟识、朋友、同门、仇、恩情。生人不叫名字。记仇填〈仇因〉，叙旧填〈旧事〉", slots: ["初遇", "行为", "登场", "4e 同行见物", "4f 同行动手", "6a 做法落地"] },
+  { name: "奇遇", set: "这一条实体自己的场面", slots: ["3a 初见", "3b 异相", "4a 试探", "4b 改手", "4c 识破", "6b 奇物下落"] }
+];
+const openSeg = new Set(["s1"]);
+let ownWord = "守正";
+let picked = "守正";
+let relation = "生人";
+let meetAct = "打招呼";
+const relationNames = ["生人", "熟识", "朋友", "同门", "仇", "恩情"];
+const causes = {
+  仇: ["上一回被你夺去的灵物", "你在洞府前挡过的那一掌", "你毁过的那炉丹", "你当众揭过的那句话"],
+  恩情: ["你从毒瘴里把对方拖出来的那回", "你分出的那半颗续命丹", "你在门外替对方挡过的一剑", "你留下的那卷残经"]
+};
+let cause = "";
+const companionNames = ["〈同行〉", "方迟", "晚照", "闻砚", "石南", "青渚", "阿禾"];
+let companionName = "〈同行〉";
+const meetingNames = ["同来", "先到", "后到", "伏击"];
+let meeting = "后到";
+const meetingLines = {
+  同来: "〈同行〉一直走在你身侧，进了石沿才松开半步。",
+  先到: "你顺着石沿往前，白雾里先露出一个人。再近一步，才看清〈同行〉已经站在石槽另一头。",
+  后到: "白雾从石槽外分开，〈同行〉从雾里走进来，在离你几步的地方站住。",
+  伏击: "〈同行〉伏在石槽外的热汽里，等你走到跟前，才从侧面站出来。"
+};
+const meetingTemplates = {
+  同来: "〈同行〉一直走在你身侧，进了〈场点〉才松开半步。",
+  先到: "〈场点〉已经有人先到。你再走近一步，〈同行〉转过身来。",
+  后到: "〈同行〉从〈场点〉外走进来，在离你几步的地方站住。",
+  伏击: "〈同行〉伏在〈场点〉外，等你走到跟前，才从侧面站出来。"
+};
+const pairActNames = ["合作", "争抢", "谦让"];
+const pairEndNames = ["分享", "回给"];
+const personSides = ["你", "对方"];
+let pairAct = "合作";
+let yieldTo = "对方";
+let pairEnd = "分享";
+let giveTo = "对方";
+const jointAct = {
+  fox: {
+    合作: [
+      "你摊开空掌，〈同行〉也把掌心对着同一处石沿，谁也没有先挡开对方的手。",
+      "你按住身后的水囊，〈同行〉没有去解自己的水，两个人都把水让在热气外面。",
+      "〈同行〉看了你一眼，你点了一下头，两道热气才并到两只手中间。",
+      "火灵气贴着你和〈同行〉之间的那条缝过来，谁也没有把整口拨到自己这边。"
+    ],
+    争抢: [
+      "你和〈同行〉同时伸手，你的掌缘撞上对方的腕。",
+      "〈同行〉要把火灵气往自己掌心带，你的手指抵住对方的腕，不让它偏过去。",
+      "你往回收，〈同行〉往前压，火灵气在你们两只手中间晃了一下。",
+      "你盯着〈同行〉的手，对方也盯着你的手，两个人的水囊都还别在腰上。"
+    ],
+    谦让你: [
+      "〈同行〉的手抬到一半，又放下去，你的手也停在身侧。",
+      "对方侧开半步，把石沿前面让出来，示意你上前。",
+      "你看了〈同行〉一眼，对方已经退到你侧后，你这才摊开空掌。",
+      "你接那口火灵气的时候，〈同行〉站在原地，没有再往前。"
+    ],
+    谦让对方: [
+      "你的手抬到一半，自己停住，〈同行〉的手也跟着停在半空。",
+      "你侧开半步，把石沿前面让出来，朝〈同行〉点了一下头。",
+      "〈同行〉看了你一眼，见你已经退后，才把空掌摊向石沿。",
+      "对方接那口火灵气的时候，你站在侧后，手没有再抬。"
+    ]
+  },
+  plain: {
+    合作: [
+      "你朝〈物〉迈了半步，〈同行〉也从另一侧靠上来，谁也没有先挡开对方的手。",
+      "你的手停在〈物〉这一头，〈同行〉的手停在那一头，两只手没有叠上。",
+      "〈同行〉看了你一眼，你点了一下头，两个人才一起动手。",
+      "你按住这一头，〈同行〉按住那一头，谁也没有把对方的手拨开。"
+    ],
+    争抢: [
+      "你和〈同行〉同时伸手，你的指节撞上对方的腕。",
+      "〈同行〉要把〈物〉往自己这边带，你抵住对方的腕，不让它过去。",
+      "你往回带，〈同行〉往前压，〈物〉在两个人中间晃了一下。",
+      "你盯着〈同行〉的手，对方也盯着你的手，谁也不先松。"
+    ],
+    谦让你: [
+      "〈同行〉的手抬到一半，又放下去，你的手也停在身侧。",
+      "对方侧开半步，把〈物〉前面让出来，示意你上前。",
+      "你看了〈同行〉一眼，对方已经退到你侧后，你这才伸手。",
+      "你碰到〈物〉的时候，〈同行〉站在原地，没有再往前。"
+    ],
+    谦让对方: [
+      "你的手抬到一半，自己停住，〈同行〉的手也跟着停在半空。",
+      "你侧开半步，把〈物〉前面让出来，朝〈同行〉点了一下头。",
+      "〈同行〉看了你一眼，见你已经退后，才把手伸向〈物〉。",
+      "对方碰到〈物〉的时候，你站在侧后，手没有再抬。"
+    ]
+  }
+};
+const jointEnd = {
+  fox: {
+    分享: [
+      "火灵气到了你和〈同行〉两只手中间，谁也没有整口拿走。",
+      "你收进掌心一缕，〈同行〉收进掌心剩下的那一缕。",
+      "你看了〈同行〉一眼，对方也看着你，谁也没有再去抓对方掌心里的。",
+      "你把这一缕拢进袖里，〈同行〉也把那一缕收进袖里，两个人各自退开半步。"
+    ],
+    回给你: [
+      "那口火灵气先落到〈同行〉掌边，你的手还空着。",
+      "对方看了你一眼，把掌心侧过来，把火灵气推回你这边。",
+      "你伸手接住，〈同行〉的手跟着松开。",
+      "火灵气进了你的掌心，〈同行〉退开半步，对方手里是空的。"
+    ],
+    回给对方: [
+      "那口火灵气先贴上你的掌缘，〈同行〉的手还空着。",
+      "你看了〈同行〉一眼，把掌心侧过去，把火灵气推到对方那边。",
+      "〈同行〉伸手接住，你的手跟着松开。",
+      "火灵气进了〈同行〉掌心，你退开半步，自己手里是空的。"
+    ]
+  },
+  plain: {
+    分享: [
+      "事情停住之后，你和〈同行〉都没有把〈物〉整份收走。",
+      "你留下一份在自己这边，〈同行〉拿了剩下的那一份。",
+      "你看了〈同行〉一眼，对方也看着你，谁也没有再伸手去拿对方手里的。",
+      "你收好自己这一份，〈同行〉也把那一份收起来，两个人各自退开半步。"
+    ],
+    回给你: [
+      "〈物〉先到了〈同行〉手里，你的手还空着。",
+      "对方看了你一眼，把〈物〉递回你这边。",
+      "你伸手接住，〈同行〉的手跟着松开。",
+      "〈物〉到了你手里，〈同行〉退开半步，对方手里是空的。"
+    ],
+    回给对方: [
+      "〈物〉先到了你手里，〈同行〉的手还空着。",
+      "你看了〈同行〉一眼，把〈物〉递到对方那边。",
+      "〈同行〉伸手接住，你的手跟着松开。",
+      "〈物〉到了〈同行〉手里，你退开半步，自己手里是空的。"
+    ]
+  }
+};
+function jointKey(kind) {
+  if (kind === "act") return pairAct === "谦让" ? "谦让" + yieldTo : pairAct;
+  return pairEnd === "回给" ? "回给" + giveTo : pairEnd;
+}
+function jointLines(kind) {
+  const book = kind === "act" ? jointAct : jointEnd;
+  const lines = book[foxSample() ? "fox" : "plain"][jointKey(kind)];
+  return lines.map((line) => foxSample() ? fillWho(line) : fillScene(line));
+}
+function jointLabel(kind) {
+  if (kind === "act") return pairAct === "谦让" ? "谦让给" + yieldTo : pairAct;
+  return pairEnd === "回给" ? "回给" + giveTo : pairEnd;
+}
+let placeName = "火山";
+let itemName = "赤灵狐";
+const itemNames = ["赤灵狐"].concat(Object.keys(items));
+const itemImage = {
+  火折: "一支木折，一头焦黑，另一头还是干木色",
+  冷面玉简: "一片薄玉，青白色，一边已经裂开一道缝",
+  长明灯: "一盏铜灯，座是铜的，灯芯很短",
+  汲水瓶: "一只小瓶，口小，腹是鼓的，釉色水青",
+  镇土印: "一方印，印面是土黄色，边角还齐",
+  空铃: "一只铃，铃身近乎透明，里面没有铃舌",
+  混沌珠: "一颗珠，珠里两色对着旋",
+  青囊: "一只软囊，囊面深绿，口是松的"
+};
+function itemFirstSight() {
+  const image = itemImage[itemName];
+  if (!image) return lineByRole(items[itemName].lines, "描述", 0);
+  return "你看清眼前是" + image + "。";
+}
+function lineByRole(lines, role, nth) {
+  const found = lines.filter((line) => line[0] === role);
+  const pack = found[nth] || found[0];
+  return pack[1][0];
+}
+function fillScene(text) {
+  const spot = places[placeName].spot;
+  const thing = itemName === "赤灵狐" ? "赤灵狐" : itemName;
+  return fillWho(text).split("〈场点〉").join(spot).split("〈物〉").join(thing);
+}
+function foxSample() {
+  return placeName === "火山" && itemName === "赤灵狐";
+}
+function degreeText(name) {
+  const book = techniqueBooks[methodName];
+  if (book && book.grades[name]) return book.grades[name];
+  const check = checks[picked];
+  return check ? check.degrees[name] : "";
+}
+const itemCompany = {
+  生人: {
+    appear: "〈同行〉的目光落在〈物〉上，一直没有出声。",
+    act: "〈同行〉盯着〈物〉，手伸过来，没有先开口。"
+  },
+  熟识: {
+    appear: "〈同行〉也看见了〈物〉，视线没有再移开。",
+    act: "〈同行〉的手抬了一抬，没有先碰。"
+  },
+  朋友: {
+    appear: "〈同行〉朝〈物〉努了努下巴。",
+    act: "〈同行〉见你还没上前，伸手指向〈物〉。"
+  },
+  同门: {
+    appear: "〈同行〉先看了你一眼，再看〈物〉。",
+    act: "〈同行〉按旧例没有先动，手停在〈物〉前面。"
+  },
+  仇: {
+    appear: "〈同行〉嘴角冷冷一扯，视线钉在〈物〉上。",
+    act: "〈同行〉盯着〈物〉，手已经伸到你和它中间。"
+  },
+  恩情: {
+    appear: "〈同行〉肩头松了半分，才去看〈物〉。",
+    act: "〈同行〉先看了你一眼，才把手伸向〈物〉。"
+  }
+};
+function setRelation(name) {
+  relation = name;
+  if (causes[name] && !causes[name].includes(cause)) cause = causes[name][0];
+  meetAct = meetActDefault[name];
+}
+let tierName = "通过很多";
+let splicePick = { a: 0, b: 0, c: 0 };
+let litBranch = -1;
+
+const rail = document.querySelector("#rail");
+flow.forEach((label, i) => {
+  const li = document.createElement("li");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = label;
+  btn.addEventListener("click", () => focusStep(i));
+  li.append(btn);
+  if (i < flow.length - 1) {
+    const sep = document.createElement("span");
+    sep.className = "arrow";
+    sep.textContent = "→";
+    li.append(sep);
+  }
+  rail.append(li);
+});
+
+function focusStep(i) {
+  const id = ["inputs", "branches", "segments", "segments", "segments", "sample"][i];
+  document.getElementById(id).scrollIntoView({ behavior: "smooth", block: "start" });
+  [...rail.querySelectorAll("button")].forEach((btn, n) => btn.setAttribute("aria-current", n === i ? "true" : "false"));
+}
+
+function paintInputs() {
+  const board = document.querySelector("#input-board");
+  board.replaceChildren();
+  inputs.forEach((item, index) => {
+    const card = document.createElement("article");
+    card.className = "card";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-expanded", index === 0 ? "true" : "false");
+    btn.innerHTML = "<h3>" + item.title + "</h3>";
+    const body = document.createElement("div");
+    body.className = "body";
+    body.hidden = index !== 0;
+    item.fields.forEach(([k, v]) => {
+      const row = document.createElement("p");
+      row.className = "field";
+      row.innerHTML = "<span>" + k + "</span><span class='blank'>" + v + "</span>";
+      body.append(row);
+    });
+    btn.addEventListener("click", () => {
+      body.hidden = !body.hidden;
+      btn.setAttribute("aria-expanded", body.hidden ? "false" : "true");
+    });
+    card.append(btn, body);
+    board.append(card);
+  });
+}
+
+function paintSpine() {
+  const spine = document.querySelector("#spine");
+  spine.replaceChildren();
+  segments.forEach((seg) => {
+    const node = document.createElement("article");
+    node.className = "node" + (openSeg.has(seg.id) ? " open" : "");
+    const bar = document.createElement("button");
+    bar.type = "button";
+    bar.className = "bar";
+    bar.setAttribute("aria-expanded", openSeg.has(seg.id) ? "true" : "false");
+    bar.innerHTML = "<strong>" + seg.name + "</strong><span class='duty'>" + seg.duty + "</span>";
+    const slots = document.createElement("div");
+    slots.className = "slots";
+    slots.hidden = !openSeg.has(seg.id);
+    seg.slots.forEach(([name, hint, mark]) => {
+      const row = document.createElement("div");
+      row.className = "slot" + (mark ? " fresh" : "");
+      row.dataset.slot = name;
+      const shown = name.startsWith("5a") && picked ? picked + "。________" : (hint || "________");
+      const tag = "";
+      row.innerHTML = "<b>" + name + tag + "</b><span class='fill'>" + shown + "</span>";
+      slots.append(row);
+    });
+    bar.addEventListener("click", () => {
+      if (openSeg.has(seg.id)) openSeg.delete(seg.id); else openSeg.add(seg.id);
+      paintSpine();
+      applyLight();
+    });
+    node.append(bar, slots);
+    spine.append(node);
+  });
+}
+
+function paintWords() {
+  const box = document.querySelector("#words");
+  box.replaceChildren();
+  rows.forEach(([element, yang, yin]) => {
+    const label = document.createElement("span");
+    label.textContent = element;
+    box.append(label);
+    [yang, yin].forEach((word) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "word";
+      btn.textContent = word;
+      btn.setAttribute("aria-pressed", word === picked ? "true" : "false");
+      btn.addEventListener("click", () => {
+        picked = word;
+        openSeg.add("s5");
+        openSeg.add("s6");
+        paintWords();
+        paintSpine();
+        applyLight();
+        document.querySelector("#picked-note").textContent = "检定抽中「" + word + "」。通过与不通过都挂在这个词自己的行动上。";
+        renderShowcase();
+      });
+      box.append(btn);
+    });
+  });
+}
+
+function paintBranches() {
+  const body = document.querySelector("#branch-body");
+  body.replaceChildren();
+  branches.forEach((item, index) => {
+    const tr = document.createElement("tr");
+    if (index === litBranch) tr.className = "lit";
+    const name = document.createElement("td");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = item.name;
+    btn.addEventListener("click", () => {
+      litBranch = litBranch === index ? -1 : index;
+      item.slots.forEach((slot) => {
+        const seg = segments.find((s) => s.slots.some(([n]) => n === slot));
+        if (seg) openSeg.add(seg.id);
+      });
+      paintBranches();
+      paintSpine();
+      applyLight();
+    });
+    name.append(btn);
+    const set = document.createElement("td");
+    set.textContent = item.set;
+    const into = document.createElement("td");
+    into.textContent = item.slots.length ? item.slots.join("、") : "双人页另写";
+    tr.append(name, set, into);
+    body.append(tr);
+  });
+}
+
+function applyLight() {
+  const names = litBranch < 0 ? [] : branches[litBranch].slots;
+  document.querySelectorAll(".slot").forEach((row) => {
+    row.classList.toggle("lit", names.includes(row.dataset.slot));
+  });
+}
+
+const sample = {
+  place: "火山 · 热泉石沿",
+  who: "主角 + 同行 · 炼气后期",
+  being: "灵兽 · 赤灵狐 · 场面「藏水」",
+  slots: [
+    ["1 地方背景", [
+      ["1a 触感", "山腹吹来的硫磺热风贴着面颊。"],
+      ["1b 声色", "石槽底下的泉眼不时咕嘟翻起一团白雾。"]
+    ]],
+    ["2 主角体验", [
+      ["2a 到来", "你循着山道走到火山的热泉石沿歇脚。"],
+      ["2b 身体", "口中干渴，伸手去解腰间半满的水囊。"]
+    ]],
+    ["3 奇遇异象", [
+      ["3a 初见", "几步外的干火石边蜷着一只瘦小的赤灵狐，一身赤毛挨着烫石松开了大半。"],
+      ["3b 异相", "唯独尾尖那一截焦黑的短毛还绷得笔直，一双金瞳穿过白雾盯着你的指尖。"]
+    ]],
+    ["4 主角反应", [
+      ["4a 试探", "你指腹拨松水囊木塞，清水一响，狐狸耳尖一颤，刚贴石的后背弓起半分。"],
+      ["4b 改手", "你按紧木塞，把水囊敛进背后衣袖，空着的右手摊在身侧。"],
+      ["4c 识破", "脊背重又伏回烫石，赤毛间漾出一缕火灵气，顺着地脉热意贴向空掌。原来焦尾吃过水激的苦，怕的是手里的水；一受惊，这口热气便缩回尾尖。"],
+      ["4d 热血", "你一步跨上干火石去托焦尾，它后背当即弓起，金瞳缩紧。", "new"],
+      ["4d 贪婪", "你盯着金瞳里的亮，手指探向狐颈，它耳尖一颤，前爪已经支起。", "new"],
+      ["4d 包容", "你把水囊搁到膝侧，人退开半步，空掌摊向烫石，它脊背才松回半分。", "new"],
+      ["4d 沉溺", "你忘了口渴，木塞在指间来回转，人陷在那双金瞳里，它也盯着你不挪。", "new"],
+      ["4d 传承", "你依着听过的旧法，先把水囊转到身后，它盯着空掌，弓起的背慢慢伏下。", "new"],
+      ["4d 侵夺", "你侧身挡住岩缝，手掌罩向后颈，它金瞳一缩，焦尾绷得更直。", "new"],
+      ["4d 守正", "你按住木塞不再拨，水囊收到身后，空掌摊开，它看见手里没有水，耳尖才停住。", "new"],
+      ["4d 冷酷", "你不等焦尾松开，五指扣向后颈，它甩尾扫过你的掌缘，身子贴石一缩。", "new"],
+      ["4d 厚德", "你先用脚边干砾挡住石外的湿气，人停在原处，它鼻翼抽动，仍蜷在烫石上。", "new"],
+      ["4d 吝啬", "你把半满水囊按回腰间，一滴不肯洒，只远远看着焦尾，它也远远盯着你的手。", "new"]
+    ]]
+  ]
+};
+
+const methods = ["青岚引息", "流光淬脉", "坤元守一", "太白敛锋", "玄泉照影"];
+const methodSlot = "〈功法〉";
+let methodName = "流光淬脉";
+function fill(text) {
+  return String(text).split(methodSlot).join(methodName);
+}
+function debutText() {
+  const person = people[companionName];
+  if (!person) return "";
+  const row = person.lines.find((line) => line[0] === "填入");
+  if (!row) return "";
+  const text = row[1][0];
+  if (relation === "生人") return text.split("对方").join("那人");
+  return companionName + text.replace(/^对方是个[^，]+，/, "");
+}
+const oldTies = {
+  熟识: "上一回在渡口同等的那班夜船",
+  朋友: "上一回两人分着喝完的那壶冷茶",
+  同门: "上一回在讲经堂同抄的那卷经"
+};
+function oldTie() {
+  if (causes[relation]) {
+    const told = cause && causes[relation].includes(cause) ? cause : causes[relation][0];
+    return told.replace(/^你/, "").split("对方").join("〈同行〉");
+  }
+  return oldTies[relation] || oldTies.熟识;
+}
+function meetActsFor(kind) {
+  return kind === "生人" ? ["打招呼", "直接动手"] : meetActNames;
+}
+function fillCause(text) {
+  const grudge = relation === "仇" && cause ? cause : causes.仇[0];
+  return fillWho(text.split("〈旧事〉").join(oldTie())).split("〈仇因〉").join(grudge);
+}
+function fillWho(text, who) {
+  const kind = who || relation;
+  const name = kind === "生人" ? "那人" : companionName;
+  let out = fill(text).split("〈同行〉").join(name);
+  if (causes[kind]) {
+    const token = kind === "仇" ? "〈仇因〉" : "〈恩情〉";
+    const picked = kind === relation && cause ? cause : causes[kind][0];
+    out = out.split(token).join(picked);
+  }
+  return out;
+}
+const company = {
+  生人: {
+    appear: "〈同行〉靴尖停在湿石外，目光落在狐狸身上，一直没有出声。",
+    act: "〈同行〉盯着尾尖的焦烟，右手探向腰间水袋，拇指顶开了木塞。"
+  },
+  熟识: {
+    appear: "〈同行〉也看见了火石边的狐狸，视线没有再移开。",
+    act: "〈同行〉只见狐尾冒着焦热，右手搭上腰间水袋，拔开了木塞。"
+  },
+  朋友: {
+    appear: "〈同行〉朝火石边努了努下巴。",
+    act: "〈同行〉见你空掌迟迟未上前，解下水袋拧开塞子，袋口对着狐尾。"
+  },
+  同门: {
+    appear: "〈同行〉的目光跟着你，一齐落到火石旁。",
+    act: "〈同行〉踏前半步，左手掐诀封住岩侧，右手拔开水袋木塞。"
+  },
+  仇: {
+    appear: "〈同行〉嘴角冷冷一扯，视线移到火石边。",
+    act: "〈同行〉拔开水袋，袋口斜向赤灵狐身前的烫石。"
+  },
+  恩情: {
+    appear: "〈同行〉肩头松了半分，才去看火石边。",
+    act: "〈同行〉把拧开的水袋举到石沿上方，口对着焦尾。"
+  }
+};
+const meetActNames = ["打招呼", "叙旧", "记仇", "直接动手"];
+const meetActDefault = {
+  生人: "打招呼",
+  熟识: "叙旧",
+  朋友: "打招呼",
+  同门: "打招呼",
+  仇: "记仇",
+  恩情: "叙旧"
+};
+const meetActs = {
+  打招呼: {
+    热血: "你先抬手，声音也送了出去。〈同行〉应了一声，手也抬起来。",
+    贪婪: "你抬手时，目光先停在〈同行〉腰间。对方应了一声，手按住自己的东西。",
+    包容: "你抬手，人停在原地，没有往前凑。〈同行〉也抬手，两个人隔着几步。",
+    沉溺: "你的手抬到一半，话才跟着出来。〈同行〉已经先叫了你一声。",
+    传承: "你按旧例先抬手。〈同行〉也按同样的次序还了一下。",
+    侵夺: "你抢在〈同行〉开口之前先招呼，一步占到对方身前。",
+    守正: "你按规矩抬手，只一句。〈同行〉也还了一礼，没有多说。",
+    冷酷: "你只点一下头，脚步没有停。〈同行〉的招呼落在你侧后。",
+    厚德: "你先侧开半步，再抬手。〈同行〉这才还礼。",
+    吝啬: "你只动了一下手指。〈同行〉见没有第二下，也只点了点头。"
+  },
+  叙旧: {
+    热血: "你开口就提起〈旧事〉，声音先送了过去。〈同行〉接上话，两个人的话赶在一处。",
+    贪婪: "你提起〈旧事〉，先问那一回对方得了什么。〈同行〉顿了一顿，才答。",
+    包容: "你提起〈旧事〉，话留了一截，等〈同行〉自己接。对方接了后半句。",
+    沉溺: "你说起〈旧事〉，话停在半句上。〈同行〉等了一等，才把那半句补上。",
+    传承: "你从〈旧事〉的开头说起，一句一句按先后来。〈同行〉接的是下一句。",
+    侵夺: "你把〈旧事〉的话头抢过来，自己说完前半。〈同行〉只接上了后半。",
+    守正: "你提起〈旧事〉，只问了一句后来如何。〈同行〉照实答了，也回问你一句。",
+    冷酷: "你提了一句〈旧事〉就收住。〈同行〉还想往下说，你没有再接。",
+    厚德: "你提起〈旧事〉，把话头让给〈同行〉先说。对方说完，你才补上自己那一句。",
+    吝啬: "你提到〈旧事〉，只说了几个字。〈同行〉等后文，你没有再给。"
+  },
+  记仇: {
+    热血: "你把〈仇因〉当面说了出来。〈同行〉也提高声音，把这一笔仇又甩回你面前。",
+    贪婪: "你点出〈仇因〉，眼睛盯着那一笔还没算清的东西。〈同行〉也把同一笔仇数了一遍。",
+    包容: "你把〈仇因〉说出来，人却没有逼上去。〈同行〉还是把这一笔又说了一遍。",
+    沉溺: "你说着〈仇因〉，话陷在那一笔里。〈同行〉也停在同一笔上，两个人都没有绕开。",
+    传承: "你按旧账的次序先提〈仇因〉。〈同行〉接下一笔，把仇又对上。",
+    侵夺: "你先把〈仇因〉扣到〈同行〉头上。对方一步不让，把这一笔原样扣回来。",
+    守正: "你把〈仇因〉照原样说了一遍，没有添话。〈同行〉也照原样说了一遍。",
+    冷酷: "你把〈仇因〉撂出来，并不等对方辩。〈同行〉也只回这一笔，掌已经抬起半分。",
+    厚德: "你先听〈同行〉把〈仇因〉说完，再把你这边的那一笔也说了。两笔都摆在当面。",
+    吝啬: "你只提〈仇因〉里的一件。〈同行〉不肯只算一件，把这一笔又整个说了一遍。"
+  },
+  直接动手: {
+    热血: "你一步踏上去，掌缘对着〈同行〉的肩。对方也抬掌来迎，两掌在半空碰上。",
+    贪婪: "你的手先抓向〈同行〉腰间。对方掌缘横过来，把你的手挡在外面。",
+    包容: "你抬掌，却停在能碰到〈同行〉之前。对方的掌已经递到你腕侧。",
+    沉溺: "你的掌抬到一半，人还停在那一掌里。〈同行〉的掌已经到了你肩前。",
+    传承: "你按旧手的第一式先出掌。〈同行〉接的是第二式，掌沿对着你的掌沿。",
+    侵夺: "你的掌先占住〈同行〉身前那一步。对方要退，你的手已经贴上对方的腕。",
+    守正: "你没有先出掌。〈同行〉掌缘先到，你才抬手格开。",
+    冷酷: "你不等〈同行〉开口，掌已经到了对方肩前。对方的手这才抬起来。",
+    厚德: "你先让开要害，掌只托住〈同行〉递来的那一掌。对方的力还在往前。",
+    吝啬: "你只出半掌，挡〈同行〉的腕，并不往前送。对方的掌还停在你腕上。"
+  }
+};
+const pairActions = {
+  热血: "热血。你把〈功法〉一下催到〈同行〉的袋口和焦尾之间，光先挡住那道要泼下来的水。",
+  贪婪: "贪婪。你催动〈功法〉，趁〈同行〉的手还在水袋上，把焦尾的火气往自己经脉里抽。",
+  包容: "包容。你把〈功法〉在身侧展开，空掌对着烫石，不把光推到狐身上，也不去抢〈同行〉的水袋。",
+  沉溺: "沉溺。你沉进〈功法〉的循环，袖中水囊和〈同行〉的手都不在你眼里。",
+  传承: "传承。你按旧法的次序走〈功法〉，水囊仍在身后，空掌对着地脉，不因〈同行〉的手而改步。",
+  侵夺: "侵夺。你把〈功法〉打进赤灵狐体内占住那口火，光口同时切向〈同行〉递来的袋口。",
+  守正: "守正。你依〈功法〉把火灵气顺着地脉引向空掌，另一手按住〈同行〉的袋口，不触赤灵狐。",
+  冷酷: "冷酷。你不等〈同行〉的水落下，〈功法〉先锁住赤灵狐的气机，把火往经脉里剥。",
+  厚德: "厚德。你用〈功法〉罩住焦尾上的残火，挡住〈同行〉倾来的水，只接它自己送来的那一口。",
+  吝啬: "吝啬。你只放一线〈功法〉，取焦尾上最少的一点火，不去挡〈同行〉整只水袋。"
+};
+const aftermath = {
+  生人: {
+    "通过很多": "〈同行〉自己把木塞塞了回去，退开半步。",
+    "通过": "〈同行〉停住抬起的手腕，没有再往下送。",
+    "勉强": "〈同行〉的手指还扣在敞开的袋口上。",
+    "不通过": "〈同行〉抽回手，没有再看你。"
+  },
+  熟识: {
+    "通过很多": "〈同行〉把水袋挂回腰间，退到石槽外。",
+    "通过": "〈同行〉收住拔塞的手，看了你一眼。",
+    "勉强": "〈同行〉的手停在半空，人没有让开。",
+    "不通过": "〈同行〉退开半步，手里的袋子仍敞着。"
+  },
+  朋友: {
+    "通过很多": "〈同行〉把拧开的塞子旋了回去，水袋垂回腰间。",
+    "通过": "〈同行〉听你拦住，水袋垂回身侧。",
+    "勉强": "〈同行〉还举着水袋，只是没再往前送。",
+    "不通过": "〈同行〉没来得及旋上塞子，人先退开了。"
+  },
+  同门: {
+    "通过很多": "〈同行〉收了封路的诀，水袋按回腰间。",
+    "通过": "〈同行〉停住踏出的那一步，袋口垂下。",
+    "勉强": "〈同行〉的诀还掐着，手却顿在袋口。",
+    "不通过": "〈同行〉按旧例没有收诀，人已经让到石外。"
+  },
+  仇: {
+    "通过很多": "〈同行〉冷冷看了你一眼，把袋子收回身侧。",
+    "通过": "〈同行〉把袋子垂回腰间，人却没走。",
+    "勉强": "〈同行〉的手顿了一顿，没有把水送出去。",
+    "不通过": "〈同行〉侧身让开你的手，水还是从袋里泼了出去。"
+  },
+  恩情: {
+    "通过很多": "〈同行〉把水袋从石沿收回来，退到你身侧。",
+    "通过": "〈同行〉停住举起的袋子，人仍站在石沿。",
+    "勉强": "〈同行〉的袋口晃了一下，没有完全移开。",
+    "不通过": "〈同行〉先退开半步，袋口还对着焦尾。"
+  }
+};
+const checks = {
+  "守正": {
+    action: "守正。你依〈功法〉的路数运功，把火灵气顺着地脉热意引向空掌，不触赤灵狐。",
+    degrees: {
+      "通过很多": "〈功法〉从起手走到掌前，中间没有泄开。",
+      "通过": "〈功法〉后半慢了一拍，脉路还连着。",
+      "勉强": "〈功法〉在石沿被水汽冲开一截。",
+      "不通过": "〈功法〉走到半路就灭了。"
+    },
+    tiers: [
+      {
+        name: "通过很多",
+        a: [
+          "脉光贴着烫石底下的热意绕开石槽，袖里的水囊没有露出来。",
+          "你站在干处运功，光只在地脉上走，没有扫到槽里的水。",
+          "〈功法〉的光从石沿起，停在空掌外侧。"
+        ],
+        b: [
+          "赤灵狐焦尾垂到石面，仍蜷在烫石上。",
+          "它金瞳松下来，没有往岩缝里缩。",
+          "赤毛贴着干石，它轻抖一下耳朵。"
+        ],
+        c: [
+          "火灵气整口收进你掌心。",
+          "尾尖那点焦热散进你的经脉。",
+          "掌心先热起来，这一口火才落进体内。"
+        ]
+      },
+      {
+        name: "通过",
+        a: [
+          "石外洇开一圈浅湿，光没有碰到水星。",
+          "脉光在石沿停了一停，没有铺到槽口。",
+          "你把〈功法〉引到掌缘前面，袖口仍是干的。"
+        ],
+        b: [
+          "赤灵狐焦尾松开一些，仍蜷在干处，前爪没有支起。",
+          "它鼻翼抽了抽，没有被这道慢下来的光惊走。",
+          "白汽停在石外，它脊背松回石面。"
+        ],
+        c: [
+          "火灵气进了大半，末了一丝散进热风。",
+          "掌缘先暖，尾尖还留着一点焦热。",
+          "经脉里收下大半，剩下那一缕散进白雾。"
+        ]
+      },
+      {
+        name: "勉强",
+        a: [
+          "白汽从裂口冒起来，你的袖口沾了一点湿。",
+          "水星溅上干火石的外沿，光在湿气里乱开。",
+          "你往前引的那一步踩进了潮气。"
+        ],
+        b: [
+          "赤灵狐红毛炸起，弓背钻进岩缝。",
+          "它金瞳缩紧，没有再看你，窜入石后。",
+          "焦尾在缝口一闪，烫石上的狐狸已经不在。"
+        ],
+        c: [
+          "火灵气缩回焦尾，没有进你的经脉。",
+          "掌心空着，那口热留在尾尖。",
+          "经脉里没有火，只在它逃走的方向残了一点。"
+        ]
+      },
+      {
+        name: "不通过",
+        a: [
+          "靴底踩上湿苔，泉水被你踏得飞溅。",
+          "人往石槽里一倾，袖中水囊挤出一声响。",
+          "水星扑上干火石，你站不稳。"
+        ],
+        b: [
+          "赤灵狐尖嘶一声，钻进岩缝。",
+          "红影没入石后，烫石上只剩湿圈。",
+          "它连蜷都没再蜷，焦尾在缝口抽了一下就不见。"
+        ],
+        c: [
+          "掌心是凉的，那口火没有过来。",
+          "经脉里是空的，热被它带进岩缝。",
+          "火只在焦尾上残了一点，没有进你体内。"
+        ]
+      }
+    ]
+  },
+  "贪婪": {
+    action: "贪婪。你催动〈功法〉，要把赤灵狐焦尾上的火气强行淬进自己的经脉。",
+    degrees: {
+      "通过很多": "你催出的〈功法〉没有散，整道都连着。",
+      "通过": "〈功法〉抽到一半就弱了，脉路还没断。",
+      "勉强": "〈功法〉只擦到皮毛，没有接上。",
+      "不通过": "〈功法〉被焦尾扫断，没有入体。"
+    },
+    tiers: [
+      {
+        name: "通过很多",
+        a: [
+          "脉光从你掌心贴上狐背，绕着焦尾根走了一圈。",
+          "光直接没入那截焦黑，不在石沿上铺开。",
+          "〈功法〉贴着狐背走，没有扫到槽里的水。"
+        ],
+        b: [
+          "赤灵狐被脉光抽得四爪离石，焦尾蜷进腹下，没有再回到烫石上。",
+          "它在脉光里挣动，金瞳缩紧，身子已经被你从干火石上带开。",
+          "烫石上只剩一个空窝，它蜷在你臂边，尾巴不肯松开。"
+        ],
+        c: [
+          "火灵气灌进你的经脉，掌心发烫。",
+          "那口火在体内落定。",
+          "你体内收下这一口，掌心一直热着。"
+        ]
+      },
+      {
+        name: "通过",
+        a: [
+          "〈功法〉抽到一半，脉光入了狐身又弱下去，只带出半口火气。",
+          "你催〈功法〉去取，〈功法〉进了焦尾，没有把整口火气抽尽。",
+          "脉光拢住它的背，火气进你经脉一半，另一半还留在尾上。"
+        ],
+        b: [
+          "赤灵狐被脉光拢到你袖边，皮毛缩紧，焦尾仍蜷着。",
+          "它还在挣，没有脱出这道〈功法〉，身子已经不在干火石上。",
+          "烫石空了。它被〈功法〉带离石沿，尾巴不肯放下。"
+        ],
+        c: [
+          "半口火灵气顺着〈功法〉进了你的经脉，另一半退回尾尖。",
+          "袖中先热了一热，随即淡下去，〈功法〉没有收满。",
+          "你取到了半口，剩下的火气仍缠在焦尾上。"
+        ]
+      },
+      {
+        name: "勉强",
+        a: [
+          "〈功法〉只擦过焦尾，〈功法〉没有接上狐身的热，水星溅上石面。",
+          "你催〈功法〉去抽，脉光在尾尖散开，没有淬入。",
+          "〈功法〉擦到一撮红毛就暗了，〈功法〉没有接上。"
+        ],
+        b: [
+          "赤灵狐红毛炸起，弓背窜入岩后，焦尾在缝口一闪就不见。",
+          "脉光没有锁住它，它爪一蹬，钻进岩隙。",
+          "干火石上剩几根被脉光擦落的赤毛，狐狸已经不在。"
+        ],
+        c: [
+          "火灵气没有进入〈功法〉，只剩一点残在焦尾上。",
+          "掌心空了一空，那点热跟着它钻进岩缝。",
+          "〈功法〉没有接上，这一口火气留在焦尾上。"
+        ]
+      },
+      {
+        name: "不通过",
+        a: [
+          "焦尾扫断〈功法〉，〈功法〉在半空碎了，没有入体。",
+          "你催动〈功法〉去夺，尾尖先到，脉光碎在掌前。",
+          "〈功法〉刚起就被焦尾抽断，〈功法〉没有落到狐身上。"
+        ],
+        b: [
+          "赤灵狐扭身窜入岩缝，烫石上连一道脉光都没留下。",
+          "它尖嘶一声，红影没入石后，你的〈功法〉停在石沿。",
+          "焦尾在缝口抽了一下就不见，烫石又空了。"
+        ],
+        c: [
+          "火灵气没有进入〈功法〉，你的经脉是空的，掌心是凉的。",
+          "那口热气没有被〈功法〉取到，它把剩下的一点带进了岩缝。",
+          "断掉的脉光停在你掌前，火灵气没有过来。"
+        ]
+      }
+    ]
+  },
+  "热血": {
+    action: "热血。你把〈功法〉一下推到赤灵狐的焦尾上，要替它把那口火气稳住。",
+    degrees: {
+      "通过很多": "你一下催满的〈功法〉罩住了，光没有破。",
+      "通过": "〈功法〉推上去罩住大半，边缘还有一截露着。",
+      "勉强": "〈功法〉推得太近，光在湿气里乱了。",
+      "不通过": "你冲上去运的〈功法〉在半路散了。"
+    },
+    tiers: [
+      { name: "通过很多", a: [
+        "你把〈功法〉推上焦尾，脉光罩住那截焦黑，火气顺着光路回来。",
+        "〈功法〉被你一下催满，〈功法〉罩在烫石上的狐狸身上，脉路是通的。",
+        "〈功法〉的光从你掌心涌出去，贴着焦尾走完一圈，又回到你的经脉。"
+      ], b: [
+        "赤灵狐被这道暖光罩着，没有弓背，焦尾慢慢垂到石面上。",
+        "它金瞳在脉光里松下来，仍蜷在干火石上，没有往岩缝里缩。",
+        "水星没有溅到它卧处，它在你的〈功法〉里把身子又松开一分。"
+      ], c: [
+        "火灵气顺着〈功法〉回到你掌心，尾尖的焦热淡了。",
+        "你掌心发烫，这一口火气沿着〈功法〉进了经脉。",
+        "焦尾上没有往回抽的气，火灵气整口收进体内。"
+      ]},
+      { name: "通过", a: [
+        "你把〈功法〉推向焦尾，脉光罩住了大半，末了一截没有罩严。",
+        "〈功法〉催得很快，火气顺着光路回来，还有一缕留在尾尖。",
+        "〈功法〉的光贴上焦尾，走了大半圈，没有把整口火气都引回来。"
+      ], b: [
+        "赤灵狐盯着罩下来的光，没有逃，焦尾松开了一些，仍蜷在干处。",
+        "它耳尖动了动，前爪没有支起，身子还在烫石上。",
+        "脉光暖着它的背，它没有炸毛，尾巴却没有完全垂下。"
+      ], c: [
+        "火灵气大半顺着〈功法〉进了你的经脉，末了一丝散进热风。",
+        "掌心先热起来，尾尖还留一点焦热。",
+        "〈功法〉收下了大半，剩下那一缕停在焦尾上。"
+      ]},
+      { name: "勉强", a: [
+        "〈功法〉推到石沿就乱了，水汽冲进脉路，白汽腾起。",
+        "你一步催〈功法〉到狐身边，靴边带起水星，脉光散了一截。",
+        "〈功法〉的光撞上焦尾，没有罩住，反而溅湿了干石的外沿。"
+      ], b: [
+        "白汽一冒，赤灵狐红毛炸起，弓背窜入岩后。",
+        "它被突来的光和湿气一起惊到，金瞳缩紧，钻进岩缝。",
+        "焦尾在缝口一闪，狐狸已经不在烫石上。"
+      ], c: [
+        "火灵气没有顺着断掉的〈功法〉回来，只剩一点残在焦尾上。",
+        "掌心空了一空，那口热缩回尾尖。",
+        "〈功法〉没有罩住它，火气也没有进入经脉。"
+      ]},
+      { name: "不通过", a: [
+        "〈功法〉刚推出掌心，就被你踩起的水星打散。",
+        "你催〈功法〉往前冲，靴底一滑，脉光断在石槽里。",
+        "〈功法〉的光没有落到焦尾上，散在飞溅的泉水里。"
+      ], b: [
+        "赤灵狐尖嘶一声，红影没入岩缝，烫石空了。",
+        "它在你冲到之前就已经弓背，焦尾绷直，钻进石后。",
+        "干火石上只剩被浇湿的一圈，狐狸不在。"
+      ], c: [
+        "火灵气没有进入〈功法〉，只剩一点残在焦尾上。",
+        "断掉的脉光停在半路，你的经脉里没有火。",
+        "掌心是凉的，那口火气被它带进了岩缝。"
+      ]}
+    ]
+  },
+  "包容": {
+    action: "包容。你把〈功法〉在身侧展开，空掌对着烫石，不把脉光推到赤灵狐身上。",
+    degrees: {
+      "通过很多": "〈功法〉在身侧展开，薄光没有散。",
+      "通过": "展开的〈功法〉铺到石沿，末了一截没有延过去。",
+      "勉强": "〈功法〉展得太开，水汽混进了光里。",
+      "不通过": "展开的〈功法〉在白雾里淡尽，没有成路。"
+    },
+    tiers: [
+      { name: "通过很多", a: [
+        "你把〈功法〉展开在身侧，脉光不碰狐狸，只沿着地脉热意敞开。",
+        "〈功法〉在空掌外铺成一层薄光，让那口火气自己找脉路。",
+        "〈功法〉的光停在石沿以外，没有罩上焦尾，脉路却是通的。"
+      ], b: [
+        "赤灵狐看见脉光不逼过来，身子松回烫石，焦尾垂落。",
+        "它金瞳看着你空着的掌心，耳尖停住，没有往岩缝里缩。",
+        "水星没有溅到它卧处，它在干石上把赤毛又松开一分。"
+      ], c: [
+        "火灵气贴着展开的〈功法〉，整口收进你掌心。",
+        "你没有去抽，这一口火气自己沿着〈功法〉进了经脉。",
+        "尾尖的焦热散开，掌心温着，没有往回抽的气。"
+      ]},
+      { name: "通过", a: [
+        "〈功法〉在身侧展开，接住了大半，石外还留着一圈浅湿。",
+        "你把〈功法〉铺开，脉光到石沿慢了一步，没有把火气接满。",
+        "空掌外的薄光连着地脉，末了一截没有延到焦尾那边。"
+      ], b: [
+        "赤灵狐盯着那圈浅湿，见水星没到烫石，焦尾缓缓松开。",
+        "它没有被展开的脉光惊到，前爪放下，仍蜷在干处。",
+        "白汽停在石外，它脊背松回石面，尾巴却还留着一点绷。"
+      ], c: [
+        "火灵气大半顺着展开的〈功法〉进了经脉，末了一丝散进热风。",
+        "掌缘先暖，尾尖还留一点焦热。",
+        "〈功法〉接住了大半，剩下那一缕停在焦尾上。"
+      ]},
+      { name: "勉强", a: [
+        "〈功法〉铺得过宽，水星钻进脉光，白汽从石沿冒起来。",
+        "展开的〈功法〉扫到了槽口的湿气，脉路乱了一截。",
+        "薄光贴上干火石的外沿，把一点水汽也带了过去。"
+      ], b: [
+        "白汽一冒，赤灵狐红毛炸起，弓背窜入岩后。",
+        "它把展开的光当成逼近，金瞳缩紧，钻进岩缝。",
+        "焦尾在缝口一闪，烫石上的干处少了。"
+      ], c: [
+        "火灵气没有顺着被打湿的脉光进来，只剩一点残在焦尾上。",
+        "〈功法〉展在那里，经脉里却没有火。",
+        "掌心只沾到湿气，那口热缩回尾尖。"
+      ]},
+      { name: "不通过", a: [
+        "〈功法〉刚展开就淡了，脉光没有连上地脉的热意。",
+        "你把〈功法〉铺在身侧，光在湿雾里散开，没有成路。",
+        "空掌外的薄光灭了，〈功法〉没有走完。"
+      ], b: [
+        "赤灵狐等不到那道安稳的光，焦尾绷直，钻进岩缝。",
+        "它鼻翼抽动，前爪支起，红影没入石后。",
+        "烫石空了，只剩被白雾盖住的一圈湿。"
+      ], c: [
+        "火灵气没有进入〈功法〉，只剩一点残在焦尾上。",
+        "散掉的脉光没有把热意接回来，你的经脉里没有火。",
+        "掌心是凉的，那口火气被它带进岩缝。"
+      ]}
+    ]
+  },
+  "沉溺": {
+    action: "沉溺。你沉进〈功法〉里，只顾脉光在经脉中走，忘了袖里的水囊和石槽的水。",
+    degrees: {
+      "通过很多": "你沉在〈功法〉里，它自己转完一圈，人没有动。",
+      "通过": "你沉进〈功法〉，最后一圈没有转完。",
+      "勉强": "你沉得忘了脚下，靴底踩上了湿苔。",
+      "不通过": "你陷在〈功法〉里，脚下一滑，功法中断。"
+    },
+    tiers: [
+      { name: "通过很多", a: [
+        "〈功法〉在你体内自己走完一周，你的人停在石沿，没有再动水囊。",
+        "你沉进〈功法〉，脉光贴着地脉热意循环，袖中水囊没有露出来。",
+        "〈功法〉的光在经脉里转，你的眼睛还看着焦尾，脚却没有迈向湿苔。"
+      ], b: [
+        "赤灵狐见你不动，身子松回烫石，焦尾垂落。",
+        "它金瞳对着你出神的脸，耳尖停住，没有逃。",
+        "干石没有沾水，它歇了片刻，才轻抖耳朵。"
+      ], c: [
+        "火灵气趁你沉在〈功法〉里，整口收进掌心。",
+        "脉光转完，尾尖的焦热进了你的经脉。",
+        "你回过神时，掌心已经温着，焦尾上没有残气往回抽。"
+      ]},
+      { name: "通过", a: [
+        "〈功法〉在体内走了大半，你仍沉着，没有把最后一圈走完。",
+        "〈功法〉把你留在原地，脉光慢了一拍，石外洇开一圈浅湿。",
+        "你忘了收功，〈功法〉还在经脉里转，末了一截散在热风里。"
+      ], b: [
+        "赤灵狐见你不出手，焦尾缓缓松开，仍蜷在干处。",
+        "它盯着你出神的眼睛，前爪放下，没有被惊走。",
+        "白汽停在石外，它脊背松回石面。"
+      ], c: [
+        "火灵气大半进了你沉着的经脉，末了一丝散进热风。",
+        "掌心热着，尾尖还留一点没有跟进来的焦热。",
+        "〈功法〉收下大半，剩下那一缕停在焦尾上。"
+      ]},
+      { name: "勉强", a: [
+        "〈功法〉把你留在运功里，脚下一错，水星溅上干火石。",
+        "你忘了石槽里的水，〈功法〉还在转，白汽已经冒起来。",
+        "〈功法〉的光在你体内乱了一圈，袖里水囊被你挤得一响。"
+      ], b: [
+        "水声一响，赤灵狐红毛炸起，弓背窜入岩后。",
+        "它被水星惊到，没有再看你，钻进岩缝。",
+        "焦尾绷直，红影没入石后，烫石上的干处少了。"
+      ], c: [
+        "火灵气缩回焦尾，没有留在你还沉着的经脉里。",
+        "脉光还在转，火气却没有进来。",
+        "那口火气只残在尾尖上，其余没进〈功法〉。"
+      ]},
+      { name: "不通过", a: [
+        "你沉进〈功法〉，靴底在湿苔上滑开，脉光被飞溅的水打散。",
+        "〈功法〉还没走完，人已经倾进石槽，〈功法〉就此中断。",
+        "〈功法〉的光随你这一滑散掉，没有再连上地脉。"
+      ], b: [
+        "赤灵狐尖嘶一声，弃石钻进岩缝。",
+        "水星扑面时它已经不在烫石上。",
+        "焦尾在缝口一闪就不见，干火石被浇湿一圈。"
+      ], c: [
+        "火灵气没有进入中断的〈功法〉，只剩一点残在焦尾上。",
+        "你从〈功法〉里惊出来，掌心是凉的。",
+        "那口热气被它带进岩缝，经脉里没有留下火。"
+      ]}
+    ]
+  },
+  "传承": {
+    action: "传承。你按旧法把〈功法〉一步一步走完：水囊在后，空掌对石，脉光顺着地脉引，不改次序。",
+    degrees: {
+      "通过很多": "旧法的次序一步没乱，〈功法〉走完了。",
+      "通过": "旧法前半照走，后半慢了一拍。",
+      "勉强": "旧法的次序乱了，水汽抢在下一步前面。",
+      "不通过": "旧法停在起手，〈功法〉没有展开。"
+    },
+    tiers: [
+      { name: "通过很多", a: [
+        "〈功法〉按旧法的次序走完，先藏水，再引气，脉光没有乱步。",
+        "你一步不改地运功，脉光贴着地脉热意，绕过干火石。",
+        "〈功法〉走到最后一处，火气已经贴上掌缘。"
+      ], b: [
+        "赤灵狐看着你一步一步运功，没有被打乱，焦尾垂落石面。",
+        "它金瞳跟着那道不急的脉光，身子松在烫石上。",
+        "干石没有沾水，它轻抖耳朵，仍卧在原处。"
+      ], c: [
+        "火灵气按〈功法〉的旧路，整口收进你掌心。",
+        "次序走完，尾尖的焦热进了经脉。",
+        "掌心的热是〈功法〉收来的，焦尾上没有往回抽的气。"
+      ]},
+      { name: "通过", a: [
+        "〈功法〉按旧法走了前半，后半慢了一拍，少收一缕。",
+        "你依着次序运功，脉光到石沿停了停，没有把最后一步走完。",
+        "〈功法〉的路没有改，末了一截散在热风里。"
+      ], b: [
+        "赤灵狐等你把次序走下去，焦尾缓缓松开，仍蜷在干处。",
+        "它没有被打乱，前爪放下，尾巴还留着一点绷。",
+        "石外一圈浅湿没有漫到它身上，它脊背松回石面。"
+      ], c: [
+        "火灵气大半按旧路进了经脉，末了一丝散进热风。",
+        "掌缘先接到温热，尾尖还留一点。",
+        "〈功法〉收下大半，剩下那一缕停在焦尾上。"
+      ]},
+      { name: "勉强", a: [
+        "〈功法〉还没把水囊按稳，你就催到了下一步，水星溅上烫石。",
+        "旧法的次序一乱，脉光和白汽缠在一起。",
+        "〈功法〉走到半路改了步子，〈功法〉的光暗了下去。"
+      ], b: [
+        "水声先到，赤灵狐红毛炸起，弓背窜入岩后。",
+        "它没等你把〈功法〉走完，钻进岩缝。",
+        "焦尾绷直，红影没入石后。"
+      ], c: [
+        "火灵气没有按旧路进来，只剩一点残在焦尾上。",
+        "次序断了，你的经脉里没有火。",
+        "掌心没有接到那口热，它缩回尾尖。"
+      ]},
+      { name: "不通过", a: [
+        "你刚起〈功法〉，脚下一滑，旧法的第一步就断了。",
+        "〈功法〉没有按次序展开，脉光散在飞溅的泉水里。",
+        "〈功法〉停在起手，没有引到地脉上。"
+      ], b: [
+        "赤灵狐尖嘶一声，钻进岩缝，烫石空了。",
+        "它不等这门〈功法〉，焦尾一抽就不见。",
+        "干火石被浇湿一圈，狐狸不在。"
+      ], c: [
+        "火灵气没有进入〈功法〉，只剩一点残在焦尾上。",
+        "旧法没有走完，那口热被它带进岩缝。",
+        "掌心是凉的，经脉里没有这门〈功法〉收下的火。"
+      ]}
+    ]
+  },
+  "侵夺": {
+    action: "侵夺。你把〈功法〉打进赤灵狐体内，先占住焦尾上的火，再往自己经脉里抽。",
+    degrees: {
+      "通过很多": "〈功法〉打进狐身，在里面走完了一圈。",
+      "通过": "〈功法〉打进去占到一半，没有走完。",
+      "勉强": "〈功法〉刚入毛就散了，没有进到体内。",
+      "不通过": "焦尾扫断〈功法〉，它没有入体。"
+    },
+    tiers: [
+      { name: "通过很多", a: [
+        "你把〈功法〉送入赤灵狐体内，脉光先占住焦尾，再把火气往外抽。",
+        "〈功法〉在它身子里走了一圈，那口火已经改道，朝你的经脉来。",
+        "〈功法〉的光没入狐背，占住热意，抽送进你的掌心。"
+      ], b: [
+        "赤灵狐被体内的脉光逼得四爪离石，焦尾蜷进腹下。",
+        "它挣不开这道打进去的光，金瞳缩紧，身子离开烫石。",
+        "烫石上只剩一个空窝，它蜷在脉光里，尾巴不肯松开。"
+      ], c: [
+        "火灵气被〈功法〉从狐身上抽进你的经脉，尾尖只残了一点。",
+        "占住的那口火顺着〈功法〉灌进来，掌心发烫。",
+        "焦尾上的热薄了，大半已经进了你的体内。"
+      ]},
+      { name: "通过", a: [
+        "〈功法〉进入赤灵狐，占到一半就弱了，没有把整口火气抽尽。",
+        "你把〈功法〉打进去，脉光在焦尾里停住，只带出半口。",
+        "〈功法〉的光占着它的背，火气进你经脉一半，另一半还在尾上。"
+      ], b: [
+        "赤灵狐被体内的光逼到你袖边，皮毛缩紧，焦尾仍蜷着。",
+        "它挣了一挣，没有脱出这道脉光，身子已经不在干火石上。",
+        "烫石空了，它被〈功法〉占着带离石沿。"
+      ], c: [
+        "半口火灵气顺着〈功法〉进了经脉，另一半退回尾尖。",
+        "掌心热过一下就淡了，〈功法〉没有占满。",
+        "你抽到半口，剩下的火气仍在焦尾里。"
+      ]},
+      { name: "勉强", a: [
+        "你把〈功法〉往狐身上送，光刚入毛就暗了，没有占住焦尾。",
+        "〈功法〉刺到一半被水汽冲散，白汽腾起。",
+        "〈功法〉的光擦过脊背，没有进入体内。"
+      ], b: [
+        "赤灵狐红毛炸起，弓背窜入岩后。",
+        "体内没有被占住，它爪一蹬，钻进岩隙。",
+        "焦尾在缝口一闪，狐狸已经不在。"
+      ], c: [
+        "火灵气没有被〈功法〉占走，只剩一点残在焦尾上。",
+        "打进去的光散了，你的经脉里没有火。",
+        "那口火气留在尾尖，没有抽出来。"
+      ]},
+      { name: "不通过", a: [
+        "〈功法〉还没碰到狐身，就被焦尾扫断。",
+        "你要把〈功法〉打进去，尾尖先到，脉光碎在半空。",
+        "〈功法〉停在你掌前，没有进入赤灵狐体内。"
+      ], b: [
+        "赤灵狐扭身窜入岩缝，烫石空了。",
+        "它尖嘶一声，红影没入石后。",
+        "焦尾抽了一下就不见，干火石上没有留下脉光。"
+      ], c: [
+        "火灵气没有进入〈功法〉，掌心是凉的。",
+        "〈功法〉没有占住那口火，它把热气带进岩缝。",
+        "断掉的脉光停在石外，经脉里没有火。"
+      ]}
+    ]
+  },
+  "冷酷": {
+    action: "冷酷。你不等焦尾松开，用〈功法〉锁住赤灵狐的气机，把火气从它身上剥进自己的经脉。",
+    degrees: {
+      "通过很多": "〈功法〉锁上气机，锁口没有松开。",
+      "通过": "气机锁到一半，还有一缝没有合死。",
+      "勉强": "〈功法〉锁上去就松了。",
+      "不通过": "焦尾抽断〈功法〉，锁没有合上。"
+    },
+    tiers: [
+      { name: "通过很多", a: [
+        "你用〈功法〉锁住赤灵狐的气机，脉光一合，火气朝你体内剥落。",
+        "〈功法〉不等它松尾，直接锁住焦尾上的热，往经脉里收。",
+        "〈功法〉的光扣住那口火，不给它缩回尾尖的路。"
+      ], b: [
+        "赤灵狐气机被锁，四爪离了烫石，焦尾蜷进腹下，挣不开。",
+        "它金瞳缩成一条缝，身子被脉光拖离干火石。",
+        "烫石上只剩空窝，它停在你锁住的光里，不再回到石上。"
+      ], c: [
+        "火灵气被〈功法〉从它身上剥进你的经脉，尾尖几乎不热了。",
+        "掌心发烫，锁住的那口火已经进来。",
+        "焦尾上只残一点，其余顺着〈功法〉进了体内。"
+      ]},
+      { name: "通过", a: [
+        "〈功法〉锁住气机，剥到一半，还有一缕火没有脱落。",
+        "你用〈功法〉去锁，脉光合上了，没有把焦尾上的热收尽。",
+        "〈功法〉的光拖着它，火气进经脉大半，尾尖仍热。"
+      ], b: [
+        "赤灵狐被锁到你袖边，皮毛缩紧，焦尾还蜷着。",
+        "它挣不开这道没锁死的光，身子已经不在烫石上。",
+        "干火石空了，它停在脉光边缘，尾巴不肯放下。"
+      ], c: [
+        "火灵气大半被剥进〈功法〉，末了一缕留在焦尾上。",
+        "掌心发烫之后又淡一点，〈功法〉没有剥满。",
+        "你收下大半，剩下的热还在尾尖外面。"
+      ]},
+      { name: "勉强", a: [
+        "〈功法〉刚锁上气机就散了，白汽从石沿冒起来。",
+        "你催〈功法〉去锁，脉光一触焦尾就暗，水星溅上干石。",
+        "〈功法〉的光没有扣住，热意从锁口漏了回去。"
+      ], b: [
+        "赤灵狐气机一松，红毛炸起，弓背窜入岩后。",
+        "锁没有留住它，它钻进岩缝。",
+        "焦尾在缝口一闪，烫石上的狐狸已经不在。"
+      ], c: [
+        "火灵气没有被剥进〈功法〉，只剩一点残在焦尾上。",
+        "松开的脉光里没有火，你的经脉里是空的。",
+        "那口热缩回尾尖，掌心没有留下。"
+      ]},
+      { name: "不通过", a: [
+        "〈功法〉还没锁上，就被焦尾扫断。",
+        "你要锁它的气机，尾尖先抽在脉光上，光碎了。",
+        "〈功法〉停在半空，没有扣住赤灵狐。"
+      ], b: [
+        "赤灵狐扭身窜入岩缝，烫石空了。",
+        "它尖嘶一声，红影没入石后，气机没有留在石上。",
+        "焦尾抽了一下就不见。"
+      ], c: [
+        "火灵气没有进入〈功法〉，只剩一点残在焦尾上。",
+        "锁断了，那口热被它带进岩缝。",
+        "掌心是凉的，经脉里没有剥下来的火。"
+      ]}
+    ]
+  },
+  "厚德": {
+    action: "厚德。你用〈功法〉罩住赤灵狐焦尾上残着的火，先护住这一口，再收它自己送来的那一点。",
+    degrees: {
+      "通过很多": "〈功法〉罩上去，罩口没有破。",
+      "通过": "罩住的〈功法〉盖了大半，边上一缕漏着。",
+      "勉强": "罩上去的〈功法〉被水汽冲开一角。",
+      "不通过": "〈功法〉没有罩上就散了。"
+    },
+    tiers: [
+      { name: "通过很多", a: [
+        "你用〈功法〉罩住焦尾，脉光只护着那口残火，不往外抽。",
+        "〈功法〉盖在烫石上方，水线被隔在光外，狐身上的热还在。",
+        "〈功法〉的光贴着它的背，把要散的火气拢住，再开一条路通向你的掌心。"
+      ], b: [
+        "赤灵狐在罩住的光里把焦尾垂下，仍卧在干火石上。",
+        "它金瞳松下来，没有逃，身子又松开一分。",
+        "干石没有沾水，它轻抖耳朵，安稳地蜷着。"
+      ], c: [
+        "它自己送来的火灵气，顺着〈功法〉进了你的经脉。",
+        "罩着的光没有去抢，掌心却温了，尾尖的焦热淡了一些。",
+        "〈功法〉护住的那口火，有一份落进你体内，焦尾上仍留着它自己的。"
+      ]},
+      { name: "通过", a: [
+        "〈功法〉罩到焦尾，护住了大半，光边还漏出一缕热。",
+        "你把〈功法〉盖上去，脉光没有盖严，水汽停在石外。",
+        "〈功法〉的光护着它的背，送来的火气进了掌缘，没有进满。"
+      ], b: [
+        "赤灵狐在没有盖严的光里趴稳，焦尾缓缓松开。",
+        "它没有逃，前爪放下，尾巴还留一点绷。",
+        "浅湿停在石外，它脊背松回石面。"
+      ], c: [
+        "火灵气大半顺着护着的〈功法〉进来，末了一丝散在光外。",
+        "掌心温着，尾尖仍留着没有被取走的那一点。",
+        "〈功法〉收下它送来的大半，剩下的还在焦尾上。"
+      ]},
+      { name: "勉强", a: [
+        "〈功法〉刚罩上就被水汽冲开一角，白汽冒起来。",
+        "你要用〈功法〉护它，脉光扫到了槽口的湿气。",
+        "〈功法〉的光盖不严，水星溅上烫石的外沿。"
+      ], b: [
+        "赤灵狐红毛炸起，从破开的光里弓背窜入岩后。",
+        "护持一断，它钻进岩缝。",
+        "焦尾在缝口一闪，烫石上的干处少了。"
+      ], c: [
+        "火灵气没有顺着破掉的〈功法〉进来，只剩一点残在焦尾上。",
+        "〈功法〉没有护住，你的经脉里没有火。",
+        "那口热缩回尾尖，掌心没有接到。"
+      ]},
+      { name: "不通过", a: [
+        "〈功法〉还没盖到狐身上，就在湿雾里淡了。",
+        "你起这门〈功法〉去护，脚下一滑，脉光散在水星里。",
+        "〈功法〉的光没有落到焦尾上，护持没有形成。"
+      ], b: [
+        "赤灵狐尖嘶一声，钻进岩缝，烫石空了。",
+        "没有光罩住它，它弃石而走。",
+        "焦尾抽了一下就不见，干火石被浇湿一圈。"
+      ], c: [
+        "火灵气没有进入〈功法〉，只剩一点残在焦尾上。",
+        "护持没有形成，那口热被它带进岩缝。",
+        "掌心是凉的，经脉里没有收下的火。"
+      ]}
+    ]
+  },
+  "吝啬": {
+    action: "吝啬。你只运出一线〈功法〉，不肯把〈功法〉走满，只取焦尾上最少的那一点火。",
+    degrees: {
+      "通过很多": "你只放出一线〈功法〉，这一线自己走完了。",
+      "通过": "一线〈功法〉走到尾上，末了漏回半丝。",
+      "勉强": "你不肯运足，那一线被水汽冲断。",
+      "不通过": "你没有把〈功法〉放出来，一线没有形成。"
+    },
+    tiers: [
+      { name: "通过很多", a: [
+        "你只运出一线〈功法〉，光细得只贴住焦尾的一点，〈功法〉没有走满。",
+        "〈功法〉的光不肯铺开，只引来一丝火，其余你没有去取。",
+        "这一线脉光走完了，你要的那一点已经离尾。"
+      ], b: [
+        "赤灵狐几乎没有被惊到，仍卧在烫石上，焦尾只微微动了一下。",
+        "它金瞳看着那道细光，耳尖停住，没有弓背。",
+        "干石没有沾水，它把身子松开，尾巴上的火还在。"
+      ], c: [
+        "一点火灵气顺着这线〈功法〉进了你的经脉，其余留在焦尾上。",
+        "掌心只暖了一点，〈功法〉没有再收。",
+        "你取到了要取的那一丝，尾上剩下的热仍留在它身上。"
+      ]},
+      { name: "通过", a: [
+        "你运出的一线〈功法〉取到了火，半丝又从脉路上漏回尾尖。",
+        "〈功法〉只开了一线，这一线没有走稳，少收一点。",
+        "细光贴上焦尾，引来的热到掌缘淡了些。"
+      ], b: [
+        "赤灵狐盯着那道细光，没有逃，焦尾松开少许。",
+        "它仍蜷在干处，前爪没有支起。",
+        "浅湿停在石外，它脊背还松着。"
+      ], c: [
+        "那一点火灵气进了经脉一半，半丝退回焦尾。",
+        "掌心微热，〈功法〉没有把这点收干净。",
+        "你留住一丝，另一丝仍在尾上。"
+      ]},
+      { name: "勉强", a: [
+        "一线〈功法〉细得被水汽冲断，白汽从断口冒起来。",
+        "你不肯把〈功法〉催满，这点脉光自己先断了，水星溅上石面。",
+        "细光走到石沿就灭了，没有取到那一点火。"
+      ], b: [
+        "光一断，赤灵狐耳尖一颤，弓背窜入岩后。",
+        "它没有被光罩住，钻进岩缝。",
+        "焦尾绷直，红影没入石后。"
+      ], c: [
+        "那一点火灵气没有进入这线断掉的〈功法〉，仍残在焦尾上。",
+        "掌心没有暖起来，经脉里没有火。",
+        "断掉的细光没有把热意带来，火仍在焦尾上。"
+      ]},
+      { name: "不通过", a: [
+        "〈功法〉在你掌心转了转，你没有放出来，〈功法〉没有离手。",
+        "你把〈功法〉压着，不肯运出那一线，脉光灭在体内。",
+        "〈功法〉停在起手，没有贴上焦尾。"
+      ], b: [
+        "赤灵狐等不到任何光，焦尾一绷，钻进岩缝。",
+        "它鼻翼抽动，弃石而走，烫石空了。",
+        "干火石上没有脉光，狐狸已经不在。"
+      ], c: [
+        "火灵气没有进入〈功法〉，只剩一点残在焦尾上。",
+        "〈功法〉没有放出，那口热被它带进岩缝。",
+        "掌心是凉的，经脉里没有这门〈功法〉收下的火。"
+      ]}
+    ]
+  }
+};
+
+function paintSample() {
+  const board = document.querySelector("#sample-board");
+  board.replaceChildren();
+  const meta = document.createElement("p");
+  meta.className = "meta";
+  const causeNote = causes[relation] ? "。" + (relation === "仇" ? "仇因" : "恩情") + " " + cause : "";
+  meta.textContent = "地点 " + placeName + " · " + places[placeName].spot + "。奇遇 " + itemName + "。关系 " + relation + causeNote + "。检定的空填入功法「" + methodName + "」。十个词各有一种运法，四档都是这门功法运成了多少。地点进第 1、2 段，物品进第 3 段。同来、先到的初遇接在到来后，后到、伏击的初遇接在第 4 段。见物、动手随关系换，事后写在 6a 后面。";
+  board.append(meta);
+  sample.slots.forEach(([title, rows, extra]) => {
+    const block = document.createElement("div");
+    const head = document.createElement("p");
+    head.innerHTML = "<b>" + title + "</b>";
+    block.append(head);
+    rows.forEach(([name, text, mark]) => {
+      const row = document.createElement("div");
+      row.className = "slot" + (mark ? " fresh" : "");
+      if (name.startsWith("4d ")) row.dataset.own = name.slice(3);
+      if (name.startsWith("5b ")) row.dataset.tier = name.slice(3);
+      const tag = "";
+      const shown = ["1a 触感", "1b 声色", "2a 到来", "3a 初见", "3b 异相"].includes(name) ? slotText(name) : text;
+      row.innerHTML = "<b>" + name + tag + "</b><span class='fill'>" + shown + "</span>";
+      if (row.dataset.own) {
+        row.addEventListener("click", () => {
+          ownWord = row.dataset.own;
+          renderShowcase();
+        });
+      }
+      if (row.dataset.tier) {
+        row.addEventListener("click", () => {
+          tierName = row.dataset.tier;
+          renderShowcase();
+        });
+      }
+      block.append(row);
+    });
+    if (extra && extra.tiers) paintSplices(block, extra, "");
+    board.append(block);
+  });
+  paintMeeting(board);
+  paintGreet(board);
+  paintJoint(board);
+  paintCompany(board);
+  paintChecks(board);
+}
+
+function paintMeeting(board) {
+  const block = document.createElement("div");
+  const head = document.createElement("p");
+  head.innerHTML = "<b>初遇</b>";
+  block.append(head);
+  meetingNames.forEach((name) => {
+    const row = document.createElement("div");
+    row.className = "slot";
+    row.dataset.meeting = name;
+    const where = name === "同来" || name === "先到" ? "接在到来后" : "接在第 4 段";
+    const shown = foxSample() ? fillWho(meetingLines[name]) : fillScene(meetingTemplates[name]);
+    row.innerHTML = "<b>" + name + " · " + where + "</b><span class='fill'>" + shown + "</span>";
+    row.addEventListener("click", () => {
+      meeting = name;
+      paintSample();
+      renderShowcase();
+    });
+    block.append(row);
+  });
+  const debut = debutText();
+  if (debut) {
+    const row = document.createElement("div");
+    row.className = "slot debut-slot";
+    const label = document.createElement("b");
+    label.textContent = "登场";
+    const fill = document.createElement("span");
+    fill.className = "fill";
+    fill.textContent = debut;
+    row.append(label, fill);
+    block.append(row);
+  }
+  board.append(block);
+}
+
+function paintGreet(board) {
+  const block = document.createElement("div");
+  const head = document.createElement("p");
+  head.innerHTML = "<b>行为 · " + ownWord + "</b>";
+  block.append(head);
+  meetActsFor(relation).forEach((name) => {
+    const row = document.createElement("div");
+    row.className = "slot";
+    row.dataset.meetAct = name;
+    const label = document.createElement("b");
+    label.textContent = name;
+    const fill = document.createElement("span");
+    fill.className = "fill";
+    fill.textContent = fillCause(meetActs[name][ownWord]);
+    row.append(label, fill);
+    row.addEventListener("click", () => {
+      meetAct = name;
+      paintSample();
+      renderShowcase();
+    });
+    block.append(row);
+  });
+  board.append(block);
+}
+
+function paintJoint(board) {
+  const block = document.createElement("div");
+  const head = document.createElement("p");
+  head.innerHTML = "<b>两人</b>";
+  block.append(head);
+  const rows = [
+    ["合作", "act", "合作", ""],
+    ["争抢", "act", "争抢", ""],
+    ["谦让 · 给你", "act", "谦让", "你"],
+    ["谦让 · 给对方", "act", "谦让", "对方"],
+    ["分享", "end", "分享", ""],
+    ["回给 · 给你", "end", "回给", "你"],
+    ["回给 · 给对方", "end", "回给", "对方"]
+  ];
+  rows.forEach(([label, kind, name, side]) => {
+    const saved = { pairAct, yieldTo, pairEnd, giveTo };
+    if (kind === "act") {
+      pairAct = name;
+      if (side) yieldTo = side;
+    } else {
+      pairEnd = name;
+      if (side) giveTo = side;
+    }
+    const text = jointLines(kind).join("");
+    pairAct = saved.pairAct;
+    yieldTo = saved.yieldTo;
+    pairEnd = saved.pairEnd;
+    giveTo = saved.giveTo;
+    const row = document.createElement("div");
+    row.className = "slot";
+    row.dataset.joint = kind + ":" + name + ":" + side;
+    row.innerHTML = "<b>" + label + "</b><span class='fill'>" + text + "</span>";
+    row.addEventListener("click", () => {
+      if (kind === "act") {
+        pairAct = name;
+        if (side) yieldTo = side;
+      } else {
+        pairEnd = name;
+        if (side) giveTo = side;
+      }
+      paintSample();
+      renderShowcase();
+    });
+    block.append(row);
+  });
+  board.append(block);
+}
+
+function paintCompany(board) {
+  const block = document.createElement("div");
+  const head = document.createElement("p");
+  head.innerHTML = "<b>4 同行</b>";
+  block.append(head);
+  relationNames.forEach((name) => {
+    [["4e 见物", "appear"], ["4f 动手", "act"]].forEach(([label, key]) => {
+      const row = document.createElement("div");
+      row.className = "slot";
+      row.dataset.relation = name;
+      row.dataset.beat = key;
+      row.innerHTML = "<b>" + label + " · " + name + "</b><span class='fill'>" + fillWho(company[name][key], name) + "</span>";
+      row.addEventListener("click", () => {
+        setRelation(name);
+        paintSample();
+        renderShowcase();
+      });
+      block.append(row);
+    });
+    if (causes[name]) {
+      causes[name].forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "slot";
+        row.dataset.relation = name;
+        row.dataset.cause = item;
+        row.innerHTML = "<b>" + (name === "仇" ? "仇因" : "恩情") + "</b><span class='fill'>" + item + "</span>";
+        row.addEventListener("click", () => {
+          setRelation(name);
+          cause = item;
+          paintSample();
+          renderShowcase();
+        });
+        block.append(row);
+      });
+    }
+  });
+  board.append(block);
+}
+
+function paintChecks(board) {
+  ["热血", "贪婪", "包容", "沉溺", "传承", "侵夺", "守正", "冷酷", "厚德", "吝啬"].forEach((word) => {
+    const check = checks[word];
+    const block = document.createElement("div");
+    const head = document.createElement("p");
+    head.innerHTML = "<b>5–6 " + word + " · " + fill(methodSlot) + "</b> <span class='tag open'>功法怎么运</span>";
+    block.append(head);
+    const action = document.createElement("div");
+    action.className = "slot fresh";
+    action.dataset.check = word;
+    const act = splitAction(pairActions[word] || check.action);
+    const label = document.createElement("b");
+    label.textContent = "5a 选项";
+    const line = document.createElement("span");
+    line.className = "fill option-line";
+    const chip = document.createElement("span");
+    chip.className = "option-chip";
+    chip.textContent = act.word;
+    const body = document.createElement("span");
+    body.textContent = act.body;
+    line.append(chip, body);
+    action.append(label, line);
+    action.addEventListener("click", () => {
+      picked = word;
+      renderShowcase();
+    });
+    block.append(action);
+    Object.keys(check.degrees).forEach((tier) => {
+      const row = document.createElement("div");
+      row.className = "slot fresh";
+      row.dataset.check = word;
+      row.dataset.tier = tier;
+      row.innerHTML = "<b>5b " + tier + "</b><span class='fill'>" + degreeText(tier) + "</span>";
+      row.addEventListener("click", () => {
+        picked = word;
+        tierName = tier;
+        renderShowcase();
+      });
+      block.append(row);
+    });
+    paintSplices(block, { note: word + "的四档都是「" + methodName + "」运成了多少。同档内 6a、6b、6c 各抽一句拼接。", tiers: check.tiers }, word);
+    board.append(block);
+  });
+}
+
+function paintSplices(block, extra, word) {
+  const note = document.createElement("p");
+  note.className = "meta";
+  note.textContent = extra.note;
+  block.append(note);
+  const marks = "甲乙丙";
+  extra.tiers.forEach((tier) => {
+    const box = document.createElement("div");
+    box.className = "splice";
+    const title = document.createElement("p");
+    title.innerHTML = "<b>" + tier.name + "</b> <span class='tag settled'>可拼接</span>";
+    box.append(title);
+    [["a", "6a 做法", tier.a], ["b", "6b 奇物", tier.b], ["c", "6c 灵气", tier.c]].forEach(([slot, label, lines]) => {
+      lines.forEach((text, index) => {
+        const row = document.createElement("div");
+        row.className = "slot fresh";
+        row.dataset.check = word;
+        row.dataset.tier = tier.name;
+        row.dataset.slot = slot;
+        row.dataset.index = String(index);
+        const shown = slot === "a" && word ? fillWho(text + aftermath[relation][tier.name]) : fillWho(text);
+        row.innerHTML = "<b>" + label + " · " + marks[index] + "</b><span class='fill'>" + shown + "</span>";
+        row.addEventListener("click", () => {
+          if (word) picked = word;
+          tierName = tier.name;
+          splicePick[slot] = index;
+          renderShowcase();
+        });
+        box.append(row);
+      });
+    });
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "随机拼一条";
+    btn.addEventListener("click", () => {
+      if (word) picked = word;
+      tierName = tier.name;
+      splicePick = {
+        a: Math.floor(Math.random() * tier.a.length),
+        b: Math.floor(Math.random() * tier.b.length),
+        c: Math.floor(Math.random() * tier.c.length)
+      };
+      renderShowcase();
+    });
+    box.append(btn);
+    block.append(box);
+  });
+}
+
+function slotText(name) {
+  const place = places[placeName];
+  if (!foxSample()) {
+    if (name === "1a 触感") return lineByRole(place.lines, "描述", 0);
+    if (name === "1b 声色") return lineByRole(place.lines, "描述", 1) + lineByRole(place.lines, "奇景", 0);
+    if (name === "2a 到来") return lineByRole(place.lines, "落点", 0);
+  }
+  if (itemName !== "赤灵狐") {
+    const thing = items[itemName];
+    if (name === "3a 初见") return lineByRole(thing.lines, "描述", 0) + lineByRole(thing.lines, "描述", 1);
+    if (name === "3b 异相") return lineByRole(thing.lines, "普通", 0) + lineByRole(thing.lines, "奇景", 0);
+  }
+  for (const [, rows] of sample.slots) {
+    const hit = rows.find(([label]) => label === name);
+    if (hit) return hit[1];
+  }
+  return "";
+}
+
+function currentCheck() {
+  return checks[picked] || null;
+}
+
+function splitAction(action) {
+  const text = fillWho(action);
+  const cut = text.indexOf("。");
+  if (cut < 0) return { word: "", body: text };
+  return { word: text.slice(0, cut), body: text.slice(cut + 1) };
+}
+
+function addBeat(parent, text, live, label) {
+  const p = document.createElement("p");
+  const debut = label === "登场";
+  p.className = "beat tagged" + (debut ? " debut" : (live ? " live" : ""));
+  const mark = document.createElement("span");
+  mark.className = debut ? "debut-chip" : "type-chip";
+  mark.textContent = label;
+  const body = document.createElement("span");
+  body.className = "beat-body";
+  body.textContent = text;
+  p.append(mark, body);
+  parent.append(p);
+}
+
+const personalityWords = rows.flatMap(([, yang, yin]) => [yang, yin]);
+
+function addPicker(parent, label, names, current, onPick, sub) {
+  const row = document.createElement("div");
+  row.className = "picker" + (sub ? " sub" : "");
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = label;
+  const box = document.createElement("div");
+  box.className = "methods";
+  names.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "word";
+    btn.textContent = item;
+    btn.setAttribute("aria-pressed", item === current ? "true" : "false");
+    btn.addEventListener("click", () => onPick(item));
+    box.append(btn);
+  });
+  row.append(name, box);
+  parent.append(row);
+}
+
+function renderShowcase() {
+  const board = document.querySelector("#showcase");
+  const sheet = document.querySelector("#manuscript");
+  const check = currentCheck();
+  const tier = check ? check.tiers.find((item) => item.name === tierName) : null;
+  board.replaceChildren();
+  const controls = document.createElement("h2");
+  controls.textContent = "调整";
+  board.append(controls);
+  addPicker(board, "地点", Object.keys(places), placeName, (name) => {
+    placeName = name;
+    paintSample();
+    renderShowcase();
+  });
+  addPicker(board, "物品", itemNames, itemName, (name) => {
+    itemName = name;
+    paintSample();
+    renderShowcase();
+  });
+  addPicker(board, "功法", methods, methodName, (name) => {
+    methodName = name;
+    paintSample();
+    renderShowcase();
+  });
+  addPicker(board, "自己的性格", personalityWords, ownWord, (word) => {
+    ownWord = word;
+    paintSample();
+    renderShowcase();
+  });
+  addPicker(board, "检定", personalityWords, picked, (word) => {
+    picked = word;
+    paintWords();
+    paintSpine();
+    applyLight();
+    document.querySelector("#picked-note").textContent = "检定抽中「" + word + "」。通过与不通过都挂在这个词自己的行动上。";
+    renderShowcase();
+  });
+  addPicker(board, "关系", relationNames, relation, (name) => {
+    setRelation(name);
+    paintSample();
+    renderShowcase();
+  });
+  if (causes[relation]) {
+    addPicker(board, relation === "仇" ? "仇因" : "恩情", causes[relation], cause, (item) => {
+      cause = item;
+      paintSample();
+      renderShowcase();
+    }, true);
+  }
+  addPicker(board, "同行", companionNames, companionName, (name) => {
+    companionName = name;
+    paintSample();
+    renderShowcase();
+  }, true);
+  addPicker(board, "初遇", meetingNames, meeting, (name) => {
+    meeting = name;
+    paintSample();
+    renderShowcase();
+  }, true);
+  addPicker(board, "行为", meetActsFor(relation), meetAct, (name) => {
+    meetAct = name;
+    paintSample();
+    renderShowcase();
+  }, true);
+  addPicker(board, "行为", pairActNames, pairAct, (name) => {
+    pairAct = name;
+    paintSample();
+    renderShowcase();
+  }, true);
+  if (pairAct === "谦让") {
+    addPicker(board, "让给", personSides, yieldTo, (name) => {
+      yieldTo = name;
+      paintSample();
+      renderShowcase();
+    }, true);
+  }
+  addPicker(board, "结果", pairEndNames, pairEnd, (name) => {
+    pairEnd = name;
+    paintSample();
+    renderShowcase();
+  }, true);
+  if (pairEnd === "回给") {
+    addPicker(board, "回给", personSides, giveTo, (name) => {
+      giveTo = name;
+      paintSample();
+      renderShowcase();
+    }, true);
+  }
+  const prose = document.createElement("div");
+  const meetLine = foxSample() ? meetingLines[meeting] : meetingTemplates[meeting];
+  const debut = debutText();
+  const itemMode = itemName !== "赤灵狐";
+  const meetEarly = meeting === "同来" || meeting === "先到";
+  const beats = [];
+  const push = (text, live, label) => { if (text) beats.push([text, live, label]); };
+  const ord = "一二三四";
+  if (foxSample()) {
+    push(slotText("1a 触感"), false, "1a 触感");
+    push(slotText("1b 声色"), false, "1b 声色");
+    push(slotText("2a 到来"), false, "2a 到来");
+  } else {
+    const place = places[placeName];
+    push(lineByRole(place.lines, "描述", 0), false, "1a 触感");
+    push(lineByRole(place.lines, "描述", 1), false, "1b 声色");
+    push(lineByRole(place.lines, "奇景", 0), false, "1b 奇景");
+    push(lineByRole(place.lines, "落点", 0), false, "2a 到来");
+  }
+  const pushMeet = () => {
+    push(fillScene(meetLine), true, "初遇");
+    push(fillCause(meetActs[meetAct][ownWord]), true, "行为 · " + meetAct);
+    if (debut) push(debut, false, "登场");
+  };
+  const body = slotText("2b 身体");
+  if (meetEarly) {
+    pushMeet();
+    push(body.startsWith("你") ? body : "你" + body, false, "2b 身体");
+  } else {
+    push(body, false, "2b 身体");
+  }
+  if (itemMode) {
+    const thing = items[itemName];
+    push(itemFirstSight(), false, "3a 初见");
+    push(lineByRole(thing.lines, "描述", 1), false, "3a 描述");
+    push(lineByRole(thing.lines, "普通", 0), false, "3b 普通");
+    push(lineByRole(thing.lines, "奇景", 0), false, "3b 奇景");
+  } else {
+    push(slotText("3a 初见"), false, "3a 初见");
+    push(slotText("3b 异相"), false, "3b 异相");
+    push(slotText("4d " + ownWord), true, "4d 性格初应");
+    push(slotText("4c 识破"), false, "4c 识破");
+  }
+  if (!meetEarly) pushMeet();
+  if (itemMode) {
+    push(fillScene(itemCompany[relation].appear), true, "4e 同行见物");
+    push(fillScene(itemCompany[relation].act), true, "4f 同行动手");
+  } else {
+    push(fillWho(company[relation].appear), true, "4e 同行见物");
+    push(fillWho(company[relation].act), true, "4f 同行动手");
+  }
+  beats.forEach(([text, live, label]) => addBeat(prose, text, live, label));
+  jointLines("act").forEach((line, index) => addBeat(prose, line, true, "行为·" + ord[index]));
+  if (itemMode) {
+    if (check) addBeat(prose, degreeText(tierName), true, "5b 分档");
+    addBeat(prose, lineByRole(items[itemName].lines, "落点", 0), true, "落点");
+  } else if (check) {
+    addBeat(prose, fillWho(pairActions[picked] || check.action), true, "5a 选项");
+    addBeat(prose, degreeText(tierName), true, "5b 分档");
+    addBeat(prose, fillWho(tier.a[splicePick.a]), true, "6a 做法落地");
+    addBeat(prose, fillWho(aftermath[relation][tierName]), true, "事后");
+    addBeat(prose, fillWho(tier.b[splicePick.b]), true, "6b 奇物下落");
+    addBeat(prose, fillWho(tier.c[splicePick.c]), true, "6c 灵气去向");
+  } else {
+    addBeat(prose, "样例还没写这个词自己的行动。通过与不通过要挂在那件行动上。", true, "5a 选项");
+  }
+  jointLines("end").forEach((line, index) => addBeat(prose, line, true, "结果·" + ord[index]));
+  sheet.replaceChildren();
+  const title = document.createElement("h2");
+  title.textContent = "样品 · " + placeName + " · " + places[placeName].spot + " · " + itemName + " · 双人";
+  sheet.append(title, prose);
+  document.querySelectorAll("[data-own]").forEach((row) => {
+    row.classList.toggle("chosen", row.dataset.own === ownWord);
+  });
+  document.querySelectorAll("[data-relation]").forEach((row) => {
+    row.classList.toggle("chosen", row.dataset.relation === relation && (!row.dataset.cause || row.dataset.cause === cause));
+  });
+  document.querySelectorAll("[data-meeting]").forEach((row) => {
+    row.classList.toggle("chosen", row.dataset.meeting === meeting);
+  });
+  document.querySelectorAll("[data-meet-act]").forEach((row) => {
+    row.classList.toggle("chosen", row.dataset.meetAct === meetAct);
+  });
+  document.querySelectorAll("[data-joint]").forEach((row) => {
+    const [kind, name, side] = row.dataset.joint.split(":");
+    const on = kind === "act"
+      ? name === pairAct && (name !== "谦让" || side === yieldTo)
+      : name === pairEnd && (name !== "回给" || side === giveTo);
+    row.classList.toggle("chosen", on);
+  });
+  document.querySelectorAll("[data-check]").forEach((row) => {
+    const onWord = row.dataset.check === picked;
+    if (!row.dataset.tier) {
+      row.classList.toggle("chosen", onWord);
+      return;
+    }
+    const onTier = onWord && row.dataset.tier === tierName;
+    const onSentence = row.dataset.slot
+      ? onTier && Number(row.dataset.index) === splicePick[row.dataset.slot]
+      : onTier;
+    row.classList.toggle("chosen", onSentence);
+  });
+}
+
+paintInputs();
+paintSpine();
+paintWords();
+paintBranches();
+paintSample();
+renderShowcase();
+</script>
+</body>
+</html>

@@ -15,7 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from world_event_gen import VOICE, assemble  # noqa: E402
+from novel_event_gen import VOICE  # noqa: E402
+from novel_library import assemble_pool as assemble  # noqa: E402
 
 OUT = ROOT / "out" / "events.json"
 PREVIEW = ROOT / "out" / "matrix-preview.json"

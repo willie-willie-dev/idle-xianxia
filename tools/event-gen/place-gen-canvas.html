@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地点生成</title>
+<style>
+  :root {
+    --ink: #1c1712; --muted: #6b5e50; --line: #d9cbb8; --paper: #f6f0e6;
+    --card: #fffaf3; --settled: #2f5d50; --open: #8a4b2f; --pick: #8c2f2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.55 "Songti SC", "Source Han Serif SC", "Noto Serif SC", serif;
+  }
+  .page { width: min(1280px, calc(100% - 16px)); margin: 0 auto; padding: 10px 0 48px; }
+  .stage {
+    position: sticky; top: 0; z-index: 5;
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.95fr);
+    gap: 12px; align-items: stretch; max-height: 66vh;
+    background: var(--paper); padding: 0 0 10px;
+  }
+  .showcase, .manuscript { max-height: calc(66vh - 10px); overflow: auto; margin: 0; }
+  .showcase {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 6px;
+  }
+  .manuscript {
+    background: #fffaf3; border: 1px solid #8a7048; border-radius: 12px;
+    padding: 14px 16px 8px; box-shadow: 0 8px 18px rgba(28, 23, 18, 0.06);
+  }
+  .showcase h2, .manuscript h2 { margin: 0 0 10px; font-size: 18px; font-weight: 500; letter-spacing: 0.08em; }
+  .manuscript .beat { font-size: 15px; line-height: 1.7; }
+  .lower { padding-top: 8px; }
+  .beat { margin: 0 0 8px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+  .picker .name { flex: none; width: 5.5em; color: var(--muted); font-size: 14px; }
+  .beat.option { display: flex; align-items: flex-start; gap: 10px; background: #f6e6dc; padding: 4px 8px; border-radius: 6px; }
+  .option-chip {
+    flex: none; margin-top: 2px; padding: 1px 10px; border: 1px solid var(--pick);
+    border-radius: 999px; background: #f8e8e4; color: var(--pick); letter-spacing: 0.08em;
+  }
+  .slot.chosen { outline: 1px solid var(--pick); }
+  section { scroll-margin-top: 60vh; margin: 0 0 28px; }
+  header { padding: 0 0 8px; }
+  h1 { font-size: 28px; font-weight: 500; margin: 0 0 8px; letter-spacing: 0.06em; }
+  .pages { display: flex; gap: 8px; margin: 0 0 8px; }
+  .pages a {
+    color: inherit; text-decoration: none; border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 10px; background: var(--card);
+  }
+  .pages a[aria-current="page"] { border-color: var(--settled); background: #e7f0ec; }
+  .lead, .rule, .note, .duty { color: var(--muted); }
+  .lead { margin: 0; }
+  .rule { font-size: 14px; margin: 0 0 22px; }
+  .rail { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 8px; padding: 0; list-style: none; }
+  .rail li { display: flex; align-items: center; gap: 8px; }
+  .rail button, .word, .slot {
+    font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .rail button, .word { cursor: pointer; }
+  .rail button { padding: 6px 10px; }
+  .arrow { color: var(--muted); }
+  h2 { font-size: 18px; font-weight: 500; margin: 0 0 12px; letter-spacing: 0.08em; }
+  .tag {
+    display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 999px;
+    font-size: 12px; letter-spacing: 0; vertical-align: 2px; color: var(--open); background: #f6e6dc;
+  }
+  .card, .branch { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .card { padding: 14px 16px; }
+  .field { display: grid; grid-template-columns: 5.2em 1fr; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+  .field b { font-weight: 500; }
+  .word { padding: 8px 10px; }
+  .word[aria-pressed="true"] { border-color: var(--pick); background: #f8e8e4; }
+  .branch { width: 100%; border-collapse: collapse; overflow: hidden; }
+  .branch th, .branch td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .branch tr:last-child td { border-bottom: 0; }
+  .sample { background: #f3efe4; border: 1px dashed #8a7048; border-radius: 12px; padding: 14px 16px 6px; }
+  .slot {
+    display: block; width: 100%; text-align: left; padding: 8px 10px; margin: 0 0 8px; cursor: pointer;
+  }
+  .slot b { font-weight: 500; color: #6b4e2e; margin-right: 8px; }
+  .meta { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .attrs { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #f3efe4; }
+  .attrs h3 { margin: 0 0 8px; font-size: 15px; font-weight: 500; }
+  @media (max-width: 800px) {
+    .stage { grid-template-columns: 1fr; max-height: none; position: static; }
+    .showcase, .manuscript { max-height: none; }
+    .field { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="stage">
+<section class="showcase" id="showcase"></section>
+<aside class="manuscript" id="manuscript" aria-label="地点成品"></aside>
+</div>
+<div class="lower">
+<header>
+  <h1>地点生成</h1>
+  <p class="pages"><a href="event-gen-canvas-pair.html">双人</a><a href="place-gen-canvas.html" aria-current="page">地点</a><a href="item-gen-canvas.html">物品</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html">功法</a></p>
+  <p class="lead">先选定一块灵地。按灵地立意、场点、灵气落处、寻常气象、地脉异象、入场落点、地气忌讳七项把这处写实，再由这七项生成五句。事件页的第 1、2 段直接调用这些句子。这一稿待审。</p>
+  <ol class="rail">
+    <li><button type="button">灵地立意</button><span class="arrow">→</span></li>
+    <li><button type="button">灵气落处</button><span class="arrow">→</span></li>
+    <li><button type="button">地脉异象</button><span class="arrow">→</span></li>
+    <li><button type="button">入场落点</button></li>
+  </ol>
+  <p class="rule">句子要写出这处灵气怎么落、地脉有什么异象、人停在哪里时气落在身上哪一处。不写灵兽。落点用「你」，前四句不写你正在做的事。</p>
+</header>
+<main>
+  <section>
+    <h2>地点七项设定 <span class="tag">待审</span></h2>
+    <div class="card">
+      <p class="field"><b>灵地立意</b><span>这块地作为修炼之所的底色：火脉、金脉、木气、水脉、戊土、空、混沌。</span></p>
+      <p class="field"><b>场点</b><span>人实际停下来的那一处。</span></p>
+      <p class="field"><b>灵气落处</b><span>主灵气停在场点的哪一层，不漫到哪里。</span></p>
+      <p class="field"><b>寻常气象</b><span>天天如此的风、声、冷热，以及修士怎么借这处歇脚。</span></p>
+      <p class="field"><b>地脉异象</b><span>只有这一处才有的灵气现象。奇景句只写它。</span></p>
+      <p class="field"><b>入场落点</b><span>人停在哪，气贴在身上哪一处。事件第 2 段用这一句。</span></p>
+      <p class="field"><b>地气忌讳</b><span>把这里当成寻常地面时，地气会怎么顶回来。</span></p>
+    </div>
+  </section>
+  <section>
+    <h2>五句 <span class="tag">待审</span></h2>
+    <table class="branch">
+      <thead><tr><th>句</th><th>构成</th><th>写什么</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>描述</td><td>灵气落处。远看这处气停在哪一层。事件第 1 段前半。</td></tr>
+        <tr><td>2</td><td>普通</td><td>寻常气象。修士天天怎么走到这里、怎么借地气歇脚。</td></tr>
+        <tr><td>3</td><td>描述</td><td>近处的声与灵压。事件第 1 段后半，接在上一句描述后面。</td></tr>
+        <tr><td>4</td><td>奇景</td><td>只写地脉异象。跟在近处描述后面，一起进事件第 1 段。</td></tr>
+        <tr><td>5</td><td>落点</td><td>入场落点，用「你」。事件第 2 段用这一句，接在口渴之前。</td></tr>
+      </tbody>
+    </table>
+    <p class="note">五句进事件的方式：描述、近处描述和奇景拼成第 1 段，落点作第 2 段的到来。火山配赤灵狐时仍走原来那场，不用这五句。</p>
+  </section>
+  <section>
+    <h2>句库 <span class="tag">点一句，右上跟着换</span></h2>
+    <div class="sample" id="library"></div>
+  </section>
+</main>
+</div>
+</div>
+<script src="place-item-lib.js?v=2"></script>
+<script>
+const names = Object.keys(places);
+let current = "火山";
+let picks = [0, 0, 0, 0, 0];
+
+function addPicker(parent, label, list, value, onPick) {
+  const row = document.createElement("div");
+  row.className = "picker";
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = label;
+  const box = document.createElement("div");
+  box.className = "methods";
+  list.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "word";
+    btn.textContent = item;
+    btn.setAttribute("aria-pressed", item === value ? "true" : "false");
+    btn.addEventListener("click", () => onPick(item));
+    box.append(btn);
+  });
+  row.append(name, box);
+  parent.append(row);
+}
+
+function setPlace(name) {
+  current = name;
+  picks = [0, 0, 0, 0, 0];
+  render();
+}
+
+function render() {
+  const place = places[current];
+  const board = document.querySelector("#showcase");
+  const sheet = document.querySelector("#manuscript");
+  board.replaceChildren();
+  const heading = document.createElement("h2");
+  heading.textContent = "调整";
+  board.append(heading);
+  addPicker(board, "灵地", names, current, setPlace);
+  const attrs = document.createElement("div");
+  attrs.className = "attrs";
+  const sub = document.createElement("h3");
+  sub.textContent = "衍生 · " + place.spot;
+  attrs.append(sub);
+  place.attrs.forEach(([key, value]) => {
+    const row = document.createElement("p");
+    row.className = "field";
+    row.innerHTML = "<b>" + key + "</b><span>" + value + "</span>";
+    attrs.append(row);
+  });
+  board.append(attrs);
+
+  sheet.replaceChildren();
+  const title = document.createElement("h2");
+  title.textContent = "地点 · " + current + " · " + place.spot;
+  const prose = document.createElement("div");
+  place.lines.forEach((line, index) => {
+    const beat = document.createElement("p");
+    beat.className = "beat option";
+    const chip = document.createElement("span");
+    chip.className = "option-chip";
+    chip.textContent = line[0];
+    const text = document.createElement("span");
+    text.textContent = line[1][picks[index]] || line[1][0];
+    beat.append(chip, text);
+    prose.append(beat);
+  });
+  sheet.append(title, prose);
+  paintLibrary();
+}
+
+function paintLibrary() {
+  const place = places[current];
+  const board = document.querySelector("#library");
+  board.replaceChildren();
+  const note = document.createElement("p");
+  note.className = "meta";
+  note.textContent = current + " · " + place.spot + "。点一句，右上这一句跟着换。换灵地时，属性和五句一起换。";
+  board.append(note);
+  place.lines.forEach((line, index) => {
+    line[1].forEach((text, alt) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "slot";
+      row.innerHTML = "<b>" + line[0] + (line[1].length > 1 ? " " + "甲乙丙"[alt] : "") + "</b>" + text;
+      row.classList.toggle("chosen", picks[index] === alt);
+      row.addEventListener("click", () => {
+        picks[index] = alt;
+        render();
+      });
+      board.append(row);
+    });
+  });
+}
+
+render();
+</script>
+</body>
+</html>

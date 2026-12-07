@@ -1538,21 +1538,367 @@
 
       .event-check {
         margin: 0 0 12px;
-        padding: 8px 10px;
-        border: 1px solid rgba(154, 118, 58, 0.3);
-        border-radius: 8px;
-        background: rgba(154, 118, 58, 0.08);
+        padding: 10px 12px 12px;
+        border: 1px solid rgba(154, 118, 58, 0.38);
+        border-radius: 10px;
+        background:
+          radial-gradient(140px 48px at 12% 0%, rgba(255, 248, 226, 0.95), transparent 72%),
+          linear-gradient(180deg, rgba(255, 252, 244, 0.98), rgba(244, 236, 216, 0.96));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
       }
 
-      .event-panel .event-check p {
+      .oracle.is-metal { color: #9a6b20; }
+      .oracle.is-wood { color: #247857; }
+      .oracle.is-water { color: #2c6f96; }
+      .oracle.is-fire { color: #b54534; }
+      .oracle.is-earth { color: #8a6230; }
+
+      .oracle-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .oracle-mark {
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        font-size: 14px;
+        letter-spacing: 0;
+        line-height: 1;
+      }
+
+      .oracle-poles {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .oracle-pole {
+        display: grid;
+        grid-template-columns: 2.4em minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        color: var(--paper);
+      }
+
+      .oracle-pole-bar {
+        height: 6px;
+        border-radius: 99px;
+        background: rgba(120, 96, 58, 0.12);
+        overflow: hidden;
+      }
+
+      .oracle-pole-bar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: inherit;
+      }
+
+      .oracle.is-draw .oracle-pole-bar i {
+        width: var(--w);
+        transition: width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .oracle-pole.is-yang .oracle-pole-bar i {
+        background: linear-gradient(90deg, #e4b44a, #a87412);
+      }
+
+      .oracle-pole.is-yin .oracle-pole-bar i {
+        background: linear-gradient(90deg, #8e97b8, #3e4668);
+      }
+
+      .oracle-pole-num {
+        font-variant-numeric: tabular-nums;
+        color: var(--paper-dim);
+      }
+
+      .oracle-replay {
+        flex: 0 0 auto;
+        padding: 2px 8px;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+      }
+
+      .oracle-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+
+      .oracle-step {
+        padding: 0 8px;
+        border: 1px solid rgba(154, 118, 58, 0.28);
+        border-radius: 999px;
+        font-size: 12px;
+        line-height: 1.7;
+        letter-spacing: 0.04em;
+        color: var(--paper-dim);
+        opacity: 0.38;
+        transition: opacity 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+      }
+
+      .oracle.is-fall .oracle-step.is-fall,
+      .oracle.is-slide .oracle-step.is-fall,
+      .oracle.is-slide .oracle-step.is-slide,
+      .oracle.is-seal .oracle-step {
+        opacity: 1;
+        color: var(--paper);
+        border-color: rgba(154, 107, 32, 0.55);
+      }
+
+      .oracle-ruler {
+        position: relative;
+        height: 22px;
+        margin: 22px 8px 4px;
+        border-radius: 999px;
+        background: rgba(90, 70, 40, 0.08);
+        box-shadow:
+          inset 0 1px 3px rgba(62, 46, 22, 0.16),
+          inset 0 0 0 1px rgba(154, 118, 58, 0.16);
+      }
+
+      .oracle-bands {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        overflow: hidden;
+      }
+
+      .oracle-band {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        transform: scaleX(0);
+        transform-origin: left center;
+      }
+
+      .oracle.is-draw .oracle-band {
+        transform: scaleX(1);
+        transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .oracle-band.is-huge-success { background: linear-gradient(180deg, rgba(232, 196, 96, 0.72), rgba(201, 154, 58, 0.38)); }
+      .oracle-band.is-success { background: linear-gradient(180deg, rgba(110, 186, 146, 0.62), rgba(42, 125, 92, 0.28)); }
+      .oracle-band.is-failure { background: linear-gradient(180deg, rgba(214, 164, 84, 0.5), rgba(168, 112, 42, 0.22)); }
+      .oracle-band.is-huge-failure { background: linear-gradient(180deg, rgba(208, 112, 96, 0.55), rgba(140, 52, 42, 0.26)); }
+
+      .oracle.is-seal .oracle-band.is-on {
+        box-shadow: inset 0 0 12px rgba(255, 248, 220, 0.55);
+      }
+
+      .oracle-tick {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: rgba(70, 48, 22, 0.38);
+        transform: translateX(-50%);
+      }
+
+      .oracle-tick b {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 2px);
+        transform: translateX(-50%);
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--paper-dim);
+      }
+
+      .oracle-trail,
+      .oracle-margin,
+      .oracle-ghost,
+      .oracle-bead {
+        position: absolute;
+        pointer-events: none;
+      }
+
+      .oracle-trail {
+        top: 50%;
+        left: var(--trail-left);
+        width: var(--trail-width);
+        height: 2px;
+        margin-top: -1px;
+        transform: scaleX(0);
+        transform-origin: var(--trail-origin);
+        background: linear-gradient(90deg, transparent, currentColor);
+        opacity: 0;
+        z-index: 1;
+      }
+
+      .oracle.is-still .oracle-trail {
+        display: none;
+      }
+
+      .oracle.is-slide .oracle-trail {
+        transform: scaleX(1);
+        opacity: 0.9;
+        transition: transform var(--travel, 0.9s) cubic-bezier(0.45, 0.05, 0.2, 1), opacity 0.2s;
+      }
+
+      .oracle-ghost,
+      .oracle-bead {
+        top: 50%;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        opacity: 0;
+        transform: translate(-50%, calc(-50% - 6px)) scale(0.6);
+        z-index: 2;
+      }
+
+      .oracle-ghost {
+        left: var(--roll);
+        border: 1.5px dashed currentColor;
+      }
+
+      .oracle-bead {
+        left: var(--roll);
+        background:
+          radial-gradient(circle at 35% 35%, #fffaf0, currentColor 62%);
+        box-shadow: 0 0 0 1px rgba(255, 252, 240, 0.7);
+        z-index: 3;
+      }
+
+      .oracle-bead::before {
+        content: '';
+        position: absolute;
+        inset: -5px;
+        border: 1px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        opacity: 0;
+      }
+
+      .oracle.is-fall .oracle-ghost,
+      .oracle.is-fall .oracle-bead {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+        transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+
+      .oracle.is-slide .oracle-bead {
+        left: var(--land);
+        transition:
+          left var(--travel, 0.9s) cubic-bezier(0.45, 0.05, 0.2, 1),
+          opacity 0.28s ease,
+          transform 0.36s cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+
+      .oracle.is-seal .oracle-bead::before {
+        opacity: 0.75;
+        animation: oracle-spin 2.8s linear infinite;
+      }
+
+      .oracle.is-seal .oracle-bead {
+        animation: oracle-glow 1.8s ease-in-out infinite;
+      }
+
+      .oracle.is-seal.is-close .oracle-bead {
+        animation: oracle-risk 0.42s ease 3;
+      }
+
+      .oracle-margin {
+        top: calc(100% + 3px);
+        left: var(--margin-left);
+        width: 0;
+        height: 3px;
+        border-radius: 99px;
+        background: currentColor;
+        opacity: 0;
+        z-index: 2;
+      }
+
+      .oracle.is-seal .oracle-margin {
+        width: var(--margin-width);
+        opacity: 0.9;
+        transition: width 0.45s ease, opacity 0.3s ease;
+      }
+
+      .oracle.is-close .oracle-margin {
+        background: var(--blood);
+      }
+
+      .oracle-axis {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 8px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        color: var(--paper-dim);
+      }
+
+      .oracle-names {
+        position: relative;
+        height: 1.5em;
+        margin: 8px 8px 0;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        color: var(--paper-dim);
+      }
+
+      .oracle-names span {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        opacity: 0.72;
+      }
+
+      .oracle.is-seal .oracle-names .is-on {
+        color: var(--paper);
+        font-weight: 600;
+        opacity: 1;
+      }
+
+      .event-panel .oracle-verse,
+      .event-panel .oracle-qi {
+        max-height: 0;
         margin: 0;
+        overflow: hidden;
+        opacity: 0;
         font-size: 13px;
         line-height: 1.7;
         color: var(--paper);
       }
 
-      .event-panel .event-check p.is-tier {
+      .event-panel .oracle-qi {
         color: var(--gold);
+      }
+
+      .oracle.is-seal .oracle-verse,
+      .oracle.is-seal .oracle-qi {
+        max-height: 4.8em;
+        margin-top: 6px;
+        opacity: 1;
+        transition: opacity 0.35s ease, max-height 0.35s ease, margin-top 0.35s ease;
+      }
+
+      @keyframes oracle-spin {
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes oracle-glow {
+        0%, 100% { box-shadow: 0 0 0 0 transparent; }
+        50% { box-shadow: 0 0 10px 2px currentColor; }
+      }
+
+      @keyframes oracle-risk {
+        0%, 100% { transform: translate(-50%, -50%) scale(1); }
+        30% { transform: translate(calc(-50% - 2px), -50%) scale(1.08); }
+        70% { transform: translate(calc(-50% + 2px), -50%) scale(1.08); }
       }
 
       .log {
@@ -2980,12 +3326,88 @@
         z-index: 1;
       }
 
+      #event-stage .scene-cast {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+      }
+
+      #event-stage .scene-portrait {
+        position: absolute;
+        bottom: 36px;
+        width: min(28%, 148px);
+        height: 72%;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      #event-stage .scene-portrait.is-player { left: 10px; }
+      #event-stage .scene-portrait.is-other { right: 10px; }
+
+      #event-stage .scene-portrait-art,
+      #event-stage .scene-portrait-seal {
+        width: 100%;
+        height: 100%;
+        border-radius: 999px 999px 14px 14px;
+        border: 1px solid rgba(246, 232, 198, 0.78);
+        background: #f4ead8;
+        box-shadow: 0 10px 22px rgba(28, 18, 8, 0.36);
+      }
+
+      #event-stage .scene-portrait-art {
+        object-fit: cover;
+        object-position: center 16%;
+      }
+
+      #event-stage .scene-portrait-seal {
+        display: grid;
+        place-items: center;
+        color: #6b4610;
+        font-size: 36px;
+        letter-spacing: 0.08em;
+      }
+
+      #event-stage .scene-portrait-name {
+        position: absolute;
+        left: 50%;
+        bottom: 8px;
+        transform: translateX(-50%);
+        max-width: calc(100% - 12px);
+        padding: 0 8px;
+        border-radius: 999px;
+        background: rgba(252, 248, 238, 0.92);
+        color: #4a3512;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        line-height: 1.6;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #event-stage .scene-portrait.is-speaking .scene-portrait-art,
+      #event-stage .scene-portrait.is-speaking .scene-portrait-seal {
+        box-shadow:
+          0 0 0 2px rgba(255, 236, 190, 0.95),
+          0 10px 22px rgba(28, 18, 8, 0.36);
+      }
+
+      #event-stage .scene-portrait.is-aside {
+        opacity: 0.72;
+        transform: translateY(8px) scale(0.94);
+        transform-origin: center bottom;
+      }
+
       .scene-bar {
         position: absolute;
         left: 10px;
         right: 10px;
         bottom: 8px;
-        z-index: 3;
+        z-index: 4;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -3577,8 +3999,24 @@
         #screen-game .event-delta,
         #screen-game .npc-pip,
         .float-delta,
-        .realm-banner.is-showing {
+        .realm-banner.is-showing,
+        .oracle.is-seal .oracle-bead,
+        .oracle.is-seal .oracle-bead::before,
+        .oracle.is-seal.is-close .oracle-bead {
           animation: none;
+        }
+
+        .oracle.is-draw .oracle-band,
+        .oracle.is-draw .oracle-pole-bar i,
+        .oracle.is-fall .oracle-ghost,
+        .oracle.is-fall .oracle-bead,
+        .oracle.is-slide .oracle-bead,
+        .oracle.is-slide .oracle-trail,
+        .oracle.is-seal .oracle-margin,
+        .event-panel .oracle.is-seal .oracle-verse,
+        .event-panel .oracle.is-seal .oracle-qi,
+        .oracle-step {
+          transition: none;
         }
 
         .progress-fill,
@@ -3775,6 +4213,18 @@
                 <div id="event-stage" class="scene-stage is-lianxi hidden">
                   <img class="scene-art" alt="" />
                   <canvas class="scene-fx" aria-hidden="true"></canvas>
+                  <div id="event-cast" class="scene-cast" aria-hidden="true">
+                    <figure class="scene-portrait is-player hidden">
+                      <img class="scene-portrait-art hidden" alt="" />
+                      <span class="scene-portrait-seal"></span>
+                      <figcaption class="scene-portrait-name"></figcaption>
+                    </figure>
+                    <figure class="scene-portrait is-other hidden">
+                      <img class="scene-portrait-art hidden" alt="" />
+                      <span class="scene-portrait-seal"></span>
+                      <figcaption class="scene-portrait-name"></figcaption>
+                    </figure>
+                  </div>
                   <div class="scene-bar">
                     <span class="scene-caption"></span>
                   </div>

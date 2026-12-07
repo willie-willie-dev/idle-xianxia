@@ -95,21 +95,23 @@ test('事件池结构：每境 20 条单人奇遇，背景有出演和性格结�
         const meeting = meetings[kind];
         assert.ok(meeting, `${event.id} 缺了${kind}`);
         assert.equal(meeting.performance.length, 3, `${event.id} ${kind} 应是三段`);
-        assert.equal(meeting.performance.every((beat) => beat.lines.length === 0), true, `${event.id} 习性用叙述来讲`);
       }
+      assert.equal(
+        meetings.stranger?.performance.every((beat) => beat.lines.length === 0),
+        true,
+        `${event.id} 生人不对白`,
+      );
+      assert.ok((meetings.friend?.performance[1]?.lines.length ?? 0) > 0, `${event.id} 朋友才开口`);
       assert.equal((event.background ?? '').includes('一个人'), true, `${event.id} 生人只称一个人`);
       assert.equal(meetings.friend?.tail.includes('〈npc〉'), true, `${event.id} 朋友才用名字`);
       assert.equal(meetings.grudge?.tail.includes('〈grudge〉'), true, `${event.id} 仇人要带旧账`);
     } else {
-      assert.equal(beats.length, 1, `${event.id} 单人应是一段`);
+      assert.equal(beats.length, 3, `${event.id} 单人应是起承转三段`);
     }
     for (const beat of beats) {
-      assert.ok(beat.action.includes('你'), `${event.id} 行动里应有主角`);
-      if (together) {
-        assert.equal(beat.lines.length, 0, `${event.id} 双人叙述不再拆成对白`);
-      } else {
-        assert.ok(beat.action.length >= 40, `${event.id} 单人应写成自然段`);
-        assert.equal(beat.lines.length, 0, `${event.id} 单人不要再拆成单句心理活动`);
+      if (!together) {
+        assert.ok(beat.action.includes('你'), `${event.id} 行动里应有主角`);
+        assert.equal(beat.lines.length, 0, `${event.id} 单人不要再拆成对白`);
       }
     }
     assert.equal(event.responses?.length, 5, `${event.id} 应有五种性格结果`);
@@ -129,9 +131,8 @@ test('灵气从经历里来：灯亮了才写回到身上，油被拿走只剩�
   const lamp = TOGETHER_EVENTS.find((event) => event.id === 'world-jindan-hou-together-changming');
   assert.ok(lamp, '缺少长明灯这条');
   const background = lamp.background ?? '';
-  const bridgeAt = background.indexOf('这盏长明灯吃进灯油以后');
-  const handAt = background.indexOf('你的手抬到一半');
-  assert.ok(bridgeAt >= 0 && handAt > bridgeAt, '来路要写在伸手之前');
+  assert.equal(background.includes('灵气'), false, '开篇先看见灯，不先讲灵气');
+  assert.match(lamp.performance?.[0]?.action ?? '', /灵气/);
   const upright = lamp.responses?.find((item) => item.word === '守正');
   const cold = lamp.responses?.find((item) => item.word === '冷酷');
   assert.ok(upright && cold);

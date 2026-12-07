@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人物生成</title>
+<style>
+  :root {
+    --ink: #1c1712; --muted: #6b5e50; --line: #d9cbb8; --paper: #f6f0e6;
+    --card: #fffaf3; --settled: #2f5d50; --open: #8a4b2f; --pick: #8c2f2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.55 "Songti SC", "Source Han Serif SC", "Noto Serif SC", serif;
+  }
+  .page { width: min(1280px, calc(100% - 16px)); margin: 0 auto; padding: 10px 0 48px; }
+  .stage {
+    position: sticky; top: 0; z-index: 5;
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.95fr);
+    gap: 12px; align-items: stretch; max-height: 66vh;
+    background: var(--paper); padding: 0 0 10px;
+  }
+  .showcase, .manuscript { max-height: calc(66vh - 10px); overflow: auto; margin: 0; }
+  .showcase {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 6px;
+  }
+  .manuscript {
+    background: #fffaf3; border: 1px solid #8a7048; border-radius: 12px;
+    padding: 14px 16px 8px; box-shadow: 0 8px 18px rgba(28, 23, 18, 0.06);
+  }
+  .showcase h2, .manuscript h2 { margin: 0 0 10px; font-size: 18px; font-weight: 500; letter-spacing: 0.08em; }
+  .manuscript h3, .attrs h3 { margin: 12px 0 8px; font-size: 15px; font-weight: 500; }
+  .manuscript .beat { font-size: 15px; line-height: 1.7; }
+  .lower { padding-top: 8px; }
+  .beat { margin: 0 0 8px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+  .picker .name { flex: none; width: 4.5em; color: var(--muted); font-size: 14px; }
+  .beat.option { display: flex; align-items: flex-start; gap: 10px; padding: 4px 8px; border-radius: 6px; }
+  .beat.option.live { background: #f6e6dc; }
+  .option-chip {
+    flex: none; margin-top: 2px; padding: 1px 10px; border: 1px solid var(--pick);
+    border-radius: 999px; background: #f8e8e4; color: var(--pick); letter-spacing: 0.08em; font-size: 13px;
+  }
+  .slot.chosen { outline: 1px solid var(--pick); }
+  section { scroll-margin-top: 60vh; margin: 0 0 28px; }
+  header { padding: 0 0 8px; }
+  h1 { font-size: 28px; font-weight: 500; margin: 0 0 8px; letter-spacing: 0.06em; }
+  .pages { display: flex; gap: 8px; margin: 0 0 8px; flex-wrap: wrap; }
+  .pages a {
+    color: inherit; text-decoration: none; border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 10px; background: var(--card);
+  }
+  .pages a[aria-current="page"] { border-color: var(--settled); background: #e7f0ec; }
+  .lead, .rule, .note { color: var(--muted); }
+  .lead { margin: 0; }
+  .rule { font-size: 14px; margin: 0 0 22px; }
+  .rail { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 8px; padding: 0; list-style: none; }
+  .rail li { display: flex; align-items: center; gap: 8px; }
+  .rail button, .word, .slot {
+    font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .rail button, .word { cursor: pointer; }
+  .rail button { padding: 6px 10px; }
+  .arrow { color: var(--muted); }
+  h2 { font-size: 18px; font-weight: 500; margin: 0 0 12px; letter-spacing: 0.08em; }
+  .tag {
+    display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 999px;
+    font-size: 12px; letter-spacing: 0; vertical-align: 2px; color: var(--open); background: #f6e6dc;
+  }
+  .card, .branch { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .card { padding: 14px 16px; }
+  .field { display: grid; grid-template-columns: 5.2em 1fr; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+  .field b { font-weight: 500; color: #5b4a37; }
+  .word { padding: 6px 10px; }
+  .word[aria-pressed="true"] { border-color: var(--pick); background: #f8e8e4; }
+  .branch { width: 100%; border-collapse: collapse; overflow: hidden; }
+  .branch th, .branch td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .branch tr:last-child td { border-bottom: 0; }
+  .sample { background: #f3efe4; border: 1px dashed #8a7048; border-radius: 12px; padding: 14px 16px 6px; }
+  .slot {
+    display: block; width: 100%; text-align: left; padding: 8px 10px; margin: 0 0 8px; cursor: pointer;
+  }
+  .slot b { font-weight: 500; color: #6b4e2e; margin-right: 8px; }
+  .meta { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .attrs { margin: 8px 0 0; padding: 10px 12px 4px; border-radius: 8px; background: #f3efe4; }
+  @media (max-width: 800px) {
+    .stage { grid-template-columns: 1fr; max-height: none; position: static; }
+    .showcase, .manuscript { max-height: none; }
+    .field { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="stage">
+<section class="showcase" id="showcase"></section>
+<aside class="manuscript" id="manuscript" aria-label="人物成品"></aside>
+</div>
+<div class="lower">
+<header>
+  <h1>人物生成</h1>
+  <p class="pages"><a href="event-gen-canvas.html">单人</a><a href="event-gen-canvas-pair.html">双人</a><a href="place-gen-canvas.html">地点</a><a href="item-gen-canvas.html">物品</a><a href="person-gen-canvas.html" aria-current="page">人物</a><a href="method-gen-canvas.html">功法</a></p>
+  <p class="lead">先选定双人页里那六个角色。性别、年纪、灵地、灵根、脸、眼、发、头饰、衣服按名册填死。每人另记一条：形象有没有登场过。没登场过，填入那句要带形象；登场过，只认人，不把脸和衣服再写一遍。这不是和主角熟不熟。这一稿待审，还没拼进事件。</p>
+  <ol class="rail">
+    <li><button type="button">名册</button><span class="arrow">→</span></li>
+    <li><button type="button">外貌</button><span class="arrow">→</span></li>
+    <li><button type="button">修为</button><span class="arrow">→</span></li>
+    <li><button type="button">登场</button><span class="arrow">→</span></li>
+    <li><button type="button">填入对方</button></li>
+  </ol>
+  <p class="rule">登场只记这个人的形象有没有在文里出现过。未登场，填入带脸、发、衣服。已登场，填入只写是谁、眼下什么修为。和主角熟不熟另记，不在这一条里。</p>
+</header>
+<main>
+  <section>
+    <h2>能填进句子的格子 <span class="tag">待审</span></h2>
+    <table class="branch">
+      <thead><tr><th>空</th><th>从哪来</th><th>填到对方句里时写成</th></tr></thead>
+      <tbody>
+        <tr><td>年纪性别</td><td>年纪、性别</td><td>十九岁的男子 / 二十一岁的女子</td></tr>
+        <tr><td>外貌</td><td>脸、眼、发、头饰</td><td>名册里这几样连成一句，不加评语</td></tr>
+        <tr><td>衣着</td><td>衣服</td><td>身上穿的那一件</td></tr>
+        <tr><td>形象</td><td>脸、眼、发、头饰、衣服。只在未登场时写入</td><td>第一次看见这个人，把形象写进填入</td></tr>
+        <tr><td>修为</td><td>跟着走的五人用开局境界阶位。阿禾不跟着走，就不写境界</td><td>眼下炼气前期 / 眼下没有挂上修为。登场与否都保留</td></tr>
+        <tr><td>登场</td><td>这个人的形象有没有在文里出现过</td><td>未登场带形象。已登场只认人</td></tr>
+      </tbody>
+    </table>
+    <p class="note">右上「填入」按这条人当前的登场记录换句子。换人时，各人的登场记录各自留着。</p>
+  </section>
+  <section>
+    <h2>五句 <span class="tag">待审</span></h2>
+    <table class="branch">
+      <thead><tr><th>句</th><th>构成</th><th>写什么</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>身份</td><td>名字、年纪性别、灵地、跟不跟着走。</td></tr>
+        <tr><td>2</td><td>外貌</td><td>脸、眼、发、头饰。</td></tr>
+        <tr><td>3</td><td>衣着</td><td>衣服。</td></tr>
+        <tr><td>4</td><td>修为</td><td>当前境界阶位。没有挂上的，写没有挂上。</td></tr>
+        <tr><td>5</td><td>填入</td><td>未登场：年纪性别、形象、修为。已登场：是谁，加上修为，不重复形象。</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>句库 <span class="tag">点一句，右上跟着亮</span></h2>
+    <div class="sample" id="library"></div>
+  </section>
+</main>
+</div>
+</div>
+<script src="person-lib.js?v=2"></script>
+<script>
+const names = Object.keys(people);
+let current = "方迟";
+let picked = "填入";
+
+function addPicker(parent, label, list, value, onPick) {
+  const row = document.createElement("div");
+  row.className = "picker";
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = label;
+  const box = document.createElement("div");
+  box.className = "methods";
+  list.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "word";
+    btn.textContent = item;
+    btn.setAttribute("aria-pressed", item === value ? "true" : "false");
+    btn.addEventListener("click", () => onPick(item));
+    box.append(btn);
+  });
+  row.append(name, box);
+  parent.append(row);
+}
+
+function beat(parent, role, text, live) {
+  const p = document.createElement("p");
+  p.className = "beat option" + (live ? " live" : "");
+  const chip = document.createElement("span");
+  chip.className = "option-chip";
+  chip.textContent = role;
+  const body = document.createElement("span");
+  body.textContent = text;
+  p.append(chip, body);
+  parent.append(p);
+}
+
+function render() {
+  const person = people[current];
+  const board = document.querySelector("#showcase");
+  const sheet = document.querySelector("#manuscript");
+  board.replaceChildren();
+  const heading = document.createElement("h2");
+  heading.textContent = "调整";
+  board.append(heading);
+  addPicker(board, "人物", names, current, (name) => {
+    current = name;
+    picked = "填入";
+    render();
+  });
+  addPicker(board, "登场", ["未登场", "已登场"], person.seen ? "已登场" : "未登场", (name) => {
+    person.seen = name === "已登场";
+    picked = "填入";
+    render();
+  });
+  const attrs = document.createElement("div");
+  attrs.className = "attrs";
+  const sub = document.createElement("h3");
+  sub.textContent = "名册";
+  attrs.append(sub);
+  person.attrs.forEach(([key, value]) => {
+    const row = document.createElement("p");
+    row.className = "field";
+    row.innerHTML = "<b>" + key + "</b><span>" + value + "</span>";
+    attrs.append(row);
+  });
+  const fillHead = document.createElement("h3");
+  fillHead.textContent = "可填的格子";
+  attrs.append(fillHead);
+  person.fills.forEach(([key, value]) => {
+    const row = document.createElement("p");
+    row.className = "field";
+    row.innerHTML = "<b>" + key + "</b><span>" + value + "</span>";
+    attrs.append(row);
+  });
+  board.append(attrs);
+
+  sheet.replaceChildren();
+  const title = document.createElement("h2");
+  title.textContent = "人物 · " + current;
+  const prose = document.createElement("div");
+  person.lines.forEach((line) => {
+    const text = line[0] === "填入" && person.seen ? person.again : line[1][0];
+    beat(prose, line[0], text, line[0] === picked);
+  });
+  sheet.append(title, prose);
+  paintLibrary();
+}
+
+function paintLibrary() {
+  const person = people[current];
+  const board = document.querySelector("#library");
+  board.replaceChildren();
+  const note = document.createElement("p");
+  note.className = "meta";
+  note.textContent = current + "。登场记录挂在这个人身上。未登场的填入带形象，已登场的填入只认人。";
+  board.append(note);
+  person.lines.forEach((line) => {
+    if (line[0] !== "填入") {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "slot";
+      row.innerHTML = "<b>" + line[0] + "</b>" + line[1][0];
+      row.classList.toggle("chosen", line[0] === picked);
+      row.addEventListener("click", () => {
+        picked = line[0];
+        render();
+      });
+      board.append(row);
+      return;
+    }
+    [["未登场", false, line[1][0]], ["已登场", true, person.again]].forEach(([label, seen, text]) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "slot";
+      row.innerHTML = "<b>填入 · " + label + "</b>" + text;
+      row.classList.toggle("chosen", person.seen === seen);
+      row.addEventListener("click", () => {
+        person.seen = seen;
+        picked = "填入";
+        render();
+      });
+      board.append(row);
+    });
+  });
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>功法生成</title>
+<style>
+  :root {
+    --ink: #1c1712; --muted: #6b5e50; --line: #d9cbb8; --paper: #f6f0e6;
+    --card: #fffaf3; --settled: #2f5d50; --open: #8a4b2f; --pick: #8c2f2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.55 "Songti SC", "Source Han Serif SC", "Noto Serif SC", serif;
+  }
+  .page { width: min(1280px, calc(100% - 16px)); margin: 0 auto; padding: 10px 0 48px; }
+  .stage {
+    position: sticky; top: 0; z-index: 5;
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.95fr);
+    gap: 12px; align-items: stretch; max-height: 66vh;
+    background: var(--paper); padding: 0 0 10px;
+  }
+  .showcase, .manuscript { max-height: calc(66vh - 10px); overflow: auto; margin: 0; }
+  .showcase {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 8px;
+  }
+  .manuscript {
+    background: #fffaf3; border: 1px solid #8a7048; border-radius: 12px;
+    padding: 14px 16px 8px; box-shadow: 0 8px 18px rgba(28, 23, 18, 0.06);
+  }
+  .showcase h2, .manuscript h2 { margin: 0 0 10px; font-size: 18px; font-weight: 500; letter-spacing: 0.08em; }
+  .manuscript h3 { margin: 12px 0 8px; font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0.08em; }
+  .manuscript .beat { font-size: 15px; line-height: 1.7; }
+  .lower { padding-top: 8px; }
+  .beat { margin: 0 0 8px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+  .picker .name { flex: none; width: 4.5em; color: var(--muted); font-size: 14px; }
+  .beat.option { display: flex; align-items: flex-start; gap: 10px; background: #f6e6dc; padding: 4px 8px; border-radius: 6px; }
+  .option-chip {
+    flex: none; margin-top: 2px; padding: 1px 10px; border: 1px solid var(--pick);
+    border-radius: 999px; background: #f8e8e4; color: var(--pick); letter-spacing: 0.08em; font-size: 13px;
+  }
+  .option-chip.plain { border-color: #9e8a72; background: #f3efe4; color: #5b4a37; }
+  .slot.chosen { outline: 1px solid var(--pick); }
+  section { scroll-margin-top: 60vh; margin: 0 0 28px; }
+  header { padding: 0 0 8px; }
+  h1 { font-size: 28px; font-weight: 500; margin: 0 0 8px; letter-spacing: 0.06em; }
+  .pages { display: flex; gap: 8px; margin: 0 0 8px; flex-wrap: wrap; }
+  .pages a {
+    color: inherit; text-decoration: none; border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 10px; background: var(--card);
+  }
+  .pages a[aria-current="page"] { border-color: var(--settled); background: #e7f0ec; }
+  .lead, .rule, .note { color: var(--muted); }
+  .lead { margin: 0; }
+  .rule { font-size: 14px; margin: 0 0 22px; }
+  .rail { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 8px; padding: 0; list-style: none; }
+  .rail li { display: flex; align-items: center; gap: 8px; }
+  .rail button, .word, .slot {
+    font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  }
+  .rail button, .word { cursor: pointer; }
+  .rail button { padding: 6px 10px; }
+  .arrow { color: var(--muted); }
+  h2 { font-size: 18px; font-weight: 500; margin: 0 0 12px; letter-spacing: 0.08em; }
+  .tag {
+    display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 999px;
+    font-size: 12px; letter-spacing: 0; vertical-align: 2px; color: var(--open); background: #f6e6dc;
+  }
+  .card, .branch { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .card { padding: 14px 16px; }
+  .field { display: grid; grid-template-columns: 5.2em 1fr; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+  .field b { font-weight: 500; color: #5b4a37; }
+  .word { padding: 6px 10px; }
+  .word[aria-pressed="true"] { border-color: var(--pick); background: #f8e8e4; }
+  .branch { width: 100%; border-collapse: collapse; overflow: hidden; }
+  .branch th, .branch td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .branch tr:last-child td { border-bottom: 0; }
+  .sample { background: #f3efe4; border: 1px dashed #8a7048; border-radius: 12px; padding: 14px 16px 6px; }
+  .slot {
+    display: block; width: 100%; text-align: left; padding: 8px 10px; margin: 0 0 8px; cursor: pointer;
+  }
+  .slot b { font-weight: 500; color: #6b4e2e; margin-right: 8px; }
+  .meta { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .attrs { margin: 8px 0 0; padding: 10px 12px 4px; border-radius: 8px; background: #f3efe4; }
+  .attrs h3 { margin: 0 0 8px; font-size: 15px; font-weight: 500; }
+  @media (max-width: 800px) {
+    .stage { grid-template-columns: 1fr; max-height: none; position: static; }
+    .showcase, .manuscript { max-height: none; }
+    .field { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="stage">
+<section class="showcase" id="showcase"></section>
+<aside class="manuscript" id="manuscript" aria-label="功法成品"></aside>
+</div>
+<div class="lower">
+<header>
+  <h1>功法生成</h1>
+  <p class="pages"><a href="event-gen-canvas.html">单人</a><a href="event-gen-canvas-pair.html">双人</a><a href="place-gen-canvas.html">地点</a><a href="item-gen-canvas.html">物品</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html" aria-current="page">功法</a></p>
+  <p class="lead">按修仙功法的完整脉络重设框架：先定法门立意、心法口诀、起手吐纳、周天内景、外显异象、护身手段、行功反噬七项设定，再由这七项生成五句功法正文与四档运功检定。这一稿待审。</p>
+  <ol class="rail">
+    <li><button type="button">法门立意与口诀</button><span class="arrow">→</span></li>
+    <li><button type="button">掐诀吐纳</button><span class="arrow">→</span></li>
+    <li><button type="button">周天内景</button><span class="arrow">→</span></li>
+    <li><button type="button">外显异象与手段</button><span class="arrow">→</span></li>
+    <li><button type="button">反噬与四档检定</button></li>
+  </ol>
+  <p class="rule">每门功法都要写出修仙实感：天地灵气如何入窍、经脉周天怎么流转、丹田气海凝成何种真元、运功时有何灵压异象，以及失控时如何反噬经脉识海。</p>
+</header>
+<main>
+  <section>
+    <h2>功法七项设定 <span class="tag">待审</span></h2>
+    <div class="card">
+      <p class="field"><b>法门立意</b><span>五行底色与修行宗旨（锻脉、养气、固本、敛锋、照神），先定这门功法的气质。</span></p>
+      <p class="field"><b>心法口诀</b><span>八至十二字短诀，点出运功要旨。</span></p>
+      <p class="field"><b>起手吐纳</b><span>掐什么法诀、用何种呼吸节律，如何牵引天地灵气破窍入体。</span></p>
+      <p class="field"><b>周天内景</b><span>内视所见：灵气在经脉中的走法与体悟，以及汇入丹田气海后凝成的真元形态（气旋、灵雾、玄黄气台、剑意、灵泉）。</span></p>
+      <p class="field"><b>外显异象</b><span>炼气期运功时的外在气象：周身灵压、衣袂微动、热浪、青岚、土黄灵晕、金铁清鸣或水波微澜。</span></p>
+      <p class="field"><b>护身手段</b><span>这门功法落到实处的用处与附带小术（星芒、温养察微、护体灵罡、指尖剑芒、水镜映灵）。</span></p>
+      <p class="field"><b>行功反噬</b><span>急催或心神失守时的凶险（灼脉、滞气、沉压、割脉、寒意倒灌），直接作为勉强与不通过的写法依据。</span></p>
+    </div>
+  </section>
+  <section>
+    <h2>五句正文与四档检定 <span class="tag">待审</span></h2>
+    <table class="branch">
+      <thead><tr><th>位</th><th>构成</th><th>取自哪项设定</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>心法起手</td><td>法门立意 + 起手吐纳：如何掐诀吐纳、引天地灵气入窍。</td></tr>
+        <tr><td>2</td><td>周天内景</td><td>周天内景：灵气沿经脉行周天，在丹田气海凝成真元。</td></tr>
+        <tr><td>3</td><td>外显异象</td><td>外显异象：运功至盛处的灵压、声光与周遭灵气呼应。</td></tr>
+        <tr><td>4</td><td>功法所长</td><td>护身手段：这门功法在斗法、护身或察微上的实在用处。</td></tr>
+        <tr><td>5</td><td>行功凶险</td><td>行功反噬：这门功法的忌讳与走火之象。</td></tr>
+        <tr><td>档</td><td>四档检定</td><td>通过很多（周天圆满 + 外显异象）、通过（周天成、真元稳）、勉强（行功受阻、反噬露头但压住）、不通过（触发反噬、真元溃散）。事件页 5b 直接调用。</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>句库 <span class="tag">点一档，右上跟着亮</span></h2>
+    <div class="sample" id="library"></div>
+  </section>
+</main>
+</div>
+</div>
+<script src="method-lib.js?v=2"></script>
+<script>
+const names = Object.keys(techniqueBooks);
+const gradeNames = ["通过很多", "通过", "勉强", "不通过"];
+let current = "流光淬脉";
+let grade = "通过很多";
+
+function addPicker(parent, label, list, value, onPick) {
+  const row = document.createElement("div");
+  row.className = "picker";
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = label;
+  const box = document.createElement("div");
+  box.className = "methods";
+  list.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "word";
+    btn.textContent = item;
+    btn.setAttribute("aria-pressed", item === value ? "true" : "false");
+    btn.addEventListener("click", () => onPick(item));
+    box.append(btn);
+  });
+  row.append(name, box);
+  parent.append(row);
+}
+
+function beat(parent, role, text, live, plain) {
+  const p = document.createElement("p");
+  p.className = "beat option";
+  if (!live) p.style.background = "transparent";
+  const chip = document.createElement("span");
+  chip.className = "option-chip" + (plain ? " plain" : "");
+  chip.textContent = role;
+  const body = document.createElement("span");
+  body.textContent = text;
+  p.append(chip, body);
+  parent.append(p);
+}
+
+function render() {
+  const book = techniqueBooks[current];
+  const board = document.querySelector("#showcase");
+  const sheet = document.querySelector("#manuscript");
+  board.replaceChildren();
+  const heading = document.createElement("h2");
+  heading.textContent = "调整";
+  board.append(heading);
+  addPicker(board, "功法", names, current, (name) => {
+    current = name;
+    grade = "通过很多";
+    render();
+  });
+  const attrs = document.createElement("div");
+  attrs.className = "attrs";
+  const sub = document.createElement("h3");
+  sub.textContent = "功法设定";
+  attrs.append(sub);
+  book.attrs.forEach(([key, value]) => {
+    const row = document.createElement("p");
+    row.className = "field";
+    row.innerHTML = "<b>" + key + "</b><span>" + value + "</span>";
+    attrs.append(row);
+  });
+  board.append(attrs);
+
+  sheet.replaceChildren();
+  const title = document.createElement("h2");
+  title.textContent = "功法 · " + current;
+  const prose = document.createElement("div");
+  const h1 = document.createElement("h3");
+  h1.textContent = "功法正文";
+  prose.append(h1);
+  book.lines.forEach((line) => beat(prose, line[0], line[1][0], false, true));
+  const h2 = document.createElement("h3");
+  h2.textContent = "事件检定四档（填入事件页 5b）";
+  prose.append(h2);
+  gradeNames.forEach((name) => beat(prose, name, book.grades[name], name === grade, false));
+  sheet.append(title, prose);
+  paintLibrary();
+}
+
+function paintLibrary() {
+  const book = techniqueBooks[current];
+  const board = document.querySelector("#library");
+  board.replaceChildren();
+  const note = document.createElement("p");
+  note.className = "meta";
+  note.textContent = current + "。前五句写功法本身，后四档供事件页检定调用。点一档，右上对应档位亮起。";
+  board.append(note);
+  book.lines.forEach((line) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "slot";
+    row.innerHTML = "<b>" + line[0] + "</b>" + line[1][0];
+    board.append(row);
+  });
+  gradeNames.forEach((name) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "slot";
+    row.innerHTML = "<b>" + name + "</b>" + book.grades[name];
+    row.classList.toggle("chosen", name === grade);
+    row.addEventListener("click", () => {
+      grade = name;
+      render();
+    });
+    board.append(row);
+  });
+}
+
+render();
+</script>
+</body>
+</html>

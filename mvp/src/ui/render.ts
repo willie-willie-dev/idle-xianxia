@@ -31,12 +31,13 @@ import { storylineBoard } from '../event/storyline.ts';
 import { npcRecentLine } from '../world/roster.ts';
 import { rollWuxing } from '../wuxing/roll.ts';
 import { randomDaoName } from './dao-name.ts';
+import { clearOracle, mountOracle, playOracle } from './oracle.ts';
 import { attachQiField } from './qi-field.ts';
+import { peopleOnPage, stageCast, stageSlots, type StagePerson } from './event-cast.ts';
 import { createSceneStage } from './scene-stage.ts';
 import type { AbsorbSummary, BreakthroughSummary, EventTurn, GameApp, RestSummary } from '../app.ts';
 import {
   POJING_ITEM_ID,
-  PERSONALITY_TIER_LINES,
   PERSONALITY_WORDS,
   findConsumable,
   findTechnique,
@@ -539,6 +540,10 @@ export async function bootstrap(): Promise<void> {
   const storyCallout = el<HTMLElement>('story-callout');
   const btnStoryClose = el<HTMLButtonElement>('btn-story-close');
   const eventStage = createSceneStage(eventStageEl);
+  const eventPortraitSlots = {
+    player: eventStageEl.querySelector<HTMLElement>('.scene-portrait.is-player'),
+    other: eventStageEl.querySelector<HTMLElement>('.scene-portrait.is-other'),
+  };
   const absorbStage = createSceneStage(absorbStageEl);
   const restStage = createSceneStage(restStageEl);
   const breakStage = createSceneStage(breakStageEl);
@@ -1628,6 +1633,7 @@ export async function bootstrap(): Promise<void> {
     | { kind: 'speech' | 'thought'; speaker: string; text: string };
 
   let readerPages: ReaderPage[] = [];
+  let eventCastPeople: StagePerson[] = [];
   let readerIndex = 0;
   /** 故事正文的最后一页。走到这里才放出选项。 */
   let readerGate = 0;
@@ -1659,9 +1665,77 @@ export async function bootstrap(): Promise<void> {
     return readerIndex >= readerPages.length - 1;
   }
 
+  let portraitToken = 0;
+
+  function paintPortraitSlot(
+    slot: HTMLElement | null,
+    shown: { person: StagePerson; speaking: boolean } | undefined,
+    voiced: boolean,
+  ): void {
+    if (slot === null) return;
+    portraitToken += 1;
+    const token = portraitToken;
+    slot.dataset.token = String(token);
+    if (shown === undefined) {
+      slot.classList.add('hidden');
+      slot.classList.remove('is-speaking', 'is-aside');
+      return;
+    }
+    slot.classList.remove('hidden');
+    slot.classList.toggle('is-speaking', voiced && shown.speaking);
+    slot.classList.toggle('is-aside', voiced && !shown.speaking);
+    const name = slot.querySelector<HTMLElement>('.scene-portrait-name');
+    const seal = slot.querySelector<HTMLElement>('.scene-portrait-seal');
+    const img = slot.querySelector<HTMLImageElement>('.scene-portrait-art');
+    if (name !== null) name.textContent = shown.person.name;
+    const sealChar = shown.person.name.trim().slice(0, 1) || '道';
+    if (seal !== null) seal.textContent = sealChar;
+    const setName = shown.person.avatarSet ?? '';
+    const showSeal = (): void => {
+      if (slot.dataset.token !== String(token)) return;
+      img?.classList.add('hidden');
+      seal?.classList.remove('hidden');
+    };
+    const showImage = (src: string): void => {
+      if (slot.dataset.token !== String(token) || img === null) return;
+      img.src = src;
+      img.alt = `${shown.person.name}的半身`;
+      img.classList.remove('hidden');
+      seal?.classList.add('hidden');
+    };
+    if (setName === '' || img === null) {
+      img?.removeAttribute('src');
+      showSeal();
+      return;
+    }
+    const master = `/avatars/${encodeURIComponent(setName)}/${encodeURIComponent('定妆-1.jpg')}`;
+    const normal = `/avatars/${encodeURIComponent(setName)}/1-正常.jpg`;
+    const current = img.getAttribute('src') ?? '';
+    if (!img.classList.contains('hidden') && (current === master || current === normal)) return;
+    showSeal();
+    const probe = new Image();
+    probe.onload = () => showImage(master);
+    probe.onerror = () => {
+      const fallback = new Image();
+      fallback.onload = () => showImage(normal);
+      fallback.onerror = () => showSeal();
+      fallback.src = normal;
+    };
+    probe.src = master;
+  }
+
+  function paintEventCast(page: ReaderPage | undefined): void {
+    const shown = page === undefined ? [] : peopleOnPage(page, eventCastPeople);
+    const slots = stageSlots(shown);
+    const voiced = page !== undefined && page.kind !== 'narration';
+    paintPortraitSlot(eventPortraitSlots.player, slots.player, voiced);
+    paintPortraitSlot(eventPortraitSlots.other, slots.other, voiced);
+  }
+
   function renderReader(): void {
     const page = readerPages[readerIndex];
     clear(eventPage);
+    paintEventCast(page);
     if (page !== undefined) {
       if (page.kind === 'narration') {
         const line = make('p', 'event-narration');
@@ -1683,7 +1757,18 @@ export async function bootstrap(): Promise<void> {
     const showResult = readerPhase === 'result' && readerIndex === readerPages.length - 1;
     eventResult.classList.toggle('hidden', !showResult);
     btnEventContinue.classList.toggle('hidden', !showResult);
-    eventReader.scrollTop = 0;
+    if (showResult && eventResultCheck.classList.contains('oracle')) {
+      const readerBox = eventReader.getBoundingClientRect();
+      const resultBox = eventResult.getBoundingClientRect();
+      eventReader.scrollTop += resultBox.top - readerBox.top;
+      if (eventResultCheck.dataset.played !== '1') {
+        eventResultCheck.dataset.played = '1';
+        playOracle(eventResultCheck);
+      }
+    } else {
+      eventReader.scrollTop = 0;
+      if (!showResult) delete eventResultCheck.dataset.played;
+    }
   }
 
   function readerNext(): void {
@@ -1740,6 +1825,16 @@ export async function bootstrap(): Promise<void> {
     const beats = meeting?.performance ?? event.performance ?? [];
     const face = (text: string) => fillNpcSlot(text.replaceAll('〈grudge〉', grudgeSpeech(relation)), npcName);
     renderEventKind(event);
+    const companyNames = accompanyingCultivators(event, state.character?.npcs);
+    eventCastPeople = stageCast(
+      state.character === null
+        ? null
+        : { name: state.character.name, avatarSet: state.character.avatarSet },
+      companyNames.map((name) => {
+        const npc = state.character?.npcs?.find((item) => item.name === name);
+        return { name, avatarSet: npc?.avatarSet, id: npc?.id };
+      }),
+    );
     eventStageEl.classList.remove('hidden');
     const pages: ReaderPage[] = [];
     for (const text of narrationPages(face(opening))) {
@@ -1880,6 +1975,8 @@ export async function bootstrap(): Promise<void> {
     state.pendingEvent = null;
     state.awaitingChoice = false;
     stopReaderSkip();
+    eventCastPeople = [];
+    paintEventCast(undefined);
     eventStage.stop();
     setEventOpen(false);
     eventResult.classList.add('hidden');
@@ -2419,26 +2516,13 @@ export async function bootstrap(): Promise<void> {
     syncAdventureLock();
   }
 
-  /** 把性格和修为的算式摊在结果里。倍数按原值写，避免 0.25 被收成 0.3。 */
+  /** 性格和修为画成灵纹尺。倍数里的 0.25 在尺的文案里按原值写。 */
   function renderAdventureCheck(check: AdventureCheck | undefined): void {
-    clear(eventResultCheck);
     if (check === undefined) {
-      eventResultCheck.classList.add('hidden');
+      clearOracle(eventResultCheck);
       return;
     }
-    const factor = check.factor === 0.25 ? '0.25' : fmt(check.factor);
-    const lines = [
-      `性格：${check.element} ${check.yangWord} ${fmt(check.yang)} − ${check.yinWord} ${fmt(check.yin)} = ${fmt(check.lean)}`,
-      `掷点：${fmt(check.roll)} − ${fmt(check.lean)} = ${fmt(check.adjusted)}`,
-      `档线：<${PERSONALITY_TIER_LINES.hugeSuccess} 大成 · <${PERSONALITY_TIER_LINES.success} 成功 · <${PERSONALITY_TIER_LINES.failure} 失手 · 其余大败`,
-      `灵气：${fmt(check.baseGain)} × ${factor} = ${fmt(check.gain)} · ${tierLabel(check.tier)}`,
-    ];
-    lines.forEach((line, index) => {
-      const row = make('p', index === lines.length - 1 ? 'is-tier' : '');
-      fillAnnotated(row, line);
-      eventResultCheck.append(row);
-    });
-    eventResultCheck.classList.remove('hidden');
+    mountOracle(eventResultCheck, check);
   }
 
   /** 选完后的结果仍留在弹窗里，锁要等到按下「完成」才解开。 */
