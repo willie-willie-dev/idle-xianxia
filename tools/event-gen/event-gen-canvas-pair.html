@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>事件生成 · 双人</title>
+<title>事件生成</title>
 <style>
   :root {
     --ink: #1c1712;
@@ -77,6 +77,24 @@
     border: 1px solid #8a7048; background: #f3efe4; color: #6b4e2e;
   }
   .beat-body { min-width: 0; }
+  .sent-mark {
+    display: inline-block;
+    margin: 0 4px 0 2px;
+    padding: 0 6px;
+    border: 1px solid #c4b49a;
+    border-radius: 999px;
+    background: #faf6ee;
+    color: #8a7048;
+    font-size: 12px;
+    line-height: 1.6;
+    vertical-align: 1px;
+    white-space: nowrap;
+  }
+  .sent-mark.is-debut {
+    border-color: #2f5d6b;
+    background: #d5e6ea;
+    color: #1e4650;
+  }
   .slot.debut-slot { background: #e4eef0; margin: 0 -16px; padding: 8px 16px; }
   .slot.debut-slot b { color: #1e4650; }
   .beat.option { display: flex; align-items: flex-start; gap: 10px; }
@@ -196,15 +214,15 @@
 </div>
 <div class="lower">
 <header>
-  <h1>事件生成 · 双人</h1>
-  <p class="pages"><a href="event-gen-canvas.html">单人</a><a href="event-gen-canvas-pair.html" aria-current="page">双人</a><a href="place-gen-canvas.html">地点</a><a href="item-gen-canvas.html">物品</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html">功法</a></p>
-  <p class="lead">这一页是主角和一名同行。句子按事情发生的先后排。同来、先到时，人在你到的时候就在，初遇、行为、登场接在到来后面。后到、伏击时，人在你看过这件东西之后才进来。人只出场一次，第 4 段的同行只写看向这件东西和动手。选了赤灵狐，仍走原来那场。右上是拼好的文案。</p>
+  <h1>事件生成</h1>
+  <p class="pages"><a href="event-gen-canvas-pair.html" aria-current="page">事件</a><a href="place-gen-canvas.html">奇遇</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html">功法</a></p>
+  <p class="lead">左上先选地点、区域、奇遇和实体。同行里选「单人」，样品只有主角。选了一个名字，才写下这名同行。样品先写附近一两句，再写实体的四个特点，最后是检定。有同行时，同来、先到的人在你到的时候就在；后到、伏击的人在你看过这件东西之后才进来。人只出场一次。右上是拼好的文案。</p>
   <ol class="rail" id="rail"></ol>
   <p class="rule">后一槽只用前面已经出现的东西。奇物名字不早于第 3 段。灵气不早于第 4 段。叙述始终是「你」。</p>
 </header>
 <main>
   <section id="inputs">
-    <h2>三个输入 <span class="tag settled">已定</span></h2>
+    <h2>四个输入 <span class="tag settled">已定</span></h2>
     <div class="inputs" id="input-board"></div>
   </section>
   <section id="segments">
@@ -231,27 +249,28 @@
 </div>
 </div>
 <script src="place-item-lib.js?v=2"></script>
+<script src="event-place-lib.js?v=21"></script>
 <script src="method-lib.js?v=2"></script>
 <script src="person-lib.js?v=2"></script>
 <script>
 const flow = ["输入", "有限分支", "六段句槽", "按序拼接", "按槽润色", "入库"];
 const inputs = [
   { title: "人物", fields: [
-    ["谁", "主角 + 一名同行"],
+    ["谁", "同行选单人，就只有主角。选了名字，才是主角和这名同行。"],
     ["境界", "炼气 / 筑基 / 金丹"],
     ["阶位", "前期 / 中期 / 后期"],
     ["自己的性格", "十词之一，不含检定，只进第 4 段的初步反应。"],
     ["性格", "十词里抽一个，生成时定死"],
     ["关系", "生人 / 熟识 / 朋友 / 同门 / 仇 / 恩情。生人不叫名字。仇、恩情再选一条原因。"],
-    ["同行", "名字填进〈同行〉。生人仍称那人。"],
+    ["同行", "单人，或一个名字。名字填进〈同行〉。生人仍称那人。"],
     ["初遇", "同来 / 先到 / 后到 / 伏击。各一句。"],
     ["两人", "行为：合作 / 争抢 / 谦让。谦让再选让给你或让给对方。结果：分享 / 回给。回给再选给你或给对方。各写三到四句，句里有双方。"]
   ]},
-  { title: "地点", fields: [["灵地", "金脉 / 青林 / 灵泉 / 火山 / 厚土 / 空寂 / 混沌"]] },
-  { title: "奇遇实体", fields: [
-    ["种类", "物品 / 灵气 / 灵兽 / ……"],
-    ["这一条", "目录中的名字"],
-    ["这一场面", "该实体自己的一个场面"]
+  { title: "地点", fields: [["灵地", "火山 / 金脉 / 青林 / 灵泉 / 厚土 / 空寂 / 混沌"]] },
+  { title: "区域", fields: [["这一处", "地点里的一块近处。奇遇挂在这里。"]] },
+  { title: "奇遇", fields: [
+    ["种类", "灵气 / 物品 / 灵兽"],
+    ["这一条", "这一区域里的实体"]
   ]}
 ];
 const segments = [
@@ -291,7 +310,7 @@ const rows = [
   ["土", "厚德", "吝啬"]
 ];
 const branches = [
-  { name: "地点", set: "金脉、青林、灵泉、火山、厚土、空寂、混沌", slots: ["1a 触感", "1b 声色"] },
+  { name: "地图", set: "随奇遇实体落在金脉、青林、灵泉、火山、厚土、空寂、混沌", slots: ["1a 触感", "1b 声色"] },
   { name: "主角属性", set: "炼气 / 筑基 / 金丹 × 前期 / 中期 / 后期", slots: ["2a 到来"] },
   { name: "性格", set: "十词里抽一个，决定用户的功法在这场怎么运", slots: ["5a 选项", "6a 做法落地", "6c 灵气去向"] },
   { name: "自己的性格", set: "十词之一，是主角自己的，不是本条检定", slots: ["4d 性格初应", "行为"] },
@@ -310,8 +329,11 @@ const causes = {
   恩情: ["你从毒瘴里把对方拖出来的那回", "你分出的那半颗续命丹", "你在门外替对方挡过的一剑", "你留下的那卷残经"]
 };
 let cause = "";
-const companionNames = ["〈同行〉", "方迟", "晚照", "闻砚", "石南", "青渚", "阿禾"];
-let companionName = "〈同行〉";
+const companionNames = ["单人", "〈同行〉", "方迟", "晚照", "闻砚", "石南", "青渚", "阿禾"];
+let companionName = "单人";
+function isSolo() {
+  return companionName === "单人";
+}
 const meetingNames = ["同来", "先到", "后到", "伏击"];
 let meeting = "后到";
 const meetingLines = {
@@ -442,9 +464,58 @@ function jointLabel(kind) {
   if (kind === "act") return pairAct === "谦让" ? "谦让给" + yieldTo : pairAct;
   return pairEnd === "回给" ? "回给" + giveTo : pairEnd;
 }
+const lands = ["火山", "金脉", "青林", "灵泉", "厚土", "空寂", "混沌"];
 let placeName = "火山";
+let regionName = "热泉石沿";
 let itemName = "赤灵狐";
 const itemNames = ["赤灵狐"].concat(Object.keys(items));
+const encounterKinds = ["灵气", "物品", "灵兽"];
+let encounterKind = "灵兽";
+let encounterName = "赤灵狐";
+function regionRows() {
+  return (typeof eventPlaces === "undefined" ? [] : eventPlaces).filter((row) => row.kind === "灵气" && row.land === placeName && row.attributes);
+}
+function currentRegion() {
+  return regionRows().find((row) => row.name === regionName) || regionRows()[0] || null;
+}
+const nearbyModes = ["直接", "绕一笔", "现身"];
+let nearbyMode = "直接";
+function localeText() {
+  const row = currentEncounter();
+  const lines = row && row["附近"] ? row["附近"] : [];
+  const hit = lines.find((line) => line.mode === nearbyMode) || lines[0];
+  return hit ? hit.text : "";
+}
+function encounterRows(kind) {
+  return (typeof eventPlaces === "undefined" ? [] : eventPlaces).filter((row) => row.kind === kind && row.attributes && row.land === placeName);
+}
+function currentEncounter() {
+  return encounterRows(encounterKind).find((row) => row.name === encounterName) || encounterRows(encounterKind)[0] || null;
+}
+function applyEncounter() {
+  const region = currentRegion();
+  if (region) regionName = region.name;
+  const row = currentEncounter();
+  if (!row) return;
+  encounterName = row.name;
+  itemName = row.name;
+}
+function setPlace(name) {
+  placeName = name;
+  regionName = (regionRows()[0] || {}).name || "";
+  const rows = encounterRows(encounterKind);
+  if (!rows.some((row) => row.name === encounterName)) {
+    const preferred = encounterKind === "灵兽" ? rows.find((row) => row.name === "赤灵狐") : null;
+    encounterName = (preferred || rows[0] || {}).name || "";
+  }
+  applyEncounter();
+}
+function encounterSentence(pos) {
+  const row = currentEncounter();
+  const sentences = row && row.methods && row.methods[0] ? row.methods[0].sentences : [];
+  const hit = sentences.find((sentence) => sentence.pos === pos);
+  return hit ? hit.text : "";
+}
 const itemImage = {
   火折: "一支木折，一头焦黑，另一头还是干木色",
   冷面玉简: "一片薄玉，青白色，一边已经裂开一道缝",
@@ -1557,7 +1628,8 @@ function paintSample() {
   const meta = document.createElement("p");
   meta.className = "meta";
   const causeNote = causes[relation] ? "。" + (relation === "仇" ? "仇因" : "恩情") + " " + cause : "";
-  meta.textContent = "地点 " + placeName + " · " + places[placeName].spot + "。奇遇 " + itemName + "。关系 " + relation + causeNote + "。检定的空填入功法「" + methodName + "」。十个词各有一种运法，四档都是这门功法运成了多少。地点进第 1、2 段，物品进第 3 段。同来、先到的初遇接在到来后，后到、伏击的初遇接在第 4 段。见物、动手随关系换，事后写在 6a 后面。";
+  const whoNote = isSolo() ? "同行 单人。" : "同行 " + companionName + "。关系 " + relation + causeNote + "。";
+  meta.textContent = "地点 " + placeName + "。区域 " + regionName + "。奇遇 " + encounterKind + " · " + encounterName + "。附近用「" + nearbyMode + "」。先写附近，再写实体。" + whoNote + "检定的空填入功法「" + methodName + "」。";
   board.append(meta);
   sample.slots.forEach(([title, rows, extra]) => {
     const block = document.createElement("div");
@@ -1836,18 +1908,28 @@ function paintSplices(block, extra, word) {
   });
 }
 
+function eventRecord(land, spot) {
+  return (typeof eventPlaces === "undefined" ? [] : eventPlaces).find((place) =>
+    place.land === land && place.spots.indexOf(spot) >= 0) || null;
+}
+
+function eventWonders(land, spot) {
+  const found = eventRecord(land, spot);
+  return found ? found["奇景"] : [];
+}
+
+function eventChain(land, spot) {
+  const found = eventRecord(land, spot);
+  const method = found && found.methods && found.methods[0];
+  return method ? method.sentences : [];
+}
+
 function slotText(name) {
-  const place = places[placeName];
-  if (!foxSample()) {
-    if (name === "1a 触感") return lineByRole(place.lines, "描述", 0);
-    if (name === "1b 声色") return lineByRole(place.lines, "描述", 1) + lineByRole(place.lines, "奇景", 0);
-    if (name === "2a 到来") return lineByRole(place.lines, "落点", 0);
-  }
-  if (itemName !== "赤灵狐") {
-    const thing = items[itemName];
-    if (name === "3a 初见") return lineByRole(thing.lines, "描述", 0) + lineByRole(thing.lines, "描述", 1);
-    if (name === "3b 异相") return lineByRole(thing.lines, "普通", 0) + lineByRole(thing.lines, "奇景", 0);
-  }
+  if (name === "1a 触感") return encounterSentence(1);
+  if (name === "1b 声色") return encounterSentence(2);
+  if (name === "2a 到来") return encounterSentence(3);
+  if (name === "3a 初见") return encounterSentence(3);
+  if (name === "3b 异相") return encounterSentence(4);
   for (const [, rows] of sample.slots) {
     const hit = rows.find(([label]) => label === name);
     if (hit) return hit[1];
@@ -1880,6 +1962,62 @@ function addBeat(parent, text, live, label) {
   parent.append(p);
 }
 
+const SECTION_LABEL = {
+  "near": "附近",
+  "1": "1 地方",
+  "2": "2 到来",
+  "3": "3 初见",
+  "4": "4 反应",
+  "5": "5 检定",
+  "6": "6 结果"
+};
+
+function sectionKey(label) {
+  if (nearbyModes.includes(label)) return "near";
+  const num = /^(\d)/.exec(label);
+  if (num) return num[1];
+  if (label === "初遇" || label.startsWith("行为 ·") || label === "登场") {
+    return meeting === "同来" || meeting === "先到" ? "2" : "4";
+  }
+  if (label.startsWith("行为·")) return "4";
+  if (label === "落点") return "5";
+  if (label === "事后" || label.startsWith("结果·")) return "6";
+  return "";
+}
+
+function addSection(parent, label, beats) {
+  const p = document.createElement("p");
+  p.className = "beat tagged";
+  const mark = document.createElement("span");
+  mark.className = "type-chip";
+  mark.textContent = label;
+  const body = document.createElement("span");
+  body.className = "beat-body";
+  beats.forEach((beat) => {
+    const debut = beat[2] === "登场";
+    const tag = document.createElement("span");
+    tag.className = "sent-mark" + (debut ? " is-debut" : "");
+    tag.textContent = beat[2];
+    body.append(tag, document.createTextNode(beat[0]));
+  });
+  p.append(mark, body);
+  parent.append(p);
+}
+
+function paintExpression(parent, beats) {
+  const groups = [];
+  beats.forEach((beat) => {
+    const key = sectionKey(beat[2]);
+    const last = groups[groups.length - 1];
+    if (key && last && last.key === key) last.beats.push(beat);
+    else groups.push({ key, beats: [beat] });
+  });
+  groups.forEach((group) => {
+    const label = group.key ? SECTION_LABEL[group.key] : group.beats[0][2];
+    addSection(parent, label, group.beats);
+  });
+}
+
 const personalityWords = rows.flatMap(([, yang, yin]) => [yang, yin]);
 
 function addPicker(parent, label, names, current, onPick, sub) {
@@ -1907,18 +2045,42 @@ function renderShowcase() {
   const board = document.querySelector("#showcase");
   const sheet = document.querySelector("#manuscript");
   const check = currentCheck();
-  const tier = check ? check.tiers.find((item) => item.name === tierName) : null;
   board.replaceChildren();
   const controls = document.createElement("h2");
   controls.textContent = "调整";
   board.append(controls);
-  addPicker(board, "地点", Object.keys(places), placeName, (name) => {
-    placeName = name;
+  addPicker(board, "地点", lands, placeName, (name) => {
+    setPlace(name);
     paintSample();
     renderShowcase();
   });
-  addPicker(board, "物品", itemNames, itemName, (name) => {
-    itemName = name;
+  addPicker(board, "区域", regionRows().map((row) => row.name), regionName, (name) => {
+    regionName = name;
+    paintSample();
+    renderShowcase();
+  });
+  addPicker(board, "奇遇", encounterKinds, encounterKind, (name) => {
+    encounterKind = name;
+    const rows = encounterRows(name);
+    const preferred = name === "灵兽" ? rows.find((row) => row.name === "赤灵狐") : null;
+    encounterName = (preferred || rows[0] || {}).name || "";
+    applyEncounter();
+    paintSample();
+    renderShowcase();
+  });
+  addPicker(board, "实体", encounterRows(encounterKind).map((row) => row.name), encounterName, (name) => {
+    encounterName = name;
+    applyEncounter();
+    paintSample();
+    renderShowcase();
+  });
+  addPicker(board, "附近", nearbyModes, nearbyMode, (name) => {
+    nearbyMode = name;
+    paintSample();
+    renderShowcase();
+  });
+  addPicker(board, "同行", companionNames, companionName, (name) => {
+    companionName = name;
     paintSample();
     renderShowcase();
   });
@@ -1940,127 +2102,92 @@ function renderShowcase() {
     document.querySelector("#picked-note").textContent = "检定抽中「" + word + "」。通过与不通过都挂在这个词自己的行动上。";
     renderShowcase();
   });
-  addPicker(board, "关系", relationNames, relation, (name) => {
-    setRelation(name);
-    paintSample();
-    renderShowcase();
-  });
-  if (causes[relation]) {
-    addPicker(board, relation === "仇" ? "仇因" : "恩情", causes[relation], cause, (item) => {
-      cause = item;
+  if (!isSolo()) {
+    addPicker(board, "关系", relationNames, relation, (name) => {
+      setRelation(name);
+      paintSample();
+      renderShowcase();
+    });
+    if (causes[relation]) {
+      addPicker(board, relation === "仇" ? "仇因" : "恩情", causes[relation], cause, (item) => {
+        cause = item;
+        paintSample();
+        renderShowcase();
+      }, true);
+    }
+    addPicker(board, "初遇", meetingNames, meeting, (name) => {
+      meeting = name;
       paintSample();
       renderShowcase();
     }, true);
-  }
-  addPicker(board, "同行", companionNames, companionName, (name) => {
-    companionName = name;
-    paintSample();
-    renderShowcase();
-  }, true);
-  addPicker(board, "初遇", meetingNames, meeting, (name) => {
-    meeting = name;
-    paintSample();
-    renderShowcase();
-  }, true);
-  addPicker(board, "行为", meetActsFor(relation), meetAct, (name) => {
-    meetAct = name;
-    paintSample();
-    renderShowcase();
-  }, true);
-  addPicker(board, "行为", pairActNames, pairAct, (name) => {
-    pairAct = name;
-    paintSample();
-    renderShowcase();
-  }, true);
-  if (pairAct === "谦让") {
-    addPicker(board, "让给", personSides, yieldTo, (name) => {
-      yieldTo = name;
+    addPicker(board, "行为", meetActsFor(relation), meetAct, (name) => {
+      meetAct = name;
       paintSample();
       renderShowcase();
     }, true);
-  }
-  addPicker(board, "结果", pairEndNames, pairEnd, (name) => {
-    pairEnd = name;
-    paintSample();
-    renderShowcase();
-  }, true);
-  if (pairEnd === "回给") {
-    addPicker(board, "回给", personSides, giveTo, (name) => {
-      giveTo = name;
+    addPicker(board, "行为", pairActNames, pairAct, (name) => {
+      pairAct = name;
       paintSample();
       renderShowcase();
     }, true);
+    if (pairAct === "谦让") {
+      addPicker(board, "让给", personSides, yieldTo, (name) => {
+        yieldTo = name;
+        paintSample();
+        renderShowcase();
+      }, true);
+    }
+    addPicker(board, "结果", pairEndNames, pairEnd, (name) => {
+      pairEnd = name;
+      paintSample();
+      renderShowcase();
+    }, true);
+    if (pairEnd === "回给") {
+      addPicker(board, "回给", personSides, giveTo, (name) => {
+        giveTo = name;
+        paintSample();
+        renderShowcase();
+      }, true);
+    }
   }
   const prose = document.createElement("div");
-  const meetLine = foxSample() ? meetingLines[meeting] : meetingTemplates[meeting];
+  const meetLine = meetingTemplates[meeting];
   const debut = debutText();
-  const itemMode = itemName !== "赤灵狐";
   const meetEarly = meeting === "同来" || meeting === "先到";
   const beats = [];
   const push = (text, live, label) => { if (text) beats.push([text, live, label]); };
   const ord = "一二三四";
-  if (foxSample()) {
-    push(slotText("1a 触感"), false, "1a 触感");
-    push(slotText("1b 声色"), false, "1b 声色");
-    push(slotText("2a 到来"), false, "2a 到来");
-  } else {
-    const place = places[placeName];
-    push(lineByRole(place.lines, "描述", 0), false, "1a 触感");
-    push(lineByRole(place.lines, "描述", 1), false, "1b 声色");
-    push(lineByRole(place.lines, "奇景", 0), false, "1b 奇景");
-    push(lineByRole(place.lines, "落点", 0), false, "2a 到来");
-  }
-  const pushMeet = () => {
-    push(fillScene(meetLine), true, "初遇");
-    push(fillCause(meetActs[meetAct][ownWord]), true, "行为 · " + meetAct);
-    if (debut) push(debut, false, "登场");
+  const chain = [1, 2, 3, 4].map((pos) => ({ pos, text: encounterSentence(pos) })).filter((sentence) => sentence.text);
+  const sceneLines = (kind) => {
+    const book = kind === "act" ? jointAct : jointEnd;
+    return book.plain[jointKey(kind)].map((line) => fillScene(line));
   };
-  const body = slotText("2b 身体");
-  if (meetEarly) {
-    pushMeet();
-    push(body.startsWith("你") ? body : "你" + body, false, "2b 身体");
-  } else {
-    push(body, false, "2b 身体");
-  }
-  if (itemMode) {
-    const thing = items[itemName];
-    push(itemFirstSight(), false, "3a 初见");
-    push(lineByRole(thing.lines, "描述", 1), false, "3a 描述");
-    push(lineByRole(thing.lines, "普通", 0), false, "3b 普通");
-    push(lineByRole(thing.lines, "奇景", 0), false, "3b 奇景");
-  } else {
-    push(slotText("3a 初见"), false, "3a 初见");
-    push(slotText("3b 异相"), false, "3b 异相");
-    push(slotText("4d " + ownWord), true, "4d 性格初应");
-    push(slotText("4c 识破"), false, "4c 识破");
-  }
-  if (!meetEarly) pushMeet();
-  if (itemMode) {
+  if (localeText()) push(localeText(), false, nearbyMode);
+  chain.forEach((sentence) => push(sentence.text, false, "1 " + "一二三四"[sentence.pos - 1]));
+  if (!isSolo()) {
+    const pushMeet = () => {
+      push(fillScene(meetLine), true, "初遇");
+      push(fillCause(meetActs[meetAct][ownWord]), true, "行为 · " + meetAct);
+      if (debut) push(debut, false, "登场");
+    };
+    const body = slotText("2b 身体");
+    if (meetEarly) {
+      pushMeet();
+      push(body.startsWith("你") ? body : "你" + body, false, "2b 身体");
+    } else {
+      push(body, false, "2b 身体");
+    }
+    if (!meetEarly) pushMeet();
     push(fillScene(itemCompany[relation].appear), true, "4e 同行见物");
     push(fillScene(itemCompany[relation].act), true, "4f 同行动手");
-  } else {
-    push(fillWho(company[relation].appear), true, "4e 同行见物");
-    push(fillWho(company[relation].act), true, "4f 同行动手");
+    sceneLines("act").forEach((line, index) => push(line, true, "行为·" + ord[index]));
   }
-  beats.forEach(([text, live, label]) => addBeat(prose, text, live, label));
-  jointLines("act").forEach((line, index) => addBeat(prose, line, true, "行为·" + ord[index]));
-  if (itemMode) {
-    if (check) addBeat(prose, degreeText(tierName), true, "5b 分档");
-    addBeat(prose, lineByRole(items[itemName].lines, "落点", 0), true, "落点");
-  } else if (check) {
-    addBeat(prose, fillWho(pairActions[picked] || check.action), true, "5a 选项");
-    addBeat(prose, degreeText(tierName), true, "5b 分档");
-    addBeat(prose, fillWho(tier.a[splicePick.a]), true, "6a 做法落地");
-    addBeat(prose, fillWho(aftermath[relation][tierName]), true, "事后");
-    addBeat(prose, fillWho(tier.b[splicePick.b]), true, "6b 奇物下落");
-    addBeat(prose, fillWho(tier.c[splicePick.c]), true, "6c 灵气去向");
-  } else {
-    addBeat(prose, "样例还没写这个词自己的行动。通过与不通过要挂在那件行动上。", true, "5a 选项");
-  }
-  jointLines("end").forEach((line, index) => addBeat(prose, line, true, "结果·" + ord[index]));
+  if (check) push(degreeText(tierName), true, "5b 分档");
+  if (!isSolo()) sceneLines("end").forEach((line, index) => push(line, true, "结果·" + ord[index]));
+  paintExpression(prose, beats);
   sheet.replaceChildren();
   const title = document.createElement("h2");
-  title.textContent = "样品 · " + placeName + " · " + places[placeName].spot + " · " + itemName + " · 双人";
+  title.textContent = "样品 · " + placeName + " · " + regionName + " · " + encounterKind + " · " + encounterName + " · " + companionName;
   sheet.append(title, prose);
   document.querySelectorAll("[data-own]").forEach((row) => {
     row.classList.toggle("chosen", row.dataset.own === ownWord);

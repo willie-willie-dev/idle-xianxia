@@ -1651,6 +1651,18 @@ export async function bootstrap(): Promise<void> {
     return parts.length > 0 ? parts : [trimmed];
   }
 
+  function storyFromSlots(
+    slots: readonly { label: string; text: string; phase?: string }[] | undefined,
+    override: readonly { label: string; text: string; phase?: string }[] | undefined,
+  ): { label: string; text: string }[] {
+    const base = slots ?? [];
+    if (base.length === 0) return [];
+    const map = new Map((override ?? []).map((slot) => [slot.label, slot]));
+    return base
+      .filter((slot) => (slot.phase ?? 'story') === 'story')
+      .map((slot) => map.get(slot.label) ?? slot);
+  }
+
   function stopReaderSkip(): void {
     if (readerTimer !== 0) window.clearInterval(readerTimer);
     readerTimer = 0;
@@ -1823,6 +1835,7 @@ export async function bootstrap(): Promise<void> {
       ? event.lead + meeting.tail
       : (event.background ?? event.text);
     const beats = meeting?.performance ?? event.performance ?? [];
+    const storySlots = storyFromSlots(event.slots, meeting?.slots);
     const face = (text: string) => fillNpcSlot(text.replaceAll('〈grudge〉', grudgeSpeech(relation)), npcName);
     renderEventKind(event);
     const companyNames = accompanyingCultivators(event, state.character?.npcs);
@@ -1837,20 +1850,28 @@ export async function bootstrap(): Promise<void> {
     );
     eventStageEl.classList.remove('hidden');
     const pages: ReaderPage[] = [];
-    for (const text of narrationPages(face(opening))) {
-      pages.push({ kind: 'narration', text });
-    }
     const spoken = event.together === true;
-    for (const beat of beats) {
-      for (const text of narrationPages(face(beat.action))) {
+    if (storySlots.length > 0) {
+      for (const slot of storySlots) {
+        for (const text of narrationPages(face(slot.text))) {
+          pages.push({ kind: 'narration', text });
+        }
+      }
+    } else {
+      for (const text of narrationPages(face(opening))) {
         pages.push({ kind: 'narration', text });
       }
-      for (const line of beat.lines) {
-        pages.push({
-          kind: spoken ? 'speech' : 'thought',
-          speaker: face(line.speaker),
-          text: face(line.text),
-        });
+      for (const beat of beats) {
+        for (const text of narrationPages(face(beat.action))) {
+          pages.push({ kind: 'narration', text });
+        }
+        for (const line of beat.lines) {
+          pages.push({
+            kind: spoken ? 'speech' : 'thought',
+            speaker: face(line.speaker),
+            text: face(line.text),
+          });
+        }
       }
     }
     if (pages.length === 0) pages.push({ kind: 'narration', text: '……' });

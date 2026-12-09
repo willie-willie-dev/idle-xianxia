@@ -32,6 +32,7 @@ const PAGES = [
   ['npcs', '同世'],
   ['characters', '角色'],
   ['events', '事件'],
+  ['tune', '调整'],
   ['system', '系统'],
 ];
 
@@ -204,6 +205,7 @@ async function showPage(page) {
     else if (page === 'npcs') await renderNpcs();
     else if (page === 'characters') await renderCharacters();
     else if (page === 'events') await renderEvents();
+    else if (page === 'tune') renderTune();
     else await renderSystem();
     if (page === 'avatars' || page === 'world' || page === 'npcs') startPoll();
     else stopPoll();
@@ -501,7 +503,23 @@ function castNpc() {
   return rows.find((row) => row.key === key) || null;
 }
 
+function storySlotRows(event, kind, person) {
+  const slots = Array.isArray(event.slots) ? event.slots : [];
+  const story = slots.filter((slot) => (slot.phase || 'story') === 'story' && slot.text);
+  if (!story.length) return [];
+  const meeting = event.meetings && event.meetings[kind || 'stranger'];
+  const override = new Map(((meeting && meeting.slots) || []).map((slot) => [slot.label, slot]));
+  const name = person && person.name;
+  const grudge = kind === 'grudge' ? SAMPLE_GRUDGE : '';
+  return story.map((slot) => {
+    const chosen = override.get(slot.label) || slot;
+    return { label: chosen.label || slot.label, text: faceSlot(chosen.text, name, grudge) };
+  });
+}
+
 function storyPages(event, kind, person) {
+  const rows = storySlotRows(event, kind, person);
+  if (rows.length) return rows.map((row) => ({ kind: 'narration', text: row.text, label: row.label }));
   const name = person && person.name;
   const spoken = event.together === true;
   const meeting = event.meetings && event.meetings[kind || 'stranger'];
@@ -659,9 +677,60 @@ function resultFacts(event, word, tier) {
   return { response, gain, stamina, element, words, roll, factorText, base, tierName };
 }
 
+const PERSON_SLOT = /^(初遇|行为|登场|4e|4f)/;
+
+function paintBreak() {
+  const host = document.querySelector('#event-break');
+  const reader = document.querySelector('#play-reader');
+  const event = state.eventDetail;
+  const play = state.play;
+  if (!host || !event || !play) return;
+  const kind = play.relation || 'stranger';
+  const rows = storySlotRows(event, kind, castNpc());
+  host.hidden = rows.length === 0;
+  if (reader) reader.classList.toggle('hidden', rows.length > 0);
+  host.textContent = '';
+  if (!rows.length) return;
+  const inputs = event.inputs || {};
+  const bits = [inputs.place, inputs.spot, inputs.item, inputs.technique, inputs.person, inputs.meeting, inputs.ownWord, inputs.relation].filter(Boolean);
+  if (bits.length) {
+    const line = document.createElement('p');
+    line.className = 'break-inputs';
+    line.textContent = bits.join(' · ');
+    host.append(line);
+  }
+  const tierName = (PLAY_TIERS.find((row) => row[0] === play.tier) || [play.tier, play.tier])[1];
+  const name = castNpc() && castNpc().name;
+  rows.forEach((row) => addBreakBeat(host, row.label, row.text, PERSON_SLOT.test(row.label)));
+  (event.options || []).forEach((option) => {
+    const response = (event.responses || []).find((item) => option.text && item.word && String(option.text).includes(item.word));
+    const word = response ? response.word : '选项';
+    const live = Boolean(response && response.element === play.root);
+    addBreakBeat(host, '选项 · ' + word, faceSlot(option.text || '', name), live);
+    const result = response && response.results ? response.results[play.tier] : null;
+    const outcome = result && result.text ? result.text : (option.outcome || '');
+    if (outcome) addBreakBeat(host, '结果 · ' + word + ' · ' + tierName, faceSlot(outcome, name), live);
+  });
+}
+
+function addBreakBeat(parent, label, text, live) {
+  const row = document.createElement('p');
+  const debut = label === '登场';
+  row.className = 'beat-row' + (debut ? ' is-debut' : '') + (live && !debut ? ' is-live' : '');
+  const chip = document.createElement('span');
+  chip.className = 'beat-chip' + (debut ? ' is-debut' : '');
+  chip.textContent = label;
+  const body = document.createElement('span');
+  body.className = 'beat-body';
+  body.textContent = text;
+  row.append(chip, body);
+  parent.append(row);
+}
+
 function paintReader() {
   const event = state.eventDetail;
   const play = state.play;
+  paintBreak();
   const pageNode = document.querySelector('#play-page');
   if (!event || !play || !pageNode) return;
   const pages = playPages();
@@ -792,7 +861,7 @@ async function renderEvents() {
     '<select id="realm-filter"><option value="">全部境界</option>' + realms.map((realm) =>
       '<option value="' + esc(realm) + '"' + (state.realmFilter === realm ? ' selected' : '') + '>' + esc(realm) + '</option>').join('') +
     '</select><span class="hint">' + filtered.length + ' / ' + state.events.length + '</span></div>' +
-    '<p class="hint">点一行，右边按游戏里的翻页把这场演完。</p>' +
+    '<p class="hint">点一行，右边按句槽把这场拆开。</p>' +
     '<table><thead><tr><th>标题</th><th>出场</th><th>境界</th><th>阶段</th><th>灵地</th><th>覆盖</th></tr></thead><tbody>' +
     filtered.map((event) => '<tr class="' + (event.id === state.eventId ? 'selected' : '') + '" data-action="pick-event" data-id="' + esc(event.id) + '"><td>' +
       esc(event.title) + '</td><td>' + (event.together ? '双人' : '单人') + '</td><td>' + esc(event.realm) + '</td><td>' + esc(event.stage) +
@@ -827,7 +896,12 @@ async function loadEvent(id) {
   const keepRoot = state.play && state.play.root;
   const keepTier = state.play && state.play.tier;
   const relation = (state.play && state.play.relation) || 'stranger';
-  const npcKey = (state.play && state.play.npcKey) || '';
+  let npcKey = (state.play && state.play.npcKey) || '';
+  if (!npcKey && state.eventDetail.together && state.eventDetail.inputs && state.world) {
+    const person = state.eventDetail.inputs.person;
+    const hit = (state.world.npcs || []).find((row) => row.name === person);
+    if (hit) npcKey = hit.key;
+  }
   state.play = { npcKey };
   const story = storyPages(state.eventDetail, relation, castNpc());
   state.play = {
@@ -877,7 +951,8 @@ function paintEvent() {
     '<div class="play-axes">' + (place ? '<span>' + esc(place) + '</span>' : '') + (company ? '<span>' + esc(company) + '</span>' : '') +
     '<span>' + esc(event.realm) + ' · ' + esc(event.stage) + '</span><span>' + (event.together ? '双人' : '单人') + '</span></div>' +
     '<p class="hint">' + esc(event.id) + '</p></div>' +
-    '<div class="play-reader"><div id="play-scroll"><div id="play-page" data-action="reader-next"></div>' +
+    '<div id="event-break" class="event-break"></div>' +
+    '<div class="play-reader" id="play-reader"><div id="play-scroll"><div id="play-page" data-action="reader-next"></div>' +
     '<div id="play-options"></div><div id="play-result" class="hidden"></div></div>' +
     '<div class="play-bar"><span id="play-hint" class="play-hint">点击继续</span>' +
     '<button type="button" id="play-prev" class="btn secondary" data-action="reader-prev">上一段</button>' +
@@ -1063,6 +1138,11 @@ function paintNpcs() {
     esc(data.styleLabel || '写实') + '」生成。标成随行的五人，会跟着新角色一起走。</p>' +
     (jobs ? '<ul class="job-list">' + jobs + '</ul>' : '') +
     '</div><div class="world-grid">' + cards + '</div></div>';
+}
+
+function renderTune() {
+  document.querySelector('#view').innerHTML =
+    '<iframe class="tune-frame" title="调整" src="/admin/tune/event-gen-canvas-pair.html"></iframe>';
 }
 
 async function renderSystem() {

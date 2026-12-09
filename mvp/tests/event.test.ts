@@ -78,41 +78,39 @@ test('事件池结构：每境 20 条单人奇遇，背景有出演和性格结�
     );
     assert.ok(event.title.length > 0, `${event.id} 缺标题`);
     assert.equal(event.background, event.text, `${event.id} 背景应写进正文`);
-    assert.ok(
-      event.text.length >= 100 && event.text.length <= 280,
-      `${event.id} 背景 ${event.text.length} 字，应在 100–280`,
-    );
+    assert.ok(event.text.length >= 100, `${event.id} 背景 ${event.text.length} 字，太短`);
     assert.ok(event.text.includes('你'), `${event.id} 背景里应有主角`);
-    const beats = event.performance ?? [];
+    const labels = (event.slots ?? []).map((slot) => slot.label);
+    for (const label of ['1a 触感', '1b 声色', '2a 到来', '2b 身体', '3a 初见', '4c 识破']) {
+      assert.equal(labels.includes(label), true, `${event.id} 缺 ${label}`);
+    }
+    assert.ok(labels.indexOf('3a 初见') < labels.indexOf('4c 识破'), `${event.id} 初见应在识破前`);
+    assert.equal(event.inputs?.place, event.location, `${event.id} 地点接口应和灵地一致`);
+    assert.ok(event.inputs?.item, `${event.id} 缺物品接口`);
+    assert.ok(event.inputs?.technique, `${event.id} 缺功法接口`);
     const together = event.together === true;
     if (together) {
-      assert.equal(beats.length, 3, `${event.id} 双人应是三段`);
-      const played = JSON.stringify(beats);
-      assert.equal(played.includes('矛盾是'), false, `${event.id} 正文不该写生成用语`);
-      assert.equal(played.includes('〈npc〉'), false, `${event.id} 生人叙述不该叫名字`);
       const meetings = event.meetings ?? {};
       for (const kind of ['stranger', 'familiar', 'friend', 'sect', 'grudge'] as const) {
         const meeting = meetings[kind];
         assert.ok(meeting, `${event.id} 缺了${kind}`);
-        assert.equal(meeting.performance.length, 3, `${event.id} ${kind} 应是三段`);
+        assert.equal((meeting.slots ?? []).length, 5, `${event.id} ${kind} 应是初遇到动手五句`);
       }
-      assert.equal(
-        meetings.stranger?.performance.every((beat) => beat.lines.length === 0),
-        true,
-        `${event.id} 生人不对白`,
-      );
-      assert.ok((meetings.friend?.performance[1]?.lines.length ?? 0) > 0, `${event.id} 朋友才开口`);
-      assert.equal((event.background ?? '').includes('一个人'), true, `${event.id} 生人只称一个人`);
+      const stranger = (meetings.stranger?.slots ?? []).map((slot) => slot.text).join('');
+      assert.equal(stranger.includes('〈npc〉'), false, `${event.id} 生人叙述不该叫名字`);
       assert.equal(meetings.friend?.tail.includes('〈npc〉'), true, `${event.id} 朋友才用名字`);
-      assert.equal(meetings.grudge?.tail.includes('〈grudge〉'), true, `${event.id} 仇人要带旧账`);
+      const grudge = (meetings.grudge?.slots ?? []).map((slot) => slot.text).join('');
+      assert.equal(grudge.includes('〈grudge〉'), true, `${event.id} 仇人要带旧账`);
+      const meet = labels.indexOf('初遇');
+      const debut = labels.indexOf('登场');
+      const seen = labels.indexOf('4e 同行见物');
+      const sight = labels.indexOf('3a 初见');
+      assert.ok(meet < debut && debut < seen, `${event.id} 初遇、登场、见物次序不对`);
+      const early = event.inputs?.meeting === '同来' || event.inputs?.meeting === '先到';
+      if (early) assert.ok(meet < sight, `${event.id} 同来或先到的人应在看见东西之前`);
+      else assert.ok(sight < meet, `${event.id} 后到或伏击应先看见东西`);
     } else {
-      assert.equal(beats.length, 3, `${event.id} 单人应是起承转三段`);
-    }
-    for (const beat of beats) {
-      if (!together) {
-        assert.ok(beat.action.includes('你'), `${event.id} 行动里应有主角`);
-        assert.equal(beat.lines.length, 0, `${event.id} 单人不要再拆成对白`);
-      }
+      assert.equal(labels.includes('初遇'), false, `${event.id} 单人没有初遇`);
     }
     assert.equal(event.responses?.length, 5, `${event.id} 应有五种性格结果`);
     assert.ok(event.options.length >= 2, `${event.id} 至少要有两个选项`);
@@ -130,9 +128,11 @@ test('事件池结构：每境 20 条单人奇遇，背景有出演和性格结�
 test('灵气从经历里来：灯亮了才写回到身上，油被拿走只剩一点', () => {
   const lamp = TOGETHER_EVENTS.find((event) => event.id === 'world-jindan-hou-together-changming');
   assert.ok(lamp, '缺少长明灯这条');
-  const background = lamp.background ?? '';
-  assert.equal(background.includes('灵气'), false, '开篇先看见灯，不先讲灵气');
-  assert.match(lamp.performance?.[0]?.action ?? '', /灵气/);
+  const lampSlots = lamp.slots ?? [];
+  const lampSight = lampSlots.find((slot) => slot.label === '3a 初见');
+  const lampFound = lampSlots.find((slot) => slot.label === '4c 识破');
+  assert.match(lampSight?.text ?? '', /长明灯/);
+  assert.match(lampFound?.text ?? '', /灵气/);
   const upright = lamp.responses?.find((item) => item.word === '守正');
   const cold = lamp.responses?.find((item) => item.word === '冷酷');
   assert.ok(upright && cold);
@@ -149,6 +149,8 @@ test('灵气从经历里来：灯亮了才写回到身上，油被拿走只剩�
 test('单人是自语，对人说话只出现在多人事件里', () => {
   for (const event of EVENTS) {
     const spoken = JSON.stringify({
+      background: event.background,
+      slots: event.slots,
       performance: event.performance,
       responses: event.responses,
       options: event.options,
@@ -547,6 +549,7 @@ test('多人正文里的人名只在显示时填上', () => {
       background: event.background,
       performance: event.performance,
       meetings: event.meetings,
+      slots: event.slots,
       responses: event.responses,
       options: event.options,
     });

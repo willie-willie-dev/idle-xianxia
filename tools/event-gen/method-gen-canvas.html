@@ -102,8 +102,8 @@
 <div class="lower">
 <header>
   <h1>功法生成</h1>
-  <p class="pages"><a href="event-gen-canvas.html">单人</a><a href="event-gen-canvas-pair.html">双人</a><a href="place-gen-canvas.html">地点</a><a href="item-gen-canvas.html">物品</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html" aria-current="page">功法</a></p>
-  <p class="lead">按修仙功法的完整脉络重设框架：先定法门立意、心法口诀、起手吐纳、周天内景、外显异象、护身手段、行功反噬七项设定，再由这七项生成五句功法正文与四档运功检定。这一稿待审。</p>
+  <p class="pages"><a href="event-gen-canvas-pair.html">事件</a><a href="place-gen-canvas.html">奇遇</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html" aria-current="page">功法</a></p>
+  <p class="lead">炼气五门保留已有正文。筑基、金丹按同一套重写：先定七项设定，再写成五句正文和四档运功。这一稿待审。</p>
   <ol class="rail">
     <li><button type="button">法门立意与口诀</button><span class="arrow">→</span></li>
     <li><button type="button">掐诀吐纳</button><span class="arrow">→</span></li>
@@ -121,7 +121,7 @@
       <p class="field"><b>心法口诀</b><span>八至十二字短诀，点出运功要旨。</span></p>
       <p class="field"><b>起手吐纳</b><span>掐什么法诀、用何种呼吸节律，如何牵引天地灵气破窍入体。</span></p>
       <p class="field"><b>周天内景</b><span>内视所见：灵气在经脉中的走法与体悟，以及汇入丹田气海后凝成的真元形态（气旋、灵雾、玄黄气台、剑意、灵泉）。</span></p>
-      <p class="field"><b>外显异象</b><span>炼气期运功时的外在气象：周身灵压、衣袂微动、热浪、青岚、土黄灵晕、金铁清鸣或水波微澜。</span></p>
+      <p class="field"><b>外显异象</b><span>运功时的外在气象：周身灵压、衣袂微动、热浪、青岚、土黄灵晕、金铁清鸣或水波微澜。</span></p>
       <p class="field"><b>护身手段</b><span>这门功法落到实处的用处与附带小术（星芒、温养察微、护体灵罡、指尖剑芒、水镜映灵）。</span></p>
       <p class="field"><b>行功反噬</b><span>急催或心神失守时的凶险（灼脉、滞气、沉压、割脉、寒意倒灌），直接作为勉强与不通过的写法依据。</span></p>
     </div>
@@ -147,11 +147,17 @@
 </main>
 </div>
 </div>
-<script src="method-lib.js?v=2"></script>
+<script src="method-lib.js?v=3"></script>
 <script>
-const names = Object.keys(techniqueBooks);
+const realms = ["炼气", "筑基", "金丹"];
+const byRealm = {
+  炼气: ["流光淬脉", "青岚引息", "坤元守一", "太白敛锋", "玄泉照影"],
+  筑基: ["离明铸骨", "紫府镇岳", "白虹贯岳", "玄冥沉渊", "青帝结庐"],
+  金丹: ["青华化丹", "九转真焰", "坤鼎承天", "金阙不夜", "玉液还丹"]
+};
 const gradeNames = ["通过很多", "通过", "勉强", "不通过"];
-let current = "流光淬脉";
+let realm = "筑基";
+let current = "离明铸骨";
 let grade = "通过很多";
 
 function addPicker(parent, label, list, value, onPick) {
@@ -196,7 +202,13 @@ function render() {
   const heading = document.createElement("h2");
   heading.textContent = "调整";
   board.append(heading);
-  addPicker(board, "功法", names, current, (name) => {
+  addPicker(board, "境界", realms, realm, (name) => {
+    realm = name;
+    current = byRealm[name][0];
+    grade = "通过很多";
+    render();
+  });
+  addPicker(board, "功法", byRealm[realm], current, (name) => {
     current = name;
     grade = "通过很多";
     render();

@@ -15,6 +15,26 @@ export interface EventBeat {
   lines: { speaker: string; text: string }[];
 }
 
+/** 审阅页的一句。phase 为 story 的句子在选项出现前按顺序念完。 */
+export interface EventSlot {
+  label: string;
+  text: string;
+  phase?: 'story' | 'result';
+}
+
+/** 这条事件拼句时用到的目录接口。人名不写进句子，人物只记目录里的哪一行。 */
+export interface EventInputs {
+  place: string;
+  spot: string;
+  item: string;
+  itemKey: string;
+  technique: string;
+  person?: string | null;
+  meeting?: string | null;
+  ownWord?: string | null;
+  relation?: string | null;
+}
+
 /** 性格选定之后，某一档的结果。 */
 export interface EventTierResult {
   text: string;
@@ -93,8 +113,12 @@ export interface GameEvent {
   title: string;
   /** 背景。和 `background` 相同，留给只读正文的旧路径。 */
   text: string;
-  /** 背景描述：地点、人物、这份东西为什么不够分。 */
+  /** 背景描述：地点、人物、这份东西为什么不够分。有 slots 时，这是 story 槽拼起来的同一段。 */
   background?: string;
+  /** 地点、物品、功法、人物。句子从这些接口拼出来。 */
+  inputs?: EventInputs;
+  /** 按审阅页顺序排好的句子。 */
+  slots?: readonly EventSlot[];
   /** 主角出演。三到五段行动和对白。双人事件这是生人那一版。 */
   performance?: readonly EventBeat[];
   /**
@@ -102,7 +126,9 @@ export interface GameEvent {
    * `lead` 是两人开口之前的共同半段。
    */
   lead?: string;
-  meetings?: Partial<Record<MeetingKind, { tail: string; performance: readonly EventBeat[] }>>;
+  meetings?: Partial<
+    Record<MeetingKind, { tail: string; performance: readonly EventBeat[]; slots?: readonly EventSlot[] }>
+  >;
   /** 性格应对。选定一行之后，再用那一行做四档检定。 */
   responses?: readonly EventResponse[];
   /** 成功档的修为基数。四档是基数乘 2、1、0.5、0.25。 */

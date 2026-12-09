@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>地点生成</title>
+<title>奇遇生成</title>
 <style>
   :root {
     --ink: #1c1712; --muted: #6b5e50; --line: #d9cbb8; --paper: #f6f0e6;
@@ -14,12 +14,21 @@
     margin: 0; background: var(--paper); color: var(--ink);
     font: 16px/1.55 "Songti SC", "Source Han Serif SC", "Noto Serif SC", serif;
   }
-  .page { width: min(1280px, calc(100% - 16px)); margin: 0 auto; padding: 10px 0 48px; }
+  .page { width: min(1440px, calc(100% - 16px)); margin: 0 auto; padding: 10px 0 48px; }
   .stage {
     position: sticky; top: 0; z-index: 5;
     display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.95fr);
     gap: 12px; align-items: stretch; max-height: 66vh;
     background: var(--paper); padding: 0 0 10px;
+  }
+  .stage.three { grid-template-columns: minmax(220px, 0.85fr) minmax(280px, 1.15fr) minmax(240px, 0.95fr); }
+  .sent-mark {
+    display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 999px;
+    border: 1px solid var(--pick); color: var(--pick); font-size: 13px;
+  }
+  .redraw {
+    font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 10px; cursor: pointer; margin: 0 0 10px;
   }
   .showcase, .manuscript { max-height: calc(66vh - 10px); overflow: auto; margin: 0; }
   .showcase {
@@ -52,6 +61,7 @@
   }
   .pages a[aria-current="page"] { border-color: var(--settled); background: #e7f0ec; }
   .lead, .rule, .note, .duty { color: var(--muted); }
+  .card .note { margin: 0 0 14px; }
   .lead { margin: 0; }
   .rule { font-size: 14px; margin: 0 0 22px; }
   .rail { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 8px; padding: 0; list-style: none; }
@@ -61,6 +71,7 @@
   }
   .rail button, .word { cursor: pointer; }
   .rail button { padding: 6px 10px; }
+  .rail button[aria-pressed="true"] { border-color: var(--pick); background: #f8e8e4; }
   .arrow { color: var(--muted); }
   h2 { font-size: 18px; font-weight: 500; margin: 0 0 12px; letter-spacing: 0.08em; }
   .tag {
@@ -85,7 +96,7 @@
   .attrs { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #f3efe4; }
   .attrs h3 { margin: 0 0 8px; font-size: 15px; font-weight: 500; }
   @media (max-width: 800px) {
-    .stage { grid-template-columns: 1fr; max-height: none; position: static; }
+    .stage, .stage.three { grid-template-columns: 1fr; max-height: none; position: static; }
     .showcase, .manuscript { max-height: none; }
     .field { grid-template-columns: 1fr; }
   }
@@ -93,29 +104,45 @@
 </head>
 <body>
 <div class="page">
-<div class="stage">
+<div class="stage" id="stage">
 <section class="showcase" id="showcase"></section>
-<aside class="manuscript" id="manuscript" aria-label="地点成品"></aside>
+<section class="showcase" id="expansions" hidden></section>
+<aside class="manuscript" id="manuscript" aria-label="奇遇成品"></aside>
 </div>
 <div class="lower">
 <header>
-  <h1>地点生成</h1>
-  <p class="pages"><a href="event-gen-canvas-pair.html">双人</a><a href="place-gen-canvas.html" aria-current="page">地点</a><a href="item-gen-canvas.html">物品</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html">功法</a></p>
-  <p class="lead">先选定一块灵地。按灵地立意、场点、灵气落处、寻常气象、地脉异象、入场落点、地气忌讳七项把这处写实，再由这七项生成五句。事件页的第 1、2 段直接调用这些句子。这一稿待审。</p>
-  <ol class="rail">
-    <li><button type="button">灵地立意</button><span class="arrow">→</span></li>
-    <li><button type="button">灵气落处</button><span class="arrow">→</span></li>
-    <li><button type="button">地脉异象</button><span class="arrow">→</span></li>
-    <li><button type="button">入场落点</button></li>
+  <h1>奇遇生成</h1>
+  <p class="pages"><a href="event-gen-canvas-pair.html">事件</a><a href="place-gen-canvas.html" aria-current="page">奇遇</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html">功法</a></p>
+  <p class="lead">奇遇分三类：灵气、物品、灵兽。每条先写附近一两句，交代它在这块地图里的近处，再写实体本身。附近有三种交代：直接、绕一笔、现身。火山、金脉、青林、灵泉、厚土、空寂、混沌只标明地图上的哪一块。这一稿待审。</p>
+  <ol class="rail" id="kind-rail">
+    <li><button type="button" data-kind="灵气">灵气</button><span class="arrow">→</span></li>
+    <li><button type="button" data-kind="物品">物品</button><span class="arrow">→</span></li>
+    <li><button type="button" data-kind="灵兽">灵兽</button></li>
   </ol>
-  <p class="rule">句子要写出这处灵气怎么落、地脉有什么异象、人停在哪里时气落在身上哪一处。不写灵兽。落点用「你」，前四句不写你正在做的事。</p>
+  <p class="rule">灵气这一类先立实体，再把实体展开成描述。用两到三个句子写成一小段，先保证文字本身完整。可以适当加入想象。</p>
 </header>
 <main>
   <section>
-    <h2>地点七项设定 <span class="tag">待审</span></h2>
+    <h2>灵气 <span class="tag">获得灵气</span></h2>
+    <div class="card" id="roster-灵气"></div>
+  </section>
+  <section>
+    <h2>物品 <span class="tag">获得物品</span></h2>
+    <div class="card" id="roster-物品"></div>
+  </section>
+  <section>
+    <h2>灵兽 <span class="tag">遇到灵兽</span></h2>
+    <div class="card" id="roster-灵兽"></div>
+  </section>
+  <section id="attr-guide">
+    <h2>当前灵气实体 <span class="tag">先改这里</span></h2>
+    <div class="card" id="attr-guide-body"></div>
+  </section>
+  <section>
+    <h2>灵气实体怎么记 <span class="tag">待审</span></h2>
     <div class="card">
-      <p class="field"><b>灵地立意</b><span>这块地作为修炼之所的底色：火脉、金脉、木气、水脉、戊土、空、混沌。</span></p>
-      <p class="field"><b>场点</b><span>人实际停下来的那一处。</span></p>
+      <p class="field"><b>灵地立意</b><span>这一处灵气的底色：火、金、木、水、土、空、混沌。</span></p>
+      <p class="field"><b>场点</b><span>这个灵气实体的名字，如热泉石沿、雾林浅径。</span></p>
       <p class="field"><b>灵气落处</b><span>主灵气停在场点的哪一层，不漫到哪里。</span></p>
       <p class="field"><b>寻常气象</b><span>天天如此的风、声、冷热，以及修士怎么借这处歇脚。</span></p>
       <p class="field"><b>地脉异象</b><span>只有这一处才有的灵气现象。奇景句只写它。</span></p>
@@ -124,7 +151,7 @@
     </div>
   </section>
   <section>
-    <h2>五句 <span class="tag">待审</span></h2>
+    <h2>灵气实体的五句 <span class="tag">待审</span></h2>
     <table class="branch">
       <thead><tr><th>句</th><th>构成</th><th>写什么</th></tr></thead>
       <tbody>
@@ -132,10 +159,10 @@
         <tr><td>2</td><td>普通</td><td>寻常气象。修士天天怎么走到这里、怎么借地气歇脚。</td></tr>
         <tr><td>3</td><td>描述</td><td>近处的声与灵压。事件第 1 段后半，接在上一句描述后面。</td></tr>
         <tr><td>4</td><td>奇景</td><td>只写地脉异象。跟在近处描述后面，一起进事件第 1 段。</td></tr>
-        <tr><td>5</td><td>落点</td><td>入场落点，用「你」。事件第 2 段用这一句，接在口渴之前。</td></tr>
+        <tr><td>5</td><td>落点</td><td>入场落点。人停在哪，气贴在身上哪一处。事件第 2 段用这一段，接在口渴之前。</td></tr>
       </tbody>
     </table>
-    <p class="note">五句进事件的方式：描述、近处描述和奇景拼成第 1 段，落点作第 2 段的到来。火山配赤灵狐时仍走原来那场，不用这五句。</p>
+    <p class="note">这五句是灵气和物品的描述底稿。灵兽的描述在上面的展开里。</p>
   </section>
   <section>
     <h2>句库 <span class="tag">点一句，右上跟着换</span></h2>
@@ -144,11 +171,54 @@
 </main>
 </div>
 </div>
-<script src="place-item-lib.js?v=2"></script>
+<script src="place-item-lib.js?v=4"></script>
+<script src="event-place-lib.js?v=21"></script>
 <script>
-const names = Object.keys(places);
-let current = "火山";
+const kinds = ["灵气", "物品", "灵兽"];
+const marks = "一二三四";
+const sampleMarks = "甲乙丙";
+const asked = new URLSearchParams(location.search).get("kind");
+let kind = kinds.includes(asked) ? asked : "灵气";
+let entity = "";
+const nearbyModes = ["直接", "绕一笔", "现身"];
+let nearbyMode = "直接";
 let picks = [0, 0, 0, 0, 0];
+let draw = [0, 0, 0, 0];
+
+function nearbyText(defined) {
+  const lines = defined && defined["附近"] ? defined["附近"] : [];
+  const hit = lines.find((line) => line.mode === nearbyMode) || lines[0];
+  return hit ? hit.text : "";
+}
+
+function rowsOf(kindName) {
+  return (typeof eventPlaces === "undefined" ? [] : eventPlaces).filter((row) => row.kind === kindName && row.attributes);
+}
+
+function currentRow() {
+  return rowsOf(kind).find((row) => row.name === entity) || rowsOf(kind)[0] || null;
+}
+
+function definedPlace() {
+  return currentRow();
+}
+
+function personLed(text) {
+  return /(^|。)人/.test(text);
+}
+
+function shuffleDraw(defined) {
+  const attrs = defined.attributes;
+  const pick = attrs.map((attr) => Math.floor(Math.random() * attr.lines.length));
+  for (let n = 0; n < 24; n++) {
+    const led = pick.map((alt, index) => personLed(attrs[index].lines[alt]) ? index : -1).filter((index) => index >= 0);
+    if (led.length <= 1) break;
+    const drop = led[Math.floor(Math.random() * led.length)];
+    const choices = attrs[drop].lines.map((_, index) => index).filter((index) => !personLed(attrs[drop].lines[index]));
+    pick[drop] = choices.length ? choices[Math.floor(Math.random() * choices.length)] : Math.floor(Math.random() * attrs[drop].lines.length);
+  }
+  draw = pick;
+}
 
 function addPicker(parent, label, list, value, onPick) {
   const row = document.createElement("div");
@@ -171,60 +241,184 @@ function addPicker(parent, label, list, value, onPick) {
   parent.append(row);
 }
 
-function setPlace(name) {
-  current = name;
+function setKind(next) {
+  kind = next;
+  entity = (rowsOf(kind)[0] || {}).name || "";
   picks = [0, 0, 0, 0, 0];
+  const defined = currentRow();
+  if (defined) shuffleDraw(defined);
   render();
 }
 
+function setEntity(name) {
+  entity = name;
+  picks = [0, 0, 0, 0, 0];
+  const defined = currentRow();
+  if (defined) shuffleDraw(defined);
+  render();
+}
+
+function paintKindRail() {
+  document.querySelectorAll("#kind-rail button").forEach((btn) => {
+    btn.setAttribute("aria-pressed", btn.dataset.kind === kind ? "true" : "false");
+  });
+}
+
+function paintRoster() {
+  kinds.forEach((kindName) => {
+    const board = document.querySelector("#roster-" + kindName);
+    board.replaceChildren();
+    rowsOf(kindName).forEach((row) => {
+      const line = document.createElement("p");
+      line.className = "field";
+      line.innerHTML = "<b>" + row.name + "</b><span>地图上落在" + row.land + "</span>";
+      board.append(line);
+    });
+  });
+}
+
 function render() {
-  const place = places[current];
+  paintKindRail();
+  paintRoster();
+  const place = places[currentRow() ? currentRow().land : ""] || null;
   const board = document.querySelector("#showcase");
   const sheet = document.querySelector("#manuscript");
   board.replaceChildren();
   const heading = document.createElement("h2");
-  heading.textContent = "调整";
   board.append(heading);
-  addPicker(board, "灵地", names, current, setPlace);
+  addPicker(board, "奇遇", kinds, kind, setKind);
+  addPicker(board, "实体", rowsOf(kind).map((row) => row.name), entity, setEntity);
+  addPicker(board, "附近", nearbyModes, nearbyMode, (name) => {
+    nearbyMode = name;
+    render();
+  });
+  const defined = currentRow();
+  heading.textContent = kind;
+  document.querySelector("#stage").classList.toggle("three", !!defined);
+  document.querySelector("#expansions").hidden = !defined;
   const attrs = document.createElement("div");
   attrs.className = "attrs";
-  const sub = document.createElement("h3");
-  sub.textContent = "衍生 · " + place.spot;
-  attrs.append(sub);
-  place.attrs.forEach(([key, value]) => {
-    const row = document.createElement("p");
-    row.className = "field";
-    row.innerHTML = "<b>" + key + "</b><span>" + value + "</span>";
-    attrs.append(row);
-  });
+  if (defined) {
+    const sub = document.createElement("h3");
+    sub.textContent = defined.name + " · 地图 · " + defined.land;
+    attrs.append(sub);
+    defined.attributes.forEach((attr) => {
+      const row = document.createElement("p");
+      row.className = "field";
+      row.innerHTML = "<b>" + marks[attr.pos - 1] + "</b><span>" + attr.text + "</span>";
+      const note = document.createElement("p");
+      note.className = "meta";
+      note.textContent = attr.note;
+      attrs.append(row, note);
+    });
+  }
   board.append(attrs);
+
+  const expansions = document.querySelector("#expansions");
+  expansions.replaceChildren();
+  if (defined) {
+    const expandTitle = document.createElement("h2");
+    expandTitle.textContent = "展开";
+    expansions.append(expandTitle);
+    defined.attributes.forEach((attr, index) => {
+      const head = document.createElement("p");
+      head.className = "meta";
+      head.textContent = marks[attr.pos - 1];
+      expansions.append(head);
+      attr.lines.forEach((line, alt) => {
+        const beat = document.createElement("p");
+        beat.className = "beat option";
+        if (draw[index] === alt) beat.classList.add("slot", "chosen");
+        const chip = document.createElement("span");
+        chip.className = "option-chip";
+        chip.textContent = marks[attr.pos - 1] + "·" + sampleMarks[alt];
+        const text = document.createElement("span");
+        text.textContent = line;
+        beat.append(chip, text);
+        expansions.append(beat);
+      });
+    });
+  }
 
   sheet.replaceChildren();
   const title = document.createElement("h2");
-  title.textContent = "地点 · " + current + " · " + place.spot;
+  title.textContent = kind + " · " + (defined ? defined.name : "");
   const prose = document.createElement("div");
-  place.lines.forEach((line, index) => {
-    const beat = document.createElement("p");
-    beat.className = "beat option";
-    const chip = document.createElement("span");
-    chip.className = "option-chip";
-    chip.textContent = line[0];
-    const text = document.createElement("span");
-    text.textContent = line[1][picks[index]] || line[1][0];
-    beat.append(chip, text);
-    prose.append(beat);
-  });
+  if (defined) {
+    const again = document.createElement("button");
+    again.type = "button";
+    again.className = "redraw";
+    again.textContent = "再抽一次";
+    again.addEventListener("click", () => {
+      shuffleDraw(defined);
+      render();
+    });
+    prose.append(again);
+    const near = nearbyText(defined);
+    if (near) {
+      const intro = document.createElement("p");
+      intro.className = "beat";
+      const nearMark = document.createElement("span");
+      nearMark.className = "sent-mark";
+      nearMark.textContent = "附近";
+      intro.append(nearMark, document.createTextNode(near));
+      prose.append(intro);
+    }
+    const paragraph = document.createElement("p");
+    paragraph.className = "beat";
+    defined.attributes.forEach((attr, index) => {
+      const mark = document.createElement("span");
+      mark.className = "sent-mark";
+      mark.textContent = marks[attr.pos - 1] + "·" + sampleMarks[draw[index]];
+      paragraph.append(mark, document.createTextNode(attr.lines[draw[index]]));
+    });
+    prose.append(paragraph);
+  }
   sheet.append(title, prose);
+  paintAttrGuide(defined);
   paintLibrary();
 }
 
+function paintAttrGuide(defined) {
+  const body = document.querySelector("#attr-guide-body");
+  body.replaceChildren();
+  if (!defined) {
+    const empty = document.createElement("p");
+    empty.className = "meta";
+    empty.textContent = kind + "这一类还没有实体。";
+    body.append(empty);
+    return;
+  }
+  const lead = document.createElement("p");
+  lead.className = "meta";
+  lead.textContent = defined.name + "归在" + kind + "。地图上落在" + defined.land + "。实体展开之前，先用「" + nearbyMode + "」写附近一两句。再由这个实体定下四个特点，展开成描述。每份两三句，先保证文字完整，可以适当想象。右边从四份里各抽一份，拼成一整段。以「人」起头的至多留一句。";
+  body.append(lead);
+  defined.attributes.forEach((attr) => {
+    const row = document.createElement("p");
+    row.className = "field";
+    row.innerHTML = "<b>" + marks[attr.pos - 1] + "</b><span>" + attr.text + "</span>";
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = attr.note;
+    body.append(row, note);
+  });
+}
+
 function paintLibrary() {
-  const place = places[current];
   const board = document.querySelector("#library");
   board.replaceChildren();
+  const defined = currentRow();
+  const place = defined && kind === "灵气" ? places[defined.land] : (defined && kind === "物品" ? items[defined.name] : null);
+  if (!place) {
+    const note = document.createElement("p");
+    note.className = "meta";
+    note.textContent = defined ? kind + " · " + defined.name + "。描述在上面的展开里。" : kind + "这一类还没有句子。";
+    board.append(note);
+    return;
+  }
   const note = document.createElement("p");
   note.className = "meta";
-  note.textContent = current + " · " + place.spot + "。点一句，右上这一句跟着换。换灵地时，属性和五句一起换。";
+  note.textContent = kind + " · " + (defined.name) + "。地图上落在" + defined.land + "。点一句，右上这一句跟着换。";
   board.append(note);
   place.lines.forEach((line, index) => {
     line[1].forEach((text, alt) => {
@@ -242,6 +436,12 @@ function paintLibrary() {
   });
 }
 
+document.querySelectorAll("#kind-rail button").forEach((btn) => {
+  btn.addEventListener("click", () => setKind(btn.dataset.kind));
+});
+
+entity = (rowsOf(kind).find((row) => row.name === "雾林浅径") || rowsOf(kind)[0] || {}).name || "";
+if (currentRow()) shuffleDraw(currentRow());
 render();
 </script>
 </body>

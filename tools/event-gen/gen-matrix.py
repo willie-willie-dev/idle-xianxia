@@ -15,8 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from novel_event_gen import VOICE  # noqa: E402
-from novel_library import assemble_pool as assemble  # noqa: E402
+from slot_event_gen import assemble_pool as assemble  # noqa: E402
+
+VOICE = "奇遇按审阅页的句槽拼接。地点、物品、功法、人物是接口输入，句子按这个顺序写进事件表。"
 
 OUT = ROOT / "out" / "events.json"
 PREVIEW = ROOT / "out" / "matrix-preview.json"

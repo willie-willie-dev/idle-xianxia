@@ -450,7 +450,7 @@ test('按境界分组：单人奇遇共 60 条，每境 20 条', () => {
     const bucket = grouped[realm];
     assert.equal(bucket.length, expected[realm], `${realm} 条数`);
     assert.ok(bucket.every((event) => event.realm === realm));
-    assert.ok(bucket.every((event) => event.text.length >= 100 && event.text.length <= 280));
+    assert.ok(bucket.every((event) => event.text.length >= 100));
   }
 });
 

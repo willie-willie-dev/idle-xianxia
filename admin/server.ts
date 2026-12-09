@@ -33,6 +33,7 @@ const BEING_ICON_SCRIPT = path.join(ROOT, 'tools', 'icon-gen', 'gen-being-icon.p
 const WORLD_STYLE_PATH = path.join(ROOT, 'tools', 'world-gen', 'world-style.json');
 const NPC_CATALOG = path.join(ROOT, 'tools', 'world-gen', 'npcs.json');
 const EVENT_POOL = path.join(ROOT, 'tools', 'event-gen', 'out', 'events.json');
+const TUNE_DIR = path.join(ROOT, 'tools', 'event-gen');
 const MVP_DIR = path.join(ROOT, 'mvp');
 const DIST_DIR = path.join(MVP_DIR, 'dist');
 const DIST_ASSETS_DIR = path.join(DIST_DIR, 'assets');
@@ -98,6 +99,12 @@ interface EventBeat {
   lines: EventLine[];
 }
 
+interface EventSlot {
+  label: string;
+  text: string;
+  phase?: string;
+}
+
 interface EventTierResult {
   text: string;
   cultivationFactor: number;
@@ -125,7 +132,9 @@ interface GameEvent {
   npc?: { key?: string; name?: string };
   background?: string;
   lead?: string;
-  meetings?: Record<string, { tail: string; performance: EventBeat[] }>;
+  inputs?: Record<string, string | null>;
+  slots?: EventSlot[];
+  meetings?: Record<string, { tail: string; performance: EventBeat[]; slots?: EventSlot[] }>;
   performance?: EventBeat[];
   responses?: EventResponse[];
   options: EventOption[];
@@ -1723,6 +1732,8 @@ async function dispatch(name: string, req: http.IncomingMessage, res: http.Serve
         npc: merged.npc ?? null,
         background: merged.background ?? '',
         lead: merged.lead ?? '',
+        inputs: merged.inputs ?? null,
+        slots: merged.slots ?? [],
         meetings: merged.meetings ?? null,
         performance: merged.performance ?? [],
         responses: merged.responses ?? [],
@@ -1873,6 +1884,28 @@ function serveGameAsset(res: http.ServerResponse, pathname: string): void {
   serveFile(res, real);
 }
 
+function serveTune(res: http.ServerResponse, pathname: string): void {
+  const rel = pathname === '/admin/tune' || pathname === '/admin/tune/'
+    ? 'event-gen-canvas-pair.html'
+    : pathname.slice('/admin/tune/'.length);
+  const ext = path.extname(rel).toLowerCase();
+  if (!rel || rel.includes('\0') || rel.endsWith('/') || (ext !== '.html' && ext !== '.js' && ext !== '.css')) {
+    sendJson(res, 404, { error: '文件不存在' });
+    return;
+  }
+  const abs = path.resolve(TUNE_DIR, rel);
+  if (!withinRoot(TUNE_DIR, abs)) {
+    sendJson(res, 400, { error: '路径越界' });
+    return;
+  }
+  const real = realInside(TUNE_DIR, abs);
+  if (!real) {
+    sendJson(res, 404, { error: '文件不存在' });
+    return;
+  }
+  serveFile(res, real);
+}
+
 function serveAdmin(res: http.ServerResponse, pathname: string): void {
   const rel = pathname === '/admin' || pathname === '/admin/' ? 'index.html' : pathname.slice('/admin/'.length);
   if (!rel || rel.includes('\0')) {
@@ -1953,6 +1986,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse): Prom
     }
     if (pathname === '/assets' || pathname.startsWith('/assets/')) {
       serveGameAsset(res, pathname);
+      return;
+    }
+    if (pathname === '/admin/tune' || pathname.startsWith('/admin/tune/')) {
+      serveTune(res, pathname);
       return;
     }
     if (pathname === '/admin' || pathname.startsWith('/admin/')) {

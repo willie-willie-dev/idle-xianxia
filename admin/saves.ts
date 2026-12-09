@@ -1,5 +1,5 @@
 /**
- * 游戏存档：经本机 3306 隧道写入 dengxian_mvp。
+ * 游戏存档：写入本机 3307 上的 dengxian_mvp。
  * 整份角色放在 character_saves.document，当前角色 id 放在 save_meta。
  */
 import fs from 'node:fs';
