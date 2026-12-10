@@ -6,6 +6,9 @@
 
 from __future__ import annotations
 
+from encounter_company import company_for
+from encounter_scenes import result_for, scene_for
+
 LAND = {
     "volcano": "火山",
     "metal-vein": "金脉",
@@ -123,6 +126,9 @@ def _pack(kind: str, name: str, land: str, traits: tuple) -> dict:
             {"mode": mode, "text": text}
             for mode, text in zip(("直接", "绕一笔", "现身"), NEARBY[name])
         ],
+        "场面": scene_for(name),
+        "结果": result_for(name),
+        "同行": company_for(name),
         "methods": [{"name": "其一", "sentences": first}],
         "奇景": [first[-1]["text"]],
     }

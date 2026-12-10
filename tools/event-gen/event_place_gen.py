@@ -413,6 +413,68 @@ def _content_grams(text: str, skips: tuple[str, ...]) -> set[str]:
     return {text[i:i + 4] for i in range(len(text) - 3)}
 
 
+def assert_company_distinct(name: str, company: dict, scene: dict, skips: tuple[str, ...]) -> None:
+    """同行反应合成一段。六种关系各两三句，彼此不说同一句，也不复述场面。"""
+
+    from encounter_company import RELATIONS
+
+    if tuple(company) != RELATIONS:
+        raise ValueError(f"{name} 的同行反应要按关系排好")
+    used: set[str] = set()
+    for key in RELATIONS:
+        text = company.get(key) or ""
+        bare = text.replace("〈同行〉", "")
+        count = _clauses(text)
+        if count < 2 or count > 3 or bare.startswith(("人", "谁")) or len(text) < 36:
+            raise ValueError(f"{name} 的同行·{key}要写成两三句：{text}")
+        hit = _content_grams(bare, skips) & used
+        if hit:
+            shown = "、".join(sorted(hit)[:6])
+            raise ValueError(f"{name} 的同行·{key}和已有的文字重复：{text}｜{shown}")
+        used |= _content_grams(bare, skips)
+
+
+def assert_scene_distinct(name: str, scene: dict, nearby: list[dict], attributes: list[dict], skips: tuple[str, ...]) -> None:
+    """到来、异象、反应挂在这条奇遇上。不和附近、特点、彼此抢同一句话。"""
+
+    body = "".join(item["text"] for item in nearby)
+    body += "".join(attr["text"] for attr in attributes)
+    body += "".join(line for attr in attributes for line in attr["lines"])
+    used = _content_grams(body, skips)
+    for key in ("到来", "异象", "反应"):
+        text = scene.get(key) or ""
+        count = _clauses(text)
+        if count < 2 or count > 3 or text.startswith(("人", "谁")):
+            raise ValueError(f"{name} 的{key}要写成两三句：{text}")
+        hit = _content_grams(text, skips) & used
+        if hit:
+            shown = "、".join(sorted(hit)[:6])
+            raise ValueError(f"{name} 的{key}和已有的文字重复：{text}｜{shown}")
+        used |= _content_grams(text, skips)
+
+
+def assert_result_distinct(name: str, result: dict, scene: dict, skips: tuple[str, ...]) -> None:
+    """四档结果挂在这条奇遇上。不把到来、异象、反应再写一遍。"""
+
+    scene_grams = _content_grams("".join(scene.values()), skips)
+    tiers = ("通过很多", "通过", "勉强", "不通过")
+    if tuple(result) != tiers:
+        raise ValueError(f"{name} 的结果要有四档")
+    for tier in tiers:
+        lines = result[tier]
+        used = set(scene_grams)
+        for key in ("做法", "下落", "灵气"):
+            text = lines.get(key) or ""
+            count = _clauses(text)
+            if count < 1 or count > 2 or text.startswith(("人", "谁")):
+                raise ValueError(f"{name} 的{tier}{key}要写成一两句：{text}")
+            hit = _content_grams(text, skips) & used
+            if hit:
+                shown = "、".join(sorted(hit)[:6])
+                raise ValueError(f"{name} 的{tier}{key}和场面重复：{text}｜{shown}")
+            used |= _content_grams(text, skips)
+
+
 def assert_nearby_distinct(name: str, nearby: list[dict], attributes: list[dict], skips: tuple[str, ...]) -> None:
     """附近只带到这一处并点名。和后面四段共用四字以上的说法，就打回。"""
 
@@ -443,13 +505,26 @@ def generate_defined(address: Address) -> dict:
         })
     first = [{"pos": row["pos"], "text": row["lines"][0]} for row in attributes]
     nearby = nearby_for(address.name)
-    assert_nearby_distinct(address.name, nearby, attributes, (address.name, address.land, *PLACE_SKIPS))
+    skips = (address.name, address.land, *PLACE_SKIPS)
+    assert_nearby_distinct(address.name, nearby, attributes, skips)
+    from encounter_company import company_for
+    from encounter_scenes import result_for, scene_for
+
+    scene = scene_for(address.name)
+    result = result_for(address.name)
+    company = company_for(address.name)
+    assert_scene_distinct(address.name, scene, nearby, attributes, skips)
+    assert_result_distinct(address.name, result, scene, skips)
+    assert_company_distinct(address.name, company, scene, skips)
     return {
         "kind": "灵气",
         "name": address.name,
         "land": address.land,
         "spots": list(address.spots),
         "附近": nearby,
+        "场面": scene,
+        "结果": result,
+        "同行": company,
         "attributes": attributes,
         "methods": [{"name": "其一", "sentences": first}],
         "奇景": [first[-1]["text"]],
@@ -499,12 +574,12 @@ def _check_beings(rows: tuple[dict, ...]) -> None:
             count = _clauses(text)
             if count < 1 or count > 2 or text.startswith(("人", "谁")):
                 raise ValueError(f"{row['name']} 的附近要是一两句：{text}")
-        assert_nearby_distinct(
-            row["name"],
-            near,
-            row["attributes"],
-            (row["name"], row.get("land") or "", *PLACE_SKIPS),
-        )
+        skips = (row["name"], row.get("land") or "", *PLACE_SKIPS)
+        assert_nearby_distinct(row["name"], near, row["attributes"], skips)
+        scene = row.get("场面") or {}
+        assert_scene_distinct(row["name"], scene, near, row["attributes"], skips)
+        assert_result_distinct(row["name"], row.get("结果") or {}, scene, skips)
+        assert_company_distinct(row["name"], row.get("同行") or {}, scene, skips)
 
 
 def write_lib(path: Path = LIB_PATH) -> None:
