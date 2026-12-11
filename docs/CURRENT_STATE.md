@@ -30,7 +30,7 @@
 | `admin/` | 本机管理页，`node admin/server.ts`，默认端口见该文件 |
 | `tools/event-gen/` | 生成历练 JSON 和夺宝情节链 |
 
-存档三种：远程（`/api/saves`，优先）、IndexedDB（库名 `dengxian-mvp`）、内存（`?storage=memory` 或前两者都没有）。远程是空的而本机 IndexedDB 有角色时，会抄上去一次。规则在客户端，服务只搬运整份角色 JSON。
+角色存档只走数据库（`/api/saves` → `dengxian_mvp.character_saves`）。浏览器不再提供内存存档。规则在客户端，服务只搬运整份角色 JSON。
 
 ## 境界
 

@@ -69,7 +69,7 @@ export const CHAOS_SEA: SpiritLand = {
   spirits: [],
 };
 
-/** 全部灵地：金木水火土、空、混沌。 */
+/** 全部灵地：金木水火土、空、混沌。定义留着，历练先不抽后两块。 */
 export const LOCATIONS: readonly SpiritLand[] = [
   METAL_VEIN,
   WOOD_GROVE,
@@ -79,6 +79,14 @@ export const LOCATIONS: readonly SpiritLand[] = [
   VOID_RIFT,
   CHAOS_SEA,
 ];
+
+/** 空寂、混沌先退出历练。地点定义还在，回头把这两个名字从这里拿掉就回到池子里。 */
+export const HELD_LAND_NAMES: ReadonlySet<string> = new Set(['空寂', '混沌']);
+
+/** 当前历练会送到的灵地。 */
+export const PLAYABLE_LOCATIONS: readonly SpiritLand[] = LOCATIONS.filter(
+  (land) => !HELD_LAND_NAMES.has(land.name),
+);
 
 /** 缺省灵地：火山。 */
 export const DEFAULT_LOCATION_ID = VOLCANO.id;

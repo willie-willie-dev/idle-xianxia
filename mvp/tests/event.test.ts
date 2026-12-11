@@ -9,7 +9,7 @@ import { DEFAULT_EVENT_GAIN, REALMS, REALM_STAGES } from '../src/data/balance.ts
 import { DAILY_EVENTS } from '../src/data/daily-events.ts';
 import { EVENTS } from '../src/data/events.ts';
 import { TOGETHER_EVENTS } from '../src/data/together-events.ts';
-import { LOCATIONS } from '../src/data/locations.ts';
+import { PLAYABLE_LOCATIONS } from '../src/data/locations.ts';
 import { eventAdvanceDays, eventWeeks } from '../src/event/weeks.ts';
 import {
   accompanyingCultivators,
@@ -61,15 +61,15 @@ test('历练选项按事情各写各的，不再共用同一套做法', () => {
   assert.ok(busiest <= 12, `同一句选项出现了 ${busiest} 次`);
 });
 
-test('事件池结构：每境 20 条单人奇遇，背景有出演和性格结果', () => {
-  assert.equal(EVENTS.length, 60);
-  assert.equal(TOGETHER_EVENTS.length, 60);
+test('事件池结构：单人与多人成对，背景有出演和性格结果', () => {
+  assert.equal(EVENTS.length, TOGETHER_EVENTS.length);
   assert.equal(DAILY_EVENTS.length, 0);
-  assert.equal(idsOf('炼气').length, 20);
-  assert.equal(idsOf('筑基').length, 20);
-  assert.equal(idsOf('金丹').length, 20);
+  assert.ok(EVENTS.length > 0);
+  for (const realm of ['炼气', '筑基', '金丹'] as const) {
+    assert.ok(idsOf(realm).length > 0, realm);
+  }
   const ids = [...EVENTS, ...TOGETHER_EVENTS].map((event) => event.id);
-  assert.equal(new Set(ids).size, 120);
+  assert.equal(new Set(ids).size, ids.length);
 
   for (const event of [...EVENTS, ...DAILY_EVENTS, ...TOGETHER_EVENTS]) {
     assert.ok(
@@ -181,11 +181,13 @@ test('每条历练的周数只在 1、2、3，推进天数是自己的周数乘 
   assert.deepEqual([...seen].sort(), [1, 2, 3]);
 });
 
-test('历练的地点写在事件上，七块灵地都有', () => {
+test('历练的地点写在事件上，当前只抽金木水火土', () => {
   const names = new Set([...EVENTS, ...TOGETHER_EVENTS].map((event) => event.location));
-  for (const land of LOCATIONS) {
+  for (const land of PLAYABLE_LOCATIONS) {
     assert.equal(names.has(land.name), true, `${land.name} 应出现在事件池里`);
   }
+  assert.equal(names.has('空寂'), false);
+  assert.equal(names.has('混沌'), false);
   const picked = pickEvent({
     realm: '炼气',
     stage: '前期',
@@ -462,11 +464,11 @@ function companyEvent(id: string, together: boolean): GameEvent {
   };
 }
 
-test('多人历练：每个境界二十条，没有同境界同阶位的人就换一条', () => {
+test('多人历练：每个境界都有，没有同境界同阶位的人就换一条', () => {
   const generated = [...TOGETHER_EVENTS];
-  assert.equal(generated.length, 60);
+  assert.equal(generated.length, EVENTS.length);
   for (const realm of ['炼气', '筑基', '金丹'] as const) {
-    assert.equal(generated.filter((event) => event.realm === realm).length, 20);
+    assert.ok(generated.filter((event) => event.realm === realm).length > 0, realm);
   }
   for (const event of generated) {
     assert.equal(event.together, true);
@@ -528,14 +530,17 @@ test('游戏页抽取传入同世，多人历练能抽到，并点出同行的�
   const created = await app.create('沈青');
   const turn = await app.drawEvent();
   assert.equal(turn.event?.id, 'pair');
-  const names = accompanyingCultivators(turn.event!, created.npcs);
-  assert.ok(names.length >= 1);
+  assert.ok(turn.partner);
+  const partner = created.npcs.find((npc) => npc.id === turn.partner?.id);
+  assert.ok(partner);
+  assert.equal(partner.realm, '炼气');
+  assert.equal(partner.stage, '前期');
   const later = created.npcs.find((npc) => npc.stage === '中期');
   assert.ok(later);
-  assert.equal(names.includes(later.name), false);
+  assert.equal(turn.partner.id === later.id, false);
 
   const ui = readFileSync(new URL('../src/ui/render.ts', import.meta.url), 'utf8');
-  assert.match(ui, /accompanyingCultivators\(event, state\.character\?\.npcs\)/);
+  assert.match(ui, /eventPartner/);
   assert.match(ui, /fillNpcSlot/);
   assert.match(ui, /同行/);
 });

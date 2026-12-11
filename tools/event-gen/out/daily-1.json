@@ -4,68 +4,179 @@
     "kind": "daily",
     "realm": "筑基",
     "stage": "前期",
-    "title": "挑水劳作",
-    "text": "门派井台水桶待满。",
+    "title": "山涧挑水",
+    "text": "厨房水缸见了底，执事把扁担塞过来，要你把今日的水挑满。",
     "personality": {
       "boost": [
         {
           "element": "earth",
           "side": "yang",
           "word": "厚德"
+        },
+        {
+          "element": "metal",
+          "side": "yang",
+          "word": "守正"
         }
       ],
       "hinder": [
         {
-          "element": "fire",
+          "element": "earth",
           "side": "yin",
-          "word": "贪婪"
+          "word": "吝啬"
+        },
+        {
+          "element": "water",
+          "side": "yin",
+          "word": "沉溺"
         }
       ]
     },
     "options": [
       {
-        "text": "挑满三桶",
-        "outcome": "连续挑运三桶清水至厨房，肩臂酸痛却完成定额，门派杂役点头认可。",
+        "text": "挑满两担再收担",
+        "outcome": "你压着扁担走上湿石阶，两桶水在膝边晃。山风掀起水花，你把步子放稳，一趟接一趟倒进缸里，直到水面没过刻痕才收担。",
         "cultivationGain": 10,
+        "personalityText": {
+          "fire": {
+            "yang": "热血一涌，你咬牙把两满担挑上最后几级石阶。",
+            "yin": "贪婪惦记着歇脚，你总想把第二担的水倒掉一半。"
+          },
+          "water": {
+            "yang": "包容肩上的酸胀，你把晃出去的水也一滴滴算进份额。",
+            "yin": "沉溺在泉边的凉意里，桶还没满你就蹲着不肯起身。"
+          },
+          "wood": {
+            "yang": "传承师兄教的步法，你按旧路把两担水稳稳送到厨房。",
+            "yin": "侵夺同门放下的空桶，你想少受一点自己肩上的累。"
+          },
+          "metal": {
+            "yang": "守正不偷分量，两担都按刻度挑满才肯交差。",
+            "yin": "冷酷地甩下扁担，洒在阶上的水你一眼也不去看。"
+          },
+          "earth": {
+            "yang": "厚德不打折扣，缸里没过刻痕你就不把担子放下。",
+            "yin": "吝啬每一分力气，你走两步就想把水泼掉一点。"
+          }
+        },
+        "checkText": {
+          "success": "两担水齐齐入缸，水面没过昨日的刻痕。",
+          "failure": "桶绳一松，半担水洒在湿滑的石阶上。"
+        },
         "tiers": {
           "huge-success": {
             "cultivationFactor": 2,
-            "reward": "多得一枚补气丹"
+            "reward": "比寻常多稳住满肩，水一滴未洒，执事额外记你一笔勤快。"
           },
           "success": {
             "cultivationFactor": 1,
-            "reward": "无额外"
+            "reward": "与原定份额持平，没有多得，也没有损耗。"
           },
           "failure": {
             "cultivationFactor": 0.5,
-            "reward": "扣除今日午膳"
+            "reward": "比原定少了半担进缸的水，肩力也白费了一截。"
           },
           "huge-failure": {
             "cultivationFactor": 0.25,
-            "reward": "水桶破裂需自赔"
+            "reward": "比原定少了将近一整担，扁担绳还崩开，白跑一趟。"
           }
         }
       },
       {
-        "text": "慢挑细补",
-        "outcome": "边挑边修补桶沿裂缝，避免水洒浪费，耗时稍长却让井台整洁如新。",
-        "cultivationGain": 9,
+        "text": "灌到缸沿齐口",
+        "outcome": "你蹲在缸边看水线，桶沿对齐石口才肯倒。溅出去的那点你又舀回来，来回添了三次，缸口终于齐平，扁担靠回墙根。",
+        "cultivationGain": 11,
+        "personalityText": {
+          "fire": {
+            "yang": "热血顶着缸沿的水花，你一桶接一桶灌到齐口才停。",
+            "yin": "贪婪盯着省力的空当，你想少倒半桶就宣称已经齐口。"
+          },
+          "water": {
+            "yang": "包容溅到脚面上的水，你不嫌麻烦又舀回去补齐缸口。",
+            "yin": "沉溺于看水纹打转，齐口的线就在眼前你却迟迟不倒。"
+          },
+          "wood": {
+            "yang": "传承着灌缸的老规矩，你把水线对齐石口才算做完。",
+            "yin": "侵夺隔壁缸里的清水，你想借别人的满来充自己的齐口。"
+          },
+          "metal": {
+            "yang": "守正对着刻度灌水，差一指你也不肯把扁担放下。",
+            "yin": "冷酷地看着水花外溅，齐不满的那一圈你懒得再补。"
+          },
+          "earth": {
+            "yang": "厚德把缸沿擦干再看，水线不齐口你就再去挑一桶。",
+            "yin": "吝啬来回的脚程，你在差半寸的时候就想收手走人。"
+          }
+        },
+        "checkText": {
+          "success": "缸口齐平，水面稳稳贴着石沿不再晃。",
+          "failure": "水线差着一指，缸沿还露着干干的石色。"
+        },
         "tiers": {
           "huge-success": {
             "cultivationFactor": 2,
-            "reward": "额外获木桶一个"
+            "reward": "比齐口多留住一层清水，执事少催你一回。"
           },
           "success": {
             "cultivationFactor": 1,
-            "reward": "无额外"
+            "reward": "刚好齐口，不多蓄，也不短少。"
           },
           "failure": {
             "cultivationFactor": 0.5,
-            "reward": "被杂役催促"
+            "reward": "比齐口少了一指水线，还得回头再补。"
           },
           "huge-failure": {
             "cultivationFactor": 0.25,
-            "reward": "水洒湿衣需换洗"
+            "reward": "比齐口少了小半缸，溅出的水把灶边冲湿。"
+          }
+        }
+      },
+      {
+        "text": "漏了就折返补上",
+        "outcome": "回程桶底渗出一串水珠，你没把半桶算作满担。折返山涧重新灌满，多走的那一趟把今日份额补齐，鞋底全是泥。",
+        "cultivationGain": 9,
+        "personalityText": {
+          "fire": {
+            "yang": "热血催着你折返，漏掉的那一截你非补满不可。",
+            "yin": "贪婪算着来回的损耗，你想把渗出去的水假装没看见。"
+          },
+          "water": {
+            "yang": "包容桶底的那点渗漏，你不责怪木桶，自己折回去补。",
+            "yin": "沉溺在半路的树荫下，渗水的桶就搁在脚边你也不动。"
+          },
+          "wood": {
+            "yang": "传承补漏再挑的老做法，你按师门习惯折返灌满。",
+            "yin": "侵夺道旁未挑完的水担，你想拿别人的满桶抵自己的漏。"
+          },
+          "metal": {
+            "yang": "守正不把半桶当满担，渗了多少你就折返补多少。",
+            "yin": "冷酷地踢开渗水的桶，漏多少你都觉得不关自己的事。"
+          },
+          "earth": {
+            "yang": "厚德不肯把渗漏算进完成，你提着空桶又走回山涧。",
+            "yin": "吝啬多走的那一趟，桶底还在滴你就已经想交差。"
+          }
+        },
+        "checkText": {
+          "success": "折返灌满的那担倒进缸，份额终于凑齐。",
+          "failure": "半路没折返，渗掉的水把今日份额亏了一截。"
+        },
+        "tiers": {
+          "huge-success": {
+            "cultivationFactor": 2,
+            "reward": "比补漏多带回满满一担，份额之外还余半桶。"
+          },
+          "success": {
+            "cultivationFactor": 1,
+            "reward": "渗掉的刚好补回，份额不多不少。"
+          },
+          "failure": {
+            "cultivationFactor": 0.5,
+            "reward": "折返没补上，比原份额少了渗掉的那一截。"
+          },
+          "huge-failure": {
+            "cultivationFactor": 0.25,
+            "reward": "桶底裂开，比原份额少了大半担，鞋也陷进泥里。"
           }
         }
       }

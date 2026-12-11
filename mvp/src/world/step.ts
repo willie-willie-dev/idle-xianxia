@@ -19,8 +19,9 @@ import {
 import type { Roots } from '../systems/absorb.ts';
 import { tryBreakthrough } from '../systems/breakthrough.ts';
 import type { Technique, WorldNpc } from '../types.ts';
+import type { NpcBeat } from '../event/advance.ts';
 import { chooseNpcIntent, equipBestTechnique } from './npc-decide.ts';
-import { runNpcLianxi } from './npc-lianxi.ts';
+import { noteNpcJoined, runNpcLianxi, settleNpcEvent } from './npc-lianxi.ts';
 import { weekOfDay } from '../event/weeks.ts';
 import { ensureWorldNpcs } from './roster.ts';
 
@@ -65,6 +66,10 @@ export interface WorldStepInput {
   npcs: readonly WorldNpc[];
   deltas?: readonly WorldDelta[];
   events?: readonly WorldEventIn[];
+  /** 主角这一次历练已经替同世排好的座位。有则历练不再当场重抽。 */
+  npcBeats?: readonly NpcBeat[];
+  /** 和主角坐在一起的同世。 */
+  partnerId?: string | null;
 }
 
 export interface WorldStepResult {
@@ -145,12 +150,17 @@ export function stepWorld(
       }
     }
     const npc = npcs.find((item) => item.id === event.actorId);
-    if (npc !== undefined && (event.cultivationGain !== 0 || qiGain > 0)) {
+    const withProtagonist = event.actorId === input.partnerId;
+    if (npc !== undefined && (event.cultivationGain !== 0 || qiGain > 0 || withProtagonist)) {
       const bits = [
         event.cultivationGain !== 0 ? `修为 +${trimNumber(event.cultivationGain)}` : '',
         qiGain > 0 ? `${qiLabel(qiKey)}灵气 +${trimNumber(qiGain)}` : '',
       ].filter((bit) => bit.length > 0);
-      remember(npc, advanced.state.day, `经历「${event.title}」，${bits.join('，')}。`);
+      const head = withProtagonist
+        ? `与你一同历练「${event.title}」`
+        : `经历「${event.title}」`;
+      const tail = bits.length > 0 ? `，${bits.join('，')}` : '';
+      remember(npc, advanced.state.day, `${head}${tail}。`);
     }
   }
 
@@ -161,49 +171,13 @@ export function stepWorld(
         const name = findTechnique(npc.techniqueId ?? '')?.name ?? npc.techniqueId;
         remember(npc, advanced.state.day, `换上功法「${name}」。`);
       }
-      const intent = chooseNpcIntent(npc);
-      if (intent === 'breakthrough') {
-        const current = cultivation.get(npc.id) ?? npc.cultivation;
-        const result = tryBreakthrough(
-          {
-            cultivation: current,
-            nextThreshold: nextThresholdOf(npc.realm, npc.stage),
-            realm: npc.realm,
-            stage: npc.stage,
-            successRate: 1,
-          },
-          npc.rngSeed ?? 1,
-        );
-        npc.rngSeed = result.nextSeed;
-        npc.realm = result.realm;
-        npc.stage = result.stage;
-        cultivation.set(npc.id, result.cultivation);
-        remember(
-          npc,
-          advanced.state.day,
-          result.success
-            ? `突破至${result.realm}·${result.stage}，修为 ${trimNumber(result.cultivation)}。`
-            : `尝试突破未成，修为 ${trimNumber(result.cultivation)}。`,
-        );
-      } else if (intent === 'meditate') {
-        const def = findTechnique(npc.techniqueId ?? '');
-        const converted = def === null
-          ? { qi: normalizeQi(npc.qi), cultivationGain: 0, spent: 0 }
-          : convertHeldQi(normalizeQi(npc.qi), npc.spiritRoots, def);
-        npc.qi = converted.qi;
-        const next = Math.max(
-          0,
-          (cultivation.get(npc.id) ?? npc.cultivation) + converted.cultivationGain,
-        );
-        cultivation.set(npc.id, next);
-        remember(
-          npc,
-          advanced.state.day,
-          `闭关打坐，${trimNumber(converted.spent)} 点灵气化成修为 +${trimNumber(converted.cultivationGain)}。`,
-        );
-      } else {
-        const lianxi = runNpcLianxi(npc, advanced.state.day);
-        if (lianxi !== null) {
+      const beat = input.npcBeats?.find((item) => item.npcId === npc.id);
+      if (beat?.kind === 'join') {
+        if (beat.event !== null) noteNpcJoined(npc, beat.event, beat.seed, advanced.state.day);
+        else npc.rngSeed = beat.seed;
+      } else if (beat?.kind === 'solo') {
+        if (beat.event !== null) {
+          const lianxi = settleNpcEvent(npc, beat.event, beat.seed, advanced.state.day);
           npc.qi = addQi(normalizeQi(npc.qi), lianxi.qiKey, lianxi.qiGain);
           events.push({
             id: lianxi.id,
@@ -216,6 +190,67 @@ export function stepWorld(
           if (equipBestTechnique(npc)) {
             const name = findTechnique(npc.techniqueId ?? '')?.name ?? npc.techniqueId;
             remember(npc, advanced.state.day, `换上功法「${name}」。`);
+          }
+        } else {
+          npc.rngSeed = beat.seed;
+        }
+      } else if (beat === undefined) {
+        const intent = chooseNpcIntent(npc);
+        if (intent === 'breakthrough') {
+          const current = cultivation.get(npc.id) ?? npc.cultivation;
+          const result = tryBreakthrough(
+            {
+              cultivation: current,
+              nextThreshold: nextThresholdOf(npc.realm, npc.stage),
+              realm: npc.realm,
+              stage: npc.stage,
+              successRate: 1,
+            },
+            npc.rngSeed ?? 1,
+          );
+          npc.rngSeed = result.nextSeed;
+          npc.realm = result.realm;
+          npc.stage = result.stage;
+          cultivation.set(npc.id, result.cultivation);
+          remember(
+            npc,
+            advanced.state.day,
+            result.success
+              ? `突破至${result.realm}·${result.stage}，修为 ${trimNumber(result.cultivation)}。`
+              : `尝试突破未成，修为 ${trimNumber(result.cultivation)}。`,
+          );
+        } else if (intent === 'meditate') {
+          const def = findTechnique(npc.techniqueId ?? '');
+          const converted = def === null
+            ? { qi: normalizeQi(npc.qi), cultivationGain: 0, spent: 0 }
+            : convertHeldQi(normalizeQi(npc.qi), npc.spiritRoots, def);
+          npc.qi = converted.qi;
+          const next = Math.max(
+            0,
+            (cultivation.get(npc.id) ?? npc.cultivation) + converted.cultivationGain,
+          );
+          cultivation.set(npc.id, next);
+          remember(
+            npc,
+            advanced.state.day,
+            `闭关打坐，${trimNumber(converted.spent)} 点灵气化成修为 +${trimNumber(converted.cultivationGain)}。`,
+          );
+        } else {
+          const lianxi = runNpcLianxi(npc, advanced.state.day);
+          if (lianxi !== null) {
+            npc.qi = addQi(normalizeQi(npc.qi), lianxi.qiKey, lianxi.qiGain);
+            events.push({
+              id: lianxi.id,
+              actorId: npc.id,
+              title: lianxi.title,
+              cultivationGain: 0,
+              cultivation: cultivation.get(npc.id) ?? npc.cultivation,
+            });
+            remember(npc, advanced.state.day, lianxi.history);
+            if (equipBestTechnique(npc)) {
+              const name = findTechnique(npc.techniqueId ?? '')?.name ?? npc.techniqueId;
+              remember(npc, advanced.state.day, `换上功法「${name}」。`);
+            }
           }
         }
       }

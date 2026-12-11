@@ -6,6 +6,7 @@
 其余地点的顺序是：先由地址收成四个属性，再按小说的方式把每个特点写成两三句。
 
 运行本文件会重写 event-place-lib.js，供调整页和事件拼接读取。
+奇遇的展开句若已由 encounter_prose_gen.py 写入 out/encounter-prose.json，这里用那些句子盖过原文。
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 LIB_PATH = ROOT / "event-place-lib.js"
+PROSE_PATH = ROOT / "out" / "encounter-prose.json"
 
 
 @dataclass(frozen=True)
@@ -453,6 +455,166 @@ def assert_scene_distinct(name: str, scene: dict, nearby: list[dict], attributes
         used |= _content_grams(text, skips)
 
 
+# 一条奇遇一张状态卡。展开和四档结果对着卡查，状态词允许前后再用。
+STATE_CARDS = {
+    "赤灵狐": {
+        "repeatable": ("松开", "松的", "绷着", "水囊"),
+        "body_loose": "松",
+        "body_taboo": ("蜷", "缩", "钻"),
+        "tail_drop": "垂",
+        "trigger": "水囊",
+        "place_forbid": "水星",
+        "path_words": ("绕开", "贴着烫石", "掌前", "经脉", "丹田", "身外", "周天"),
+    },
+}
+SUCCESS_TIERS = ("通过很多", "通过")
+FAILURE_TIERS = ("勉强", "不通过")
+
+
+def state_repeatable(name: str) -> tuple[str, ...]:
+    card = STATE_CARDS.get(name)
+    if not card:
+        return ()
+    return card["repeatable"]
+
+
+# 姿势词允许前后再用。换一个近义词去躲避四字重复，就会把姿势写成反面。
+POSE_TOKENS = (
+    "松开", "松的", "松着", "绷着", "绷上", "垂下", "垂着",
+    "蜷着", "缩回", "伏着", "藏着", "浮着", "沉下", "抬着", "低下", "摊开",
+)
+POSE_STEMS = ("蜷", "缩", "钻", "绷", "垂", "松", "伏", "藏", "浮", "沉", "抬", "低", "摊", "弓")
+
+
+def pose_skips(*texts: str) -> tuple[str, ...]:
+    blob = "".join(texts)
+    return tuple(token for token in POSE_TOKENS if token in blob)
+
+
+def continuity_failures(text: str, previous: tuple[str, ...] | list[str]) -> list[str]:
+    """「仍 / 重新 / 不再」只能接前两槽里已经写过的姿势。"""
+
+    prev = "".join(previous)
+    problems: list[str] = []
+    for marker in ("不再", "重新"):
+        start = 0
+        while True:
+            found = text.find(marker, start)
+            if found < 0:
+                break
+            window = text[found + len(marker): found + len(marker) + 3]
+            for stem in POSE_STEMS:
+                if stem in window and stem not in prev:
+                    problems.append(f"「{marker}{stem}」前两槽里还没有「{stem}」：{text}")
+                    break
+            start = found + len(marker)
+    for stem in POSE_STEMS:
+        if f"仍{stem}" in text and stem not in prev:
+            problems.append(f"「仍{stem}」前两槽里还没有「{stem}」：{text}")
+    return problems
+
+
+def skips_for(row: dict) -> tuple[str, ...]:
+    return (
+        row.get("name") or "",
+        row.get("land") or "",
+        *PLACE_SKIPS,
+        *state_repeatable(row.get("name") or ""),
+    )
+
+
+def _conditional(text: str) -> bool:
+    return "要是" in text or "若" in text or ("一" in text and "就" in text)
+
+
+def _tail_dropped(text: str) -> bool:
+    if "垂" not in text:
+        return False
+    return "没有" not in text
+
+
+def state_failures(name: str, attributes: list[dict], scene: dict, result: dict) -> list[str]:
+    """对照状态卡列出对不上的句子。没有卡的奇遇不查。"""
+
+    card = STATE_CARDS.get(name)
+    if not card:
+        return []
+    problems: list[str] = []
+    by_source = {attr["source"]: attr for attr in attributes}
+
+    def fail(where: str, reason: str, text: str) -> None:
+        problems.append(f"{name} 的{where}{reason}：{text}")
+
+    for line in by_source.get("形貌", {}).get("lines") or []:
+        if card["body_loose"] not in line:
+            fail("形貌", "歇着时身子要是松的", line)
+        if any(word in line for word in card["body_taboo"]):
+            fail("形貌", "歇着时不能写成蜷、缩、钻", line)
+        if _tail_dropped(line):
+            fail("形貌", "尾巴要等成功档才垂下", line)
+    anomaly = scene.get("异象") or ""
+    if anomaly:
+        if card["body_loose"] not in anomaly:
+            fail("异象", "歇着时身子要是松的", anomaly)
+        if any(word in anomaly for word in card["body_taboo"]):
+            fail("异象", "歇着时不能写成蜷、缩、钻", anomaly)
+        if _tail_dropped(anomaly):
+            fail("异象", "尾巴要等成功档才垂下", anomaly)
+    for source in ("常性", "异动"):
+        for line in by_source.get(source, {}).get("lines") or []:
+            if _tail_dropped(line):
+                fail(source, "尾巴要等成功档才垂下", line)
+            if "重新" in line and "绷" in line:
+                fail(source, "「重新绷」要先有一次放下", line)
+            if "不再" in line and "摊" in line:
+                fail(source, "「不再摊开」要先写过摊开", line)
+    for line in by_source.get("忌讳", {}).get("lines") or []:
+        if not _conditional(line):
+            fail("忌讳", "要写成条件，不能写成已经发生", line)
+        if card["trigger"] not in line:
+            fail("忌讳", f"触发物只能是{card['trigger']}", line)
+        if card["place_forbid"] in line:
+            fail("忌讳", "干石上的水星留给地方自己的规矩", line)
+        if any(word in line for word in card["body_taboo"]) and "仍" in line:
+            fail("忌讳", "「仍」只能接没变过的姿势", line)
+        if "重新" in line and "绷" in line:
+            fail("忌讳", "「重新绷」要先有一次放下", line)
+        if "不再" in line and "摊" in line:
+            fail("忌讳", "「不再摊开」要先写过摊开", line)
+    introduced = (scene.get("到来") or "") + (scene.get("反应") or "")
+    for tier, lines in result.items():
+        if not isinstance(lines, dict):
+            continue
+        action = lines.get("做法") or ""
+        landing = lines.get("下落") or ""
+        if card["trigger"] in action and card["trigger"] not in introduced:
+            fail(tier + "做法", f"{card['trigger']}要先在到来或反应里出现", action)
+        for word in card["path_words"]:
+            if word in action:
+                fail(tier + "做法", "不另写一条功路，去处留在功法档", action)
+                break
+        if card["place_forbid"] in action:
+            fail(tier + "做法", "干石上的水星留给地方自己的规矩", action)
+        if tier in SUCCESS_TIERS:
+            if card["body_loose"] not in landing:
+                fail(tier + "下落", "成功档身子仍是松的", landing)
+            if any(word in landing for word in card["body_taboo"]):
+                fail(tier + "下落", "成功档不能把身子写成蜷、缩、钻", landing)
+            if "仍" in landing and any(word in landing for word in card["body_taboo"]):
+                fail(tier + "下落", "「仍」只能接没变过的姿势", landing)
+            if not _tail_dropped(landing):
+                fail(tier + "下落", "成功档只把绷着的尾巴改成垂下", landing)
+        if tier in FAILURE_TIERS and "仍" in landing and any(word in landing for word in card["body_taboo"]):
+            fail(tier + "下落", "「仍」只能接没变过的姿势", landing)
+    return problems
+
+
+def assert_state(name: str, attributes: list[dict], scene: dict, result: dict) -> None:
+    problems = state_failures(name, attributes, scene, result)
+    if problems:
+        raise ValueError("\n".join(problems))
+
+
 def assert_result_distinct(name: str, result: dict, scene: dict, skips: tuple[str, ...]) -> None:
     """四档结果挂在这条奇遇上。不把到来、异象、反应再写一遍。"""
 
@@ -488,14 +650,56 @@ def assert_nearby_distinct(name: str, nearby: list[dict], attributes: list[dict]
             raise ValueError(f"{name} 的附近和后面的特点重复：{item['text']}｜{shown}")
 
 
-def generate_defined(address: Address) -> dict:
+def load_prose() -> dict:
+    if not PROSE_PATH.exists():
+        return {}
+    data = json.loads(PROSE_PATH.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("encounter-prose.json 不是对象")
+    return data
+
+
+def overlay_prose(row: dict, book: dict | None = None) -> dict:
+    """用生成器写下的句子盖过原文。没有这名的条目就保持原句。"""
+
+    block = (load_prose() if book is None else book).get(row.get("name"))
+    if not isinstance(block, dict):
+        return row
+    nearby = block.get("附近")
+    if isinstance(nearby, list) and len(nearby) == 3:
+        row["附近"] = [{"mode": mode, "text": text} for mode, text in zip(NEAR_MODES, nearby)]
+    written = block.get("attributes")
+    if isinstance(written, dict):
+        for attr in row.get("attributes") or []:
+            lines = written.get(attr["source"])
+            if isinstance(lines, list) and len(lines) == 3:
+                attr["lines"] = list(lines)
+        first = [{"pos": attr["pos"], "text": attr["lines"][0]} for attr in row["attributes"]]
+        row["methods"] = [{"name": "其一", "sentences": first}]
+        if first:
+            row["奇景"] = [first[-1]["text"]]
+    scene = block.get("场面")
+    if isinstance(scene, dict) and all(scene.get(key) for key in ("到来", "异象", "反应")):
+        row["场面"] = {key: scene[key] for key in ("到来", "异象", "反应")}
+    result = block.get("结果")
+    tiers = ("通过很多", "通过", "勉强", "不通过")
+    if isinstance(result, dict) and all(isinstance(result.get(tier), dict) for tier in tiers):
+        row["结果"] = {
+            tier: {key: result[tier][key] for key in ("做法", "下落", "灵气")}
+            for tier in tiers
+        }
+    from encounter_company import RELATIONS
+
+    company = block.get("同行")
+    if isinstance(company, dict) and all(company.get(key) for key in RELATIONS):
+        row["同行"] = {key: company[key] for key in RELATIONS}
+    return row
+
+
+def assemble_defined(address: Address) -> dict:
     attributes = []
     for attr in attributes_from(address):
         samples = narrate(address.name, attr["source"])
-        for sample in samples:
-            count = _clauses(sample)
-            if count < 2 or count > 3:
-                raise ValueError(f"{address.name} 第 {attr['pos']} 个属性的展开要是两到三句")
         attributes.append({
             "pos": attr["pos"],
             "source": attr["source"],
@@ -504,31 +708,43 @@ def generate_defined(address: Address) -> dict:
             "lines": list(samples),
         })
     first = [{"pos": row["pos"], "text": row["lines"][0]} for row in attributes]
-    nearby = nearby_for(address.name)
-    skips = (address.name, address.land, *PLACE_SKIPS)
-    assert_nearby_distinct(address.name, nearby, attributes, skips)
     from encounter_company import company_for
     from encounter_scenes import result_for, scene_for
 
-    scene = scene_for(address.name)
-    result = result_for(address.name)
-    company = company_for(address.name)
-    assert_scene_distinct(address.name, scene, nearby, attributes, skips)
-    assert_result_distinct(address.name, result, scene, skips)
-    assert_company_distinct(address.name, company, scene, skips)
     return {
         "kind": "灵气",
         "name": address.name,
         "land": address.land,
         "spots": list(address.spots),
-        "附近": nearby,
-        "场面": scene,
-        "结果": result,
-        "同行": company,
+        "附近": nearby_for(address.name),
+        "场面": scene_for(address.name),
+        "结果": result_for(address.name),
+        "同行": company_for(address.name),
         "attributes": attributes,
         "methods": [{"name": "其一", "sentences": first}],
         "奇景": [first[-1]["text"]],
     }
+
+
+def check_place(row: dict) -> None:
+    for attr in row["attributes"]:
+        if len(attr["lines"]) != 3 or len(set(attr["lines"])) < 3:
+            raise ValueError(f"{row['name']} 的{attr['source']}要有三份不同的展开")
+        for line in attr["lines"]:
+            count = _clauses(line)
+            if count < 2 or count > 3 or line.startswith(("人", "谁")):
+                raise ValueError(f"{row['name']} 的{attr['source']}要写成两三句：{line}")
+    skips = skips_for(row)
+    assert_nearby_distinct(row["name"], row["附近"], row["attributes"], skips)
+    assert_scene_distinct(row["name"], row["场面"], row["附近"], row["attributes"], skips)
+    assert_result_distinct(row["name"], row["结果"], row["场面"], skips)
+    assert_company_distinct(row["name"], row["同行"], row["场面"], skips)
+
+
+def generate_defined(address: Address) -> dict:
+    row = overlay_prose(assemble_defined(address))
+    check_place(row)
+    return row
 
 
 def places_by_spot() -> dict[str, dict]:
@@ -574,28 +790,36 @@ def _check_beings(rows: tuple[dict, ...]) -> None:
             count = _clauses(text)
             if count < 1 or count > 2 or text.startswith(("人", "谁")):
                 raise ValueError(f"{row['name']} 的附近要是一两句：{text}")
-        skips = (row["name"], row.get("land") or "", *PLACE_SKIPS)
+        skips = skips_for(row)
         assert_nearby_distinct(row["name"], near, row["attributes"], skips)
         scene = row.get("场面") or {}
         assert_scene_distinct(row["name"], scene, near, row["attributes"], skips)
         assert_result_distinct(row["name"], row.get("结果") or {}, scene, skips)
         assert_company_distinct(row["name"], row.get("同行") or {}, scene, skips)
+        assert_state(row["name"], row["attributes"], scene, row.get("结果") or {})
 
 
 def write_lib(path: Path = LIB_PATH) -> None:
+    import copy
+
     from encounter_beings import being_rows
 
-    extra = being_rows()
+    book = load_prose()
+    extra = tuple(overlay_prose(copy.deepcopy(row), book) for row in being_rows())
     _check_beings(extra)
     rows = [generate(place) for place in EVENT_PLACES]
     rows.extend(generate_defined(address) for address in load_addresses())
     rows.extend(extra)
+    used = [row["name"] for row in rows if row["name"] in book]
     body = json.dumps(rows, ensure_ascii=False, indent=2)
     text = (
         "// 由 event_place_gen.py 生成。" + PROMPT + "\n"
+        "// 奇遇展开句优先用 out/encounter-prose.json。新句按前两槽续写，避免单句另起姿势。\n"
         f"const eventPlaces = {body};\n"
     )
     path.write_text(text, encoding="utf-8")
+    if used:
+        print("用生成句", "、".join(used))
 
 
 def main() -> None:

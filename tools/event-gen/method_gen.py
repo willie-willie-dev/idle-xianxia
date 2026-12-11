@@ -1,24 +1,51 @@
 """功法生成。
 
-炼气五门保留已有正文。筑基、金丹按同一套重写：七项设定、五句正文、四档运功。
-正文每句两到三句，先把文字写完整。四档仍是一句，供事件页检定填入。
+炼气五门保留已有正文。筑基、金丹按同一套重写：七项设定、五句正文。
+检定四档按用法各写一套：引、取、护、失。性格词对应一种用法，事件页 5b 抽这一套。
+四档由生成器按功法设定写成，不手写。
 
 运行本文件会重写 method-lib.js。游戏里的数值表不动。
 """
 
 from __future__ import annotations
 
+import argparse
 import json
+import re
 import subprocess
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 LIB_PATH = ROOT / "method-lib.js"
+CRED_PATH = Path.home() / ".dsh" / ".credentials.yaml"
+API = "https://api.x.ai/v1/chat/completions"
 
 QI = ("流光淬脉", "青岚引息", "坤元守一", "太白敛锋", "玄泉照影")
 GRADE_NAMES = ("通过很多", "通过", "勉强", "不通过")
 LINE_ROLES = ("心法起手", "周天内景", "外显异象", "功法所长", "行功凶险")
 ATTR_KEYS = ("法门立意", "心法口诀", "起手吐纳", "周天内景", "外显异象", "护身手段", "行功反噬")
+USES = ("引", "取", "护", "失")
+PERSONALITY_USE = {
+    "守正": "引",
+    "传承": "引",
+    "包容": "引",
+    "贪婪": "取",
+    "侵夺": "取",
+    "冷酷": "取",
+    "吝啬": "取",
+    "热血": "护",
+    "厚德": "护",
+    "沉溺": "失",
+}
+USE_HINT = {
+    "引": "顺着外面送来的气，送到掌前或身侧承接处，不碰那件东西。成功档去处在掌前、身侧、身外，不要写成归入丹田或走完周天。吐纳要比这门功法平时更稳，不可急催。",
+    "取": "催动功法，把外面那口灵气抽进自己经脉。成功档去处在经脉或体内。可以用这门功法平时的快法。",
+    "护": "先在身外罩住或挡住威胁，护住那口灵气，再决定收不收。成功档写罩、挡、护在身外，不要先写抽进体内。",
+    "失": "功法在体内空转，人没对准外面那件东西。成功档也是内景走完了，只是气没有送到外面。这一套才写丹田、气海、周天。",
+}
+INWARD_OK = ("归入丹田", "奔行周天", "走完周天", "沉进气海")
 
 
 def book(attrs: tuple[str, ...], lines: tuple[str, ...], grades: tuple[str, ...]) -> dict:
@@ -288,9 +315,135 @@ def _check(name: str, row: dict) -> None:
         count = _clauses(text)
         if count < 2 or count > 3 or text.startswith(("人", "谁", "你")):
             raise ValueError(f"{name} {role} 不合这套：{text}")
-    for grade, text in row["grades"].items():
-        if grade not in GRADE_NAMES or text.startswith(("人", "谁")) or "。" not in text:
-            raise ValueError(f"{name} {grade} 不合这套：{text}")
+    _check_use_grades(name, row["grades"])
+
+
+def _check_use_grades(name: str, grades: dict) -> None:
+    if set(grades) != set(USES):
+        raise ValueError(f"{name} 用法不齐：{sorted(grades)}")
+    for use in USES:
+        block = grades[use]
+        if not isinstance(block, dict) or set(block) != set(GRADE_NAMES):
+            raise ValueError(f"{name} {use} 档位不齐")
+        texts = []
+        for grade, text in block.items():
+            if not isinstance(text, str) or text.startswith(("人", "谁")) or "。" not in text:
+                raise ValueError(f"{name} {use} {grade} 不合这套：{text}")
+            if use == "引" and grade in ("通过很多", "通过") and any(token in text for token in INWARD_OK):
+                raise ValueError(f"{name} 引 {grade} 去处写成了内修：{text}")
+            texts.append(text.strip())
+        if len(set(texts)) < 4:
+            raise ValueError(f"{name} {use} 四档重复")
+
+
+def load_key() -> str:
+    if not CRED_PATH.exists():
+        raise SystemExit("凭据文件不存在：" + str(CRED_PATH))
+    for line in CRED_PATH.read_text(encoding="utf-8").splitlines():
+        matched = re.match(r"\s*XAI_API_KEY\s*:\s*(\S+)", line)
+        if matched:
+            return matched.group(1).strip().strip("'\"")
+    raise SystemExit("凭据库找不到 XAI_API_KEY")
+
+
+def post_chat(model: str, text: str, key: str) -> str:
+    payload = {
+        "model": model,
+        "temperature": 0.6,
+        "reasoning_effort": "low",
+        "messages": [
+            {"role": "system", "content": "只输出 JSON 对象。"},
+            {"role": "user", "content": text},
+        ],
+    }
+    body = json.dumps(payload).encode()
+    req = urllib.request.Request(API, data=body, method="POST")
+    req.add_header("Authorization", "Bearer " + key)
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            data = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:400]
+        raise SystemExit("HTTP %s: %s" % (exc.code, detail))
+    except Exception as exc:  # noqa: BLE001
+        raise SystemExit("网络错误 %s: %s" % (type(exc).__name__, exc))
+    try:
+        return data["choices"][0]["message"]["content"]
+    except (KeyError, IndexError):
+        raise SystemExit("响应里没有文本")
+
+
+def parse_grades(raw: str) -> dict:
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError("模型没有返回 JSON 对象")
+    data = json.loads(text[start : end + 1])
+    if not isinstance(data, dict):
+        raise ValueError("返回的不是对象")
+    return data
+
+
+def prompt_for(name: str, row: dict) -> str:
+    attrs = {key: value for key, value in row["attrs"]}
+    lines = {role: pack[0] for role, pack in row["lines"]}
+    return (
+        "你在为修仙放置游戏写功法检定句。只返回一个 JSON 对象，不要 Markdown。\n"
+        "功法名：" + name + "\n"
+        "七项设定：" + json.dumps(attrs, ensure_ascii=False) + "\n"
+        "五句正文：" + json.dumps(lines, ensure_ascii=False) + "\n"
+        "四种用法：" + json.dumps(USE_HINT, ensure_ascii=False) + "\n"
+        "四档是：通过很多、通过、勉强、不通过。通过很多是做成了；通过是做成大半；勉强是只做成一点并露出反噬；不通过是反噬发作、气没送到该去的地方。\n"
+        "返回形状必须是 {用法: {档名: 一句}}，四种用法、四档都要有。\n"
+        "每句必须是一句完整的中文，带句号，主语可以是你。要用这门功法自己的起手、内景、外显、反噬，不要套别的功法的词。\n"
+        "同一用法的四档去处必须相同，只改做成了多少。四句不能互相重复。不要写灵兽、水囊、地名、场面里的东西。\n"
+        "不要解释，不要额外键。"
+    )
+
+
+def generate_use_grades(name: str, row: dict, model: str, key: str) -> dict:
+    last = ""
+    for attempt in range(5):
+        try:
+            raw = post_chat(model, prompt_for(name, row), key)
+        except SystemExit as exc:
+            last = str(exc)
+            print("  重试", name, attempt + 1, last[:120])
+            continue
+        try:
+            grades = parse_grades(raw)
+            _check_use_grades(name, grades)
+            return {use: {grade: grades[use][grade].strip() for grade in GRADE_NAMES} for use in USES}
+        except (ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
+            last = str(exc)
+            print("  重试", name, attempt + 1, last[:120])
+    raise SystemExit(name + " 四档生成失败：" + last)
+
+
+def load_lib_books() -> dict:
+    if not LIB_PATH.exists():
+        return {}
+    script = """
+const fs = require("fs");
+const vm = require("vm");
+const src = fs.readFileSync(process.argv[1], "utf8") + "\\nthis.techniqueBooks = techniqueBooks;\\n";
+const context = {};
+vm.createContext(context);
+vm.runInContext(src, context);
+process.stdout.write(JSON.stringify(context.techniqueBooks || {}));
+"""
+    result = subprocess.run(
+        ["node", "-e", script, str(LIB_PATH)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(result.stdout)
 
 
 def load_qi() -> dict:
@@ -322,29 +475,71 @@ process.stdout.write(JSON.stringify(out));
     return {name: kept[name] for name in QI}
 
 
-def write_lib(path: Path = LIB_PATH) -> dict:
+def dump_lib(rows: dict, path: Path = LIB_PATH) -> None:
+    books = json.dumps(rows, ensure_ascii=False, indent=2)
+    uses = json.dumps(list(USES), ensure_ascii=False)
+    mapping = json.dumps(PERSONALITY_USE, ensure_ascii=False, indent=2)
+    text = (
+        "// 由 method_gen.py 生成。炼气五门保留已有正文。筑基、金丹按同一套重写：七项设定、五句正文。\n"
+        "// 四档按用法（引、取、护、失）各写一套。性格词对应一种用法，事件页 5b 抽这一套。\n"
+        f"const methodUses = {uses};\n"
+        f"const personalityUse = {mapping};\n"
+        f"const techniqueBooks = {books};\n"
+    )
+    path.write_text(text, encoding="utf-8")
+
+
+def assemble_books() -> dict:
     rows = load_qi()
     rows.update(FOUNDATION)
     rows.update(CORE)
-    for name, row in list(rows.items()):
+    return rows
+
+
+def write_lib(path: Path = LIB_PATH, model: str = "grok-4.7", names: tuple[str, ...] | None = None, dry_run: bool = False) -> dict:
+    rows = assemble_books()
+    existing = load_lib_books()
+    targets = list(names) if names else list(rows)
+    missing = [name for name in targets if name not in rows]
+    if missing:
+        raise SystemExit("没有这些功法：" + "、".join(missing))
+    if dry_run:
+        sample = targets[0]
+        print(prompt_for(sample, rows[sample]))
+        return rows
+    key = load_key()
+    for name in rows:
+        old = existing.get(name, {}).get("grades")
+        if name not in targets:
+            if isinstance(old, dict):
+                rows[name]["grades"] = old
+            continue
+        print("生成", name)
+        rows[name]["grades"] = generate_use_grades(name, rows[name], model, key)
         if name not in QI:
-            _check(name, row)
-    body = json.dumps(rows, ensure_ascii=False, indent=2)
-    text = (
-        "// 由 method_gen.py 生成。炼气五门保留已有正文。筑基、金丹按同一套重写：七项设定、五句正文、四档运功。\n"
-        f"const techniqueBooks = {body};\n"
-    )
-    path.write_text(text, encoding="utf-8")
+            _check(name, rows[name])
+        else:
+            _check_use_grades(name, rows[name]["grades"])
+        dump_lib(rows, path)
+    dump_lib(rows, path)
     return rows
 
 
 def main() -> None:
-    rows = write_lib()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", default="grok-4.7")
+    parser.add_argument("--names", nargs="*", default=None, help="只重写这些功法的四档")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    names = tuple(args.names) if args.names else None
+    rows = write_lib(model=args.model, names=names, dry_run=args.dry_run)
+    if args.dry_run:
+        return
     print("练气", "、".join(QI))
     for name in FOUNDATION:
-        print("筑基", name, "正文", len(rows[name]["lines"]))
+        print("筑基", name, "用法", "、".join(rows[name]["grades"]))
     for name in CORE:
-        print("金丹", name, "正文", len(rows[name]["lines"]))
+        print("金丹", name, "用法", "、".join(rows[name]["grades"]))
 
 
 if __name__ == "__main__":

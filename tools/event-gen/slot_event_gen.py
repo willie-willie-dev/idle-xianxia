@@ -3,7 +3,7 @@
 每条事件先记下接口输入：地点、物品（这一场的实体）、功法、双人再加人物。
 句子按审阅页的顺序拼进 slots。同来、先到的初遇接在到来后面；后到、伏击接在看见这件东西之后。
 人名不写死，双人用〈npc〉，仇用〈grudge〉，显示时才换上。
-选项和修为仍沿用各场面已经写好的性格应对，结算句前面接上功法的对应档。
+选项和修为仍沿用各场面已经写好的性格应对，结算句前面接上功法按性格用法抽出的那一档。
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from novel_event_gen import (
 )
 from novel_library import frames_by_moment
 from event_place_gen import wonder_for
+from method_gen import PERSONALITY_USE
 from world_event_gen import FACTORS, TIERS, _place, attach_rewards
 
 ROOT = Path(__file__).resolve().parent
@@ -121,6 +122,15 @@ def load_catalogs() -> dict:
 
 def _pick(key: str, options: tuple[str, ...]) -> str:
     return options[zlib.crc32(key.encode()) % len(options)]
+
+
+def _grade(book: dict, word: str, tier: str) -> str:
+    grades = book["grades"]
+    use = PERSONALITY_USE[word]
+    block = grades.get(use)
+    if isinstance(block, dict):
+        return block[TIER_CN[tier]]
+    return grades[TIER_CN[tier]]
 
 
 def _line(lines: list, role: str, nth: int = 0) -> str:
@@ -284,7 +294,7 @@ def render_slot(catalog: dict, being: dict, frame, realm: str, stage: str, toget
         gain = gain_for_word(base, word)
         results = {}
         for tier in TIERS:
-            graded = book["grades"][TIER_CN[tier]] + raw_results[tier]
+            graded = _grade(book, word, tier) + raw_results[tier]
             results[tier] = {
                 "text": graded,
                 "cultivationFactor": FACTORS[tier],

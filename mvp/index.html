@@ -545,17 +545,20 @@
         overflow: hidden;
       }
 
-      .qi-seg {
+      .qi-slot {
+        position: relative;
         display: block;
         height: 100%;
-        min-width: 10px;
-        box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.18);
+        min-width: 0;
+        flex-grow: 1;
+        flex-basis: 0;
+        overflow: hidden;
       }
 
-      .qi-empty {
+      .qi-fill {
         display: block;
-        width: 100%;
         height: 100%;
+        width: 0;
       }
 
       .qi-legend {
@@ -587,13 +590,16 @@
       .qi-key.is-void .qi-dot { background: #8f887d; }
       .qi-key.is-chaos .qi-dot { background: #865ec4; }
 
-      .qi-seg.is-metal { background: #e8d5a3; }
-      .qi-seg.is-wood { background: #6aaf72; }
-      .qi-seg.is-water { background: #4c9fd4; }
-      .qi-seg.is-fire { background: #d15a48; }
-      .qi-seg.is-earth { background: #c49a4a; }
-      .qi-seg.is-void { background: #d5d0c8; }
-      .qi-seg.is-chaos { background: #b08cff; }
+      .qi-slot.is-metal { background: #f4ead0; }
+      .qi-slot.is-wood { background: #d9efdc; }
+      .qi-slot.is-water { background: #d5eaf6; }
+      .qi-slot.is-fire { background: #f8ddd8; }
+      .qi-slot.is-earth { background: #f3e6cc; }
+      .qi-fill.is-metal { background: #c69634; }
+      .qi-fill.is-wood { background: #3f9154; }
+      .qi-fill.is-water { background: #2f7db4; }
+      .qi-fill.is-fire { background: #c44a38; }
+      .qi-fill.is-earth { background: #a6782e; }
 
       @media (max-width: 860px) {
         #screen-game {
@@ -2520,22 +2526,24 @@
 
       #screen-game .qi-track {
         height: 26px;
-        padding: 3px;
         border: 1px solid rgba(134, 94, 196, 0.32);
         border-radius: 13px;
         background: var(--surface-well);
         box-shadow: var(--shadow-well);
-        gap: 2px;
-      }
-
-      #screen-game .qi-seg {
-        position: relative;
-        border-radius: 9px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
         overflow: hidden;
       }
 
-      #screen-game .qi-seg::after {
+      #screen-game .qi-slot {
+        border-radius: 0;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      }
+
+      #screen-game .qi-fill {
+        position: relative;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      }
+
+      #screen-game .qi-fill::after {
         content: '';
         position: absolute;
         inset: 0;
@@ -2545,13 +2553,16 @@
         pointer-events: none;
       }
 
-      #screen-game .qi-seg.is-metal { background: linear-gradient(180deg, #f3d78a, #c99a3a); }
-      #screen-game .qi-seg.is-wood { background: linear-gradient(180deg, #74c986, #358d4d); }
-      #screen-game .qi-seg.is-water { background: linear-gradient(180deg, #6eb9e8, #2b7ab5); }
-      #screen-game .qi-seg.is-fire { background: linear-gradient(180deg, #ea846c, #c44432); }
-      #screen-game .qi-seg.is-earth { background: linear-gradient(180deg, #deb468, #a27228); }
-      #screen-game .qi-seg.is-void { background: linear-gradient(180deg, #d8d2c6, #9f988c); }
-      #screen-game .qi-seg.is-chaos { background: linear-gradient(180deg, #b898ea, #754eb8); }
+      #screen-game .qi-slot.is-metal { background: #f8efd4; }
+      #screen-game .qi-slot.is-wood { background: #e5f6e4; }
+      #screen-game .qi-slot.is-water { background: #e3f3fb; }
+      #screen-game .qi-slot.is-fire { background: #fbe6e1; }
+      #screen-game .qi-slot.is-earth { background: #f8edd6; }
+      #screen-game .qi-fill.is-metal { background: linear-gradient(180deg, #f3d78a, #c99a3a); }
+      #screen-game .qi-fill.is-wood { background: linear-gradient(180deg, #74c986, #358d4d); }
+      #screen-game .qi-fill.is-water { background: linear-gradient(180deg, #6eb9e8, #2b7ab5); }
+      #screen-game .qi-fill.is-fire { background: linear-gradient(180deg, #ea846c, #c44432); }
+      #screen-game .qi-fill.is-earth { background: linear-gradient(180deg, #deb468, #a27228); }
 
       #screen-game .qi-legend {
         gap: 6px;
@@ -3993,7 +4004,7 @@
         .is-tick,
         #screen-game .progress-fill::before,
         #screen-game .stamina-fill::before,
-        #screen-game .qi-seg::after,
+        #screen-game .qi-fill::after,
         #screen-game #btn-breakthrough:not(:disabled),
         #screen-game .command-deck.is-tremor,
         #screen-game .event-delta,

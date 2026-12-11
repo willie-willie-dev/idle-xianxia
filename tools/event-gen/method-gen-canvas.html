@@ -103,7 +103,7 @@
 <header>
   <h1>功法生成</h1>
   <p class="pages"><a href="event-gen-canvas-pair.html">事件</a><a href="place-gen-canvas.html">奇遇</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html" aria-current="page">功法</a></p>
-  <p class="lead">炼气五门保留已有正文。筑基、金丹按同一套重写：先定七项设定，再写成五句正文和四档运功。这一稿待审。</p>
+  <p class="lead">炼气五门保留已有正文。筑基、金丹按同一套重写七项设定和五句正文。检定四档按用法（引、取、护、失）各写一套，性格词抽中哪一种，事件页 5b 就用哪一套。</p>
   <ol class="rail">
     <li><button type="button">法门立意与口诀</button><span class="arrow">→</span></li>
     <li><button type="button">掐诀吐纳</button><span class="arrow">→</span></li>
@@ -136,7 +136,7 @@
         <tr><td>3</td><td>外显异象</td><td>外显异象：运功至盛处的灵压、声光与周遭灵气呼应。</td></tr>
         <tr><td>4</td><td>功法所长</td><td>护身手段：这门功法在斗法、护身或察微上的实在用处。</td></tr>
         <tr><td>5</td><td>行功凶险</td><td>行功反噬：这门功法的忌讳与走火之象。</td></tr>
-        <tr><td>档</td><td>四档检定</td><td>通过很多（周天圆满 + 外显异象）、通过（周天成、真元稳）、勉强（行功受阻、反噬露头但压住）、不通过（触发反噬、真元溃散）。事件页 5b 直接调用。</td></tr>
+        <tr><td>档</td><td>用法 × 四档</td><td>引、取、护、失各一套。通过很多、通过、勉强、不通过只改做成了多少，去处跟用法走。事件页 5b 按性格抽用法。</td></tr>
       </tbody>
     </table>
   </section>
@@ -147,7 +147,7 @@
 </main>
 </div>
 </div>
-<script src="method-lib.js?v=3"></script>
+<script src="method-lib.js?v=4"></script>
 <script>
 const realms = ["炼气", "筑基", "金丹"];
 const byRealm = {
@@ -156,9 +156,16 @@ const byRealm = {
   金丹: ["青华化丹", "九转真焰", "坤鼎承天", "金阙不夜", "玉液还丹"]
 };
 const gradeNames = ["通过很多", "通过", "勉强", "不通过"];
+const useNames = typeof methodUses !== "undefined" ? methodUses : ["引", "取", "护", "失"];
 let realm = "筑基";
 let current = "离明铸骨";
 let grade = "通过很多";
+let useName = "引";
+function gradeLine(book, name) {
+  if (book.grades && book.grades[useName] && book.grades[useName][name]) return book.grades[useName][name];
+  if (book.grades && book.grades[name]) return book.grades[name];
+  return "";
+}
 
 function addPicker(parent, label, list, value, onPick) {
   const row = document.createElement("div");
@@ -213,6 +220,10 @@ function render() {
     grade = "通过很多";
     render();
   });
+  addPicker(board, "用法", useNames, useName, (name) => {
+    useName = name;
+    render();
+  });
   const attrs = document.createElement("div");
   attrs.className = "attrs";
   const sub = document.createElement("h3");
@@ -235,9 +246,9 @@ function render() {
   prose.append(h1);
   book.lines.forEach((line) => beat(prose, line[0], line[1][0], false, true));
   const h2 = document.createElement("h3");
-  h2.textContent = "事件检定四档（填入事件页 5b）";
+  h2.textContent = "事件检定 · " + useName;
   prose.append(h2);
-  gradeNames.forEach((name) => beat(prose, name, book.grades[name], name === grade, false));
+  gradeNames.forEach((name) => beat(prose, name, gradeLine(book, name), name === grade, false));
   sheet.append(title, prose);
   paintLibrary();
 }
@@ -248,7 +259,7 @@ function paintLibrary() {
   board.replaceChildren();
   const note = document.createElement("p");
   note.className = "meta";
-  note.textContent = current + "。前五句写功法本身，后四档供事件页检定调用。点一档，右上对应档位亮起。";
+  note.textContent = current + " · " + useName + "。前五句写功法本身，后四档按用法供事件页 5b 调用。点一档，右上对应档位亮起。";
   board.append(note);
   book.lines.forEach((line) => {
     const row = document.createElement("button");
@@ -261,7 +272,7 @@ function paintLibrary() {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "slot";
-    row.innerHTML = "<b>" + name + "</b>" + book.grades[name];
+    row.innerHTML = "<b>" + name + "</b>" + gradeLine(book, name);
     row.classList.toggle("chosen", name === grade);
     row.addEventListener("click", () => {
       grade = name;

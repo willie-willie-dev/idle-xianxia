@@ -8,7 +8,7 @@
 import { canBreakthrough, createBrowserApp } from '../app.ts';
 import { qiForEvent } from '../data/event-sites.ts';
 import { findLocationByName } from '../data/locations.ts';
-import { facingName, fillNpcSlot } from '../event/npc-slot.ts';
+import { fillNpcSlot } from '../event/npc-slot.ts';
 import {
   SELF,
   grudgeSpeech,
@@ -18,14 +18,14 @@ import {
   relationLabel,
   type MeetingKind,
 } from '../world/relations.ts';
-import { accompanyingCultivators } from '../event/picker.ts';
+import type { EventPartner } from '../app.ts';
 import { personalityPair } from '../event/response.ts';
 import { lianxiLogText } from '../event/lianxi-log.ts';
 import { weekOfDay } from '../event/weeks.ts';
-import { QI_KEYS, normalizeQi, totalQi } from '../systems/qi.ts';
+import { QI_KEYS, normalizeQi, qiMeterSlots, totalQi } from '../systems/qi.ts';
 import type { QiKey, QiPool } from '../systems/qi.ts';
 import { requestExpressions, requestMaster } from '../avatar/api.ts';
-import { randomAvatarLine } from '../avatar/lines.ts';
+import { avatarLineFor, randomAvatarLine } from '../avatar/lines.ts';
 import { AGE_MAX, AGE_MIN, DEFAULT_AGE, genderLabel, resolveAge, resolveGender } from '../identity.ts';
 import { storylineBoard } from '../event/storyline.ts';
 import { npcRecentLine } from '../world/roster.ts';
@@ -82,6 +82,8 @@ interface ViewState {
   app: GameApp;
   character: MvpCharacter | null;
   pendingEvent: GameEvent | null;
+  /** 这次历练坐在一起的那一名同世。单人是 null。 */
+  eventPartner: EventPartner | null;
   /** 历练已抽出、选项还没结算。这段时间别的按钮不能改内容。 */
   awaitingChoice: boolean;
   /** 同世修士的详情开着。这段时间主界面别的操作先停下。 */
@@ -219,34 +221,38 @@ function itemSeal(id: string, tone: string, label: string): HTMLElement {
   return frame;
 }
 
-function renderQi(host: HTMLElement, qi: QiPool): void {
-  const signature = QI_KEYS.map((key) => qi[key]).join(',');
+function renderQi(host: HTMLElement, qi: QiPool, roots: MvpCharacter['spiritRoots']): void {
+  const slots = qiMeterSlots(roots, qi);
+  const signature = slots.map((slot) => `${slot.key}:${slot.stored}:${slot.cap}`).join(',');
   if (host.dataset.qi === signature) return;
   const changed = host.dataset.qi !== undefined;
   host.dataset.qi = signature;
   clear(host);
-  const total = QI_KEYS.reduce((sum, key) => sum + Math.max(0, qi[key]), 0);
   const head = make('div', 'qi-head');
   head.append(make('span', 'qi-title', '灵气'));
   host.append(head);
   const track = make('div', 'qi-track');
-  track.title = QI_KEYS.map((key) => `${QI_LABELS[key]} ${fmt(qi[key])}`).join(' · ');
-  if (total <= 0) {
-    track.append(make('span', 'qi-empty'));
-  } else {
-    for (const key of QI_KEYS) {
-      if (qi[key] <= 0) continue;
-      const fill = make('span', `qi-seg is-${key}`);
-      fill.style.flex = String(qi[key]);
-      fill.title = `${QI_LABELS[key]} ${fmt(qi[key])}`;
-      track.append(fill);
-    }
+  track.title = slots
+    .map((slot) => `${QI_LABELS[slot.key]} ${fmt(slot.stored)} / ${fmt(slot.cap)}`)
+    .join(' · ');
+  for (const slot of slots) {
+    const cell = make('span', `qi-slot is-${slot.key}`);
+    cell.style.flexGrow = String(slot.cap);
+    cell.style.flexBasis = '0';
+    cell.title = `${QI_LABELS[slot.key]} ${fmt(slot.stored)} / ${fmt(slot.cap)}`;
+    const fill = make('span', `qi-fill is-${slot.key}`);
+    fill.style.width = `${(slot.fill * 100).toFixed(1)}%`;
+    cell.append(fill);
+    track.append(cell);
   }
   host.append(track);
   const legend = make('div', 'qi-legend');
-  for (const key of QI_KEYS) {
-    const item = make('span', `qi-key is-${key}`);
-    item.append(make('i', 'qi-dot'), document.createTextNode(` ${QI_LABELS[key]} ${fmt(qi[key])}`));
+  for (const slot of slots) {
+    const item = make('span', `qi-key is-${slot.key}`);
+    item.append(
+      make('i', 'qi-dot'),
+      document.createTextNode(` ${QI_LABELS[slot.key]} ${fmt(slot.stored)}`),
+    );
     legend.append(item);
   }
   if (changed) legend.classList.add('is-tick');
@@ -399,11 +405,12 @@ function fillAnnotated(host: HTMLElement, text: string): void {
 
 export async function bootstrap(): Promise<void> {
   mountOrnaments();
-  const { app } = await createBrowserApp(window.location.search);
+  const { app } = await createBrowserApp();
   const state: ViewState = {
     app,
     character: null,
     pendingEvent: null,
+    eventPartner: null,
     awaitingChoice: false,
     npcOpen: false,
     absorbOpen: false,
@@ -629,6 +636,11 @@ export async function bootstrap(): Promise<void> {
     avatarAccepted = false;
     avatarPreview.classList.add('hidden');
     avatarStatus.textContent = '性别或年龄变了，定妆需要按新的选择重出。';
+  }
+
+  /** 描述词跟着当前性别走。男号不用女相的脸和发式。 */
+  function syncAvatarLine(): void {
+    avatarDesc.value = avatarLineFor(readIdentity().gender);
   }
 
   async function paintMaster(description: string): Promise<void> {
@@ -1231,7 +1243,7 @@ export async function bootstrap(): Promise<void> {
     const realmEl = el<HTMLElement>('char-realm');
     realmEl.dataset.realm = character.realm;
     paintText(realmEl, stageLabel(character.realm, character.stage));
-    renderQi(qiHost, normalizeQi(character.qi));
+    renderQi(qiHost, normalizeQi(character.qi), character.spiritRoots);
     qiField.setQi(normalizeQi(character.qi));
     paintText(el<HTMLElement>('char-day'), String(weekOfDay(character.time.day)));
     paintRatio(
@@ -1529,6 +1541,7 @@ export async function bootstrap(): Promise<void> {
     try {
       const character = await state.app.enter(id);
       state.pendingEvent = null;
+      state.eventPartner = null;
       state.awaitingChoice = false;
       state.npcOpen = false;
       state.openNpcId = null;
@@ -1810,20 +1823,18 @@ export async function bootstrap(): Promise<void> {
     }, 140);
   }
 
-  function showEvent(event: GameEvent): void {
+  function showEvent(event: GameEvent, partner: EventPartner | null): void {
     state.pendingEvent = event;
+    state.eventPartner = partner;
     eventTitle.textContent = event.title;
     clear(eventAxes);
     const place = siteText(event);
     if (place !== '') eventAxes.append(make('span', 'event-axis', place));
-    const company = accompanyingCultivators(event, state.character?.npcs);
-    if (company.length > 0) {
-      eventAxes.append(make('span', 'event-axis', `同行 · ${company.join('、')}`));
+    if (partner !== null) {
+      eventAxes.append(make('span', 'event-axis', `同行 · ${partner.name}`));
     }
-    const npcName = facingName(event, state.character?.npcs);
-    const fellow = (state.character?.npcs ?? []).find(
-      (npc) => npc.realm === event.realm && npc.stage === event.stage,
-    );
+    const npcName = partner?.name;
+    const fellow = (state.character?.npcs ?? []).find((npc) => npc.id === partner?.id);
     const relation = relationBetween(
       state.character?.relations,
       SELF,
@@ -1838,7 +1849,7 @@ export async function bootstrap(): Promise<void> {
     const storySlots = storyFromSlots(event.slots, meeting?.slots);
     const face = (text: string) => fillNpcSlot(text.replaceAll('〈grudge〉', grudgeSpeech(relation)), npcName);
     renderEventKind(event);
-    const companyNames = accompanyingCultivators(event, state.character?.npcs);
+    const companyNames = partner === null ? [] : [partner.name];
     eventCastPeople = stageCast(
       state.character === null
         ? null
@@ -1994,6 +2005,7 @@ export async function bootstrap(): Promise<void> {
 
   function hideEvent(): void {
     state.pendingEvent = null;
+    state.eventPartner = null;
     state.awaitingChoice = false;
     stopReaderSkip();
     eventCastPeople = [];
@@ -2548,7 +2560,7 @@ export async function bootstrap(): Promise<void> {
 
   /** 选完后的结果仍留在弹窗里，锁要等到按下「完成」才解开。 */
   function showEventResult(turn: EventTurn): void {
-    const npcName = facingName(turn.event, state.character?.npcs);
+    const npcName = state.eventPartner?.name;
     if (turn.outcome.stance !== undefined && turn.outcome.tier !== undefined) {
       eventResultChoice.textContent = `${turn.outcome.stance} · ${tierLabel(turn.outcome.tier)}`;
     } else {
@@ -2778,7 +2790,7 @@ export async function bootstrap(): Promise<void> {
         syncAdventureLock();
         return;
       }
-      showEvent(turn.event);
+      showEvent(turn.event, turn.partner);
     } catch (error) {
       state.awaitingChoice = false;
       syncAdventureLock();
@@ -2820,7 +2832,10 @@ export async function bootstrap(): Promise<void> {
   }
   ageSelect.addEventListener('change', dropStaleAvatar);
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="gender"]')) {
-    radio.addEventListener('change', dropStaleAvatar);
+    radio.addEventListener('change', () => {
+      dropStaleAvatar();
+      syncAvatarLine();
+    });
   }
 
   // ── 按钮绑定 ──────────────────────────────────────────────
@@ -2834,6 +2849,7 @@ export async function bootstrap(): Promise<void> {
     avatarPreview.classList.add('hidden');
     avatarStatus.textContent = '';
     resetIdentity();
+    syncAvatarLine();
     showScreen('create');
   });
 
@@ -2852,7 +2868,7 @@ export async function bootstrap(): Promise<void> {
   });
 
   btnAvatarRandom.addEventListener('click', () => {
-    const line = randomAvatarLine();
+    const line = randomAvatarLine(readIdentity().gender);
     avatarDesc.value = line;
     void paintMaster(line);
   });

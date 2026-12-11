@@ -41,9 +41,26 @@ export interface CompanyMember {
   name?: string;
 }
 
-/** 这条是不是要找人一起历练。 */
+/** 这条是不是双人座位。 */
 export function eventNeedsCompany(event: GameEvent): boolean {
   return event.together === true;
+}
+
+/**
+ * 座位过滤。
+ * `any` 把单人和双人都留下，当作这一次的选择，不看同世在不在场。
+ * `solo` / `duo` 只留一边。
+ * 不写时沿用同世门槛：双人必须已经有同境界、同阶位的人。
+ */
+function seatAllows(
+  event: GameEvent,
+  seat: 'any' | 'solo' | 'duo' | undefined,
+  companions: readonly CompanyMember[] | undefined,
+): boolean {
+  if (seat === 'any') return true;
+  if (seat === 'solo') return event.together !== true;
+  if (seat === 'duo') return event.together === true;
+  return suitableCompany(event, companions);
 }
 
 /**
@@ -91,8 +108,10 @@ export function pickEvent(
     day: number;
     seed: number;
     personality?: Personality;
-    /** 这名角色自己的同世。不传则所有 together 事件都换掉。 */
+    /** 这名角色自己的同世。不传、且没写 seat 时，所有 together 事件都换掉。 */
     companions?: readonly CompanyMember[];
+    /** 见 `seatAllows`。主角推进走 any / solo / duo，不再靠同世名单放行双人。 */
+    seat?: 'any' | 'solo' | 'duo';
   },
   pool: EventPool = eventPool,
   kinds: readonly EventKindModule[] = listEventKinds(),
@@ -108,7 +127,7 @@ export function pickEvent(
       .byKind({ realm: input.realm, stage: input.stage, kind: module.kind })
       .filter((event) => isKindAvailable(module, event.id, ctx))
       .filter((event) => gateAllows(event, input.personality))
-      .filter((event) => suitableCompany(event, input.companions));
+      .filter((event) => seatAllows(event, input.seat, input.companions));
     if (bucket.length > 0) {
       return {
         event: bucket[seedToIndex(rolled, bucket.length)],
@@ -123,7 +142,7 @@ export function pickEvent(
       ...pool
         .byKind({ realm: input.realm, stage: input.stage, kind: module.kind })
         .filter((event) => gateAllows(event, input.personality))
-        .filter((event) => suitableCompany(event, input.companions)),
+        .filter((event) => seatAllows(event, input.seat, input.companions)),
     );
   }
   const dailies = stageAll.filter((event) => event.kind === 'daily');

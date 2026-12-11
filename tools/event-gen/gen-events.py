@@ -117,6 +117,7 @@ def post_chat(model, text, key):
     payload = {
         "model": model,
         "temperature": 0.7,
+        "reasoning_effort": "low",
         "messages": [
             {"role": "system", "content": "只输出 JSON 数组。"},
             {"role": "user", "content": text},
@@ -425,7 +426,7 @@ def main(argv=None):
     parser.add_argument("--family", default="daily", help="families/ 下的家族名，默认 daily")
     parser.add_argument("--count", type=int, default=3, help="条数。日常打满用 100")
     parser.add_argument("--seed", type=int, default=1, help="组合起点，换种子换一批琐事")
-    parser.add_argument("--model", default="grok-3")
+    parser.add_argument("--model", default="grok-4.7")
     parser.add_argument("--out", default=DEFAULT_OUT)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)

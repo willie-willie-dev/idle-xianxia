@@ -23,6 +23,8 @@ import {
 import type { TechniqueDef } from './data/balance.ts';
 import { qiForEvent } from './data/event-sites.ts';
 import { LOCATIONS } from './data/locations.ts';
+import { planProtagonistAdvance } from './event/advance.ts';
+import type { AdvancePlan } from './event/advance.ts';
 import { createEventSystem } from './event/index.ts';
 import { stepWorld } from './world/step.ts';
 import type { WorldEventIn } from './world/step.ts';
@@ -184,10 +186,18 @@ export interface BreakthroughTurn {
   summary: BreakthroughSummary;
 }
 
+/** 这一次和主角坐在一起的同世。 */
+export interface EventPartner {
+  id: string;
+  name: string;
+}
+
 /** 一次抽事件的回报。本阶还有事件时 `event` 不会是 null。 */
 export interface DrawEventTurn {
   character: MvpCharacter;
   event: GameEvent | null;
+  /** 两边都坐了双人时才有。单人推进是 null。 */
+  partner: EventPartner | null;
 }
 
 /** 一次事件结算的回报。 */
@@ -286,6 +296,8 @@ class GameAppImpl implements GameApp {
   #time: TimeService;
   #events: EventSystem;
   #character: MvpCharacter | null = null;
+  /** 刚抽出、还没结算的这次推进。结算时同世照这个座位走。 */
+  #advance: AdvancePlan | null = null;
 
   constructor(repo: CharacterRepository, events?: EventSystem) {
     this.#repo = repo;
@@ -314,6 +326,7 @@ class GameAppImpl implements GameApp {
     });
     await this.#repo.setActiveId(character.id);
     this.#character = character;
+    this.#advance = null;
     return character;
   }
 
@@ -322,6 +335,7 @@ class GameAppImpl implements GameApp {
     if (character === null) throw new Error(`角色不存在：${id}`);
     await this.#repo.setActiveId(id);
     this.#character = character;
+    this.#advance = null;
     return character;
   }
 
@@ -335,12 +349,14 @@ class GameAppImpl implements GameApp {
       return null;
     }
     this.#character = character;
+    this.#advance = null;
     return character;
   }
 
   async leave(): Promise<void> {
     await this.#repo.setActiveId(null);
     this.#character = null;
+    this.#advance = null;
   }
 
   current(): MvpCharacter | null {
@@ -371,6 +387,8 @@ class GameAppImpl implements GameApp {
     cultivationDelta: number,
     events: readonly WorldEventIn[] = [],
     qi?: QiPool,
+    npcBeats?: AdvancePlan['beats'],
+    partnerId?: string | null,
   ): { clock: TimeState; cultivation: number; qi: QiPool; npcs: WorldNpc[] } {
     return stepWorld(
       {
@@ -385,6 +403,8 @@ class GameAppImpl implements GameApp {
         npcs: character.npcs ?? [],
         deltas: [{ actorId: character.id, cultivationDelta }],
         events,
+        npcBeats,
+        partnerId,
       },
       this.#time,
     );
@@ -662,26 +682,38 @@ class GameAppImpl implements GameApp {
   }
 
   /**
-   * 抽一条当前境界、当前阶位的事件。抽到哪条，人就去那条事件自己的灵地。
+   * 主角开始推进一次历练，同世跟着一起选座位。
+   * 两边都坐双人时，演的是再抽的那条双人事件，同行只此一人。
    * 种子推进写回存档。本阶还有事件时不会抽空。
    */
   async drawEvent(): Promise<DrawEventTurn> {
     const character = await this.#require();
-    const picked = this.#events.next({
-      realm: character.realm,
-      stage: character.stage,
-      rngSeed: character.rngSeed,
-      eventState: character.eventState,
-      time: character.time,
-      dailyDone: character.dailyDone,
-      personality: character.personality,
-      companions: character.npcs,
-    });
+    const plan = planProtagonistAdvance(
+      {
+        realm: character.realm,
+        stage: character.stage,
+        doneIds: character.eventState.doneIds,
+        dailyDone: character.dailyDone ?? {},
+        day: character.time.day,
+        seed: character.rngSeed,
+        personality: character.personality,
+        npcs: character.npcs ?? [],
+      },
+      this.#events.pool,
+    );
+    this.#advance = plan;
     const updated = await this.#repo.update(character.id, {
-      rngSeed: picked.seed,
+      rngSeed: plan.seed,
     });
     this.#character = updated;
-    return { character: updated, event: picked.event };
+    const npc = plan.partnerId === null
+      ? undefined
+      : updated.npcs.find((item) => item.id === plan.partnerId);
+    return {
+      character: updated,
+      event: plan.event,
+      partner: npc === undefined ? null : { id: npc.id, name: npc.name },
+    };
   }
 
   /**
@@ -698,21 +730,39 @@ class GameAppImpl implements GameApp {
     const flags = Array.isArray(outcome.plotFlags) ? outcome.plotFlags : [];
     const plotFlags = flags.length === 0 ? base : Array.from(new Set([...base, ...flags]));
     const eventDays = eventAdvanceDays(event);
+    const plan = this.#advance;
+    this.#advance = null;
+    const seated = plan !== null && plan.event?.id === event.id ? plan : null;
+    const qiKey = qiForEvent(event);
+    const worldEvents: WorldEventIn[] = [
+      {
+        id: event.id,
+        actorId: character.id,
+        title: event.title,
+        cultivationGain: 0,
+        qiGain: outcome.cultivationGain,
+        qiKey,
+      },
+    ];
+    if (seated?.partnerId) {
+      worldEvents.push({
+        id: event.id,
+        actorId: seated.partnerId,
+        title: event.title,
+        cultivationGain: 0,
+        qiGain: outcome.cultivationGain,
+        qiKey,
+      });
+    }
     const stepped = this.#stepWorld(
       character,
       eventDays,
       { kind: 'event' },
       0,
-      [
-        {
-          id: event.id,
-          actorId: character.id,
-          title: event.title,
-          cultivationGain: 0,
-          qiGain: outcome.cultivationGain,
-          qiKey: qiForEvent(event),
-        },
-      ],
+      worldEvents,
+      undefined,
+      seated?.beats,
+      seated?.partnerId ?? null,
     );
 
     // 选项级掉落：addItem 按 techniqueId 去重，重复获得只回报不叠加。
@@ -880,18 +930,11 @@ export function createMemoryApp(events?: EventSystem): GameApp {
 }
 
 /**
- * 浏览器只读本机服务背后的数据库。
- * `?storage=memory` 仍给测试用，不落库。
- * 数据库连不上就失败，不再改读浏览器里的临时存档，也不清掉那里已有的数据。
+ * 浏览器里的角色只进数据库。
+ * 地址上的参数不再改存档位置。数据库连不上就停在失败页。
  */
-export async function createBrowserApp(
-  search: string = '',
-): Promise<{ app: GameApp; storageName: 'remote' | 'memory' }> {
-  const params = new URLSearchParams(search);
-  if (params.get('storage') === 'memory') {
-    return { app: createMemoryApp(), storageName: 'memory' };
-  }
+export async function createBrowserApp(): Promise<{ app: GameApp }> {
   const remote = new RemoteCharacterRepository();
   await remote.ping();
-  return { app: createApp(remote), storageName: 'remote' };
+  return { app: createApp(remote) };
 }

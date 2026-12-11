@@ -8,8 +8,7 @@ import {
   STAMINA_INITIAL,
   STAMINA_MAX,
 } from '../src/data/balance.ts';
-import { DAILY_EVENTS } from '../src/data/daily-events.ts';
-import { eventPool } from '../src/event/index.ts';
+import { createEventPool, createEventSystem, eventPool } from '../src/event/index.ts';
 import {
   canAbsorb,
   clampStamina,
@@ -24,16 +23,23 @@ function eventById(id: string): GameEvent {
   return event;
 }
 
-/** 事件池里第一条会掉指定消耗品的事件，以及对应选项下标。 */
-function dailyGrant(itemId: string): { event: GameEvent; optionIndex: number } {
-  for (const event of eventPool.all()) {
-    const optionIndex = event.options.findIndex((option) =>
-      option.itemGrants?.includes(itemId),
-    );
-    if (optionIndex >= 0) return { event, optionIndex };
-  }
-  assert.fail(`事件池里应有掉落 ${itemId} 的选项`);
-}
+/** 回气丹原来挂在空寂。那块地先退出历练，测试自己放一条掉落。 */
+const HUIQI_GRANT: GameEvent = {
+  id: 'test-huiqi-grant',
+  kind: 'story',
+  realm: '炼气',
+  stage: '前期',
+  title: '回气丹',
+  text: '石上放着一枚回气丹。',
+  location: '灵泉',
+  sites: [{ land: 'spirit-spring', qi: 'water' }],
+  options: [{
+    text: '收下',
+    outcome: '回气丹入手，经脉里多了一丝温热。',
+    cultivationGain: 1,
+    itemGrants: ['huiqi-dan'],
+  }],
+};
 
 /**
  * 下一次操作读的是内存里的当前角色。
@@ -152,13 +158,13 @@ test('炼气前期选项 0：结算后体力 -10', async () => {
 });
 
 test('消耗品：同 id 堆成 2，回气丹恢复 30 并封顶，破境丹不能直接使用', async () => {
-  const app = createMemoryApp();
+  const app = createMemoryApp(createEventSystem({
+    pool: createEventPool([...eventPool.all(), HUIQI_GRANT]),
+  }));
   await app.create('沈青');
 
-  const source = dailyGrant('huiqi-dan');
-  // 日常每次掉 1 枚；连续结算两次，同 id 堆成 2。
-  await app.resolveEvent(source.event, source.optionIndex);
-  const stacked = await app.resolveEvent(source.event, source.optionIndex);
+  await app.resolveEvent(HUIQI_GRANT, 0);
+  const stacked = await app.resolveEvent(HUIQI_GRANT, 0);
   const pills = stacked.character.inventory.filter(
     (item) => item.kind === 'consumable' && item.itemId === 'huiqi-dan',
   );

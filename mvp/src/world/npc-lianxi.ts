@@ -16,6 +16,7 @@ import { qiForEvent } from '../data/event-sites.ts';
 import { pickEvent } from '../event/picker.ts';
 import { findEventKind, recordCompletion } from '../event/registry.ts';
 import { applyOption } from '../event/resolver.ts';
+import type { GameEvent } from '../event/types.ts';
 import type { Roots } from '../systems/absorb.ts';
 import { addItem } from '../systems/inventory.ts';
 import type { QiKey } from '../systems/qi.ts';
@@ -67,59 +68,47 @@ function trimNumber(value: number): string {
   return String(Math.round(value * 1000) / 1000);
 }
 
-/**
- * 让这名同世修士走一次历练。池子抽空时只推进种子，不改修为。
- * 修为增量交给世界节拍加总，其余回报直接写在修士身上。
- */
-export function runNpcLianxi(npc: WorldNpc, day: number): NpcLianxiHit | null {
-  const seed = typeof npc.rngSeed === 'number' && Number.isFinite(npc.rngSeed)
-    ? Math.trunc(npc.rngSeed)
-    : 1;
+function markDone(npc: WorldNpc, event: GameEvent, day: number): void {
   const doneIds = npc.doneIds ?? [];
   const dailyDone = { ...(npc.dailyDone ?? {}) };
-  const picked = pickEvent({
-    realm: npc.realm,
-    stage: npc.stage,
-    doneIds,
-    dailyDone,
-    day,
-    seed,
-    personality: npc.personality,
-  });
-  if (picked.event === null) {
-    npc.rngSeed = picked.nextSeed;
-    npc.doneIds = doneIds;
-    npc.dailyDone = dailyDone;
-    return null;
-  }
-
-  const optionIndex = seedToIndex(picked.nextSeed, picked.event.options.length);
-  const outcome = applyOption(
-    {
-      cultivation: npc.cultivation,
-      rngSeed: picked.nextSeed,
-      personality: npc.personality,
-      element: elementOf(npc.spiritRoots),
-    },
-    picked.event,
-    optionIndex,
-  );
-  npc.rngSeed = outcome.nextSeed;
-
-  const kind = findEventKind(picked.event.kind);
+  const kind = findEventKind(event.kind);
   if (kind === null) {
     npc.doneIds = doneIds;
     npc.dailyDone = dailyDone;
-  } else {
-    const patch = recordCompletion(
-      kind,
-      picked.event.id,
-      { doneIds, lastDay: dailyDone, day },
-      day,
-    );
-    npc.doneIds = patch.doneIds ?? doneIds;
-    npc.dailyDone = patch.lastDay ?? dailyDone;
+    return;
   }
+  const patch = recordCompletion(
+    kind,
+    event.id,
+    { doneIds, lastDay: dailyDone, day },
+    day,
+  );
+  npc.doneIds = patch.doneIds ?? doneIds;
+  npc.dailyDone = patch.lastDay ?? dailyDone;
+}
+
+/**
+ * 把已经抽定的事件结算到这名修士身上。`seedAfterPick` 是抽取之后、选项之前的种子。
+ */
+export function settleNpcEvent(
+  npc: WorldNpc,
+  event: GameEvent,
+  seedAfterPick: number,
+  day: number,
+): NpcLianxiHit {
+  const optionIndex = seedToIndex(seedAfterPick, event.options.length);
+  const outcome = applyOption(
+    {
+      cultivation: npc.cultivation,
+      rngSeed: seedAfterPick,
+      personality: npc.personality,
+      element: elementOf(npc.spiritRoots),
+    },
+    event,
+    optionIndex,
+  );
+  npc.rngSeed = outcome.nextSeed;
+  markDone(npc, event, day);
 
   const staminaMax = typeof npc.staminaMax === 'number' ? npc.staminaMax : STAMINA_MAX;
   const stamina = typeof npc.stamina === 'number' ? npc.stamina : STAMINA_INITIAL;
@@ -136,10 +125,10 @@ export function runNpcLianxi(npc: WorldNpc, day: number): NpcLianxiHit | null {
   const gained: string[] = [];
   for (const techniqueId of outcome.grants) {
     const item: InventoryItem = {
-      uid: `${npc.id}:${picked.event.id}:${techniqueId}`,
+      uid: `${npc.id}:${event.id}:${techniqueId}`,
       kind: 'technique',
       techniqueId,
-      fromEventId: picked.event.id,
+      fromEventId: event.id,
       obtainedAt: 0,
     };
     const result = addItem(inventory, item);
@@ -157,11 +146,11 @@ export function runNpcLianxi(npc: WorldNpc, day: number): NpcLianxiHit | null {
       }
     } else {
       inventory.push({
-        uid: `${npc.id}:${picked.event.id}:${itemId}`,
+        uid: `${npc.id}:${event.id}:${itemId}`,
         kind: 'consumable',
         itemId,
         count: 1,
-        fromEventId: picked.event.id,
+        fromEventId: event.id,
         obtainedAt: 0,
       });
     }
@@ -169,17 +158,48 @@ export function runNpcLianxi(npc: WorldNpc, day: number): NpcLianxiHit | null {
   }
   npc.inventory = inventory;
 
-  const qiKey = qiForEvent(picked.event);
+  const qiKey = qiForEvent(event);
   const parts = [
-    `历练「${picked.event.title}」，${outcome.stance ?? outcome.optionText}，${qiLabel(qiKey)}灵气 +${trimNumber(outcome.cultivationGain)}`,
+    `历练「${event.title}」，${outcome.stance ?? outcome.optionText}，${qiLabel(qiKey)}灵气 +${trimNumber(outcome.cultivationGain)}`,
   ];
   if (outcome.staminaCost > 0) parts.push(`体力 -${outcome.staminaCost}`);
   if (gained.length > 0) parts.push(`获得${gained.join('、')}`);
   return {
-    id: picked.event.id,
-    title: picked.event.title,
+    id: event.id,
+    title: event.title,
     qiGain: outcome.cultivationGain,
     qiKey,
     history: `${parts.join('，')}。`,
   };
+}
+
+/** 双人入座：记下完成，不发单人回报。种子停在座位抽取之后。 */
+export function noteNpcJoined(npc: WorldNpc, event: GameEvent, seed: number, day: number): void {
+  npc.rngSeed = seed;
+  markDone(npc, event, day);
+}
+
+/**
+ * 让这名同世修士自己走一次历练。池子抽空时只推进种子，不改修为。
+ * 这里不把双人当选择；双人座位只在主角推进时排。
+ * 修为增量交给世界节拍加总，其余回报直接写在修士身上。
+ */
+export function runNpcLianxi(npc: WorldNpc, day: number): NpcLianxiHit | null {
+  const seed = typeof npc.rngSeed === 'number' && Number.isFinite(npc.rngSeed)
+    ? Math.trunc(npc.rngSeed)
+    : 1;
+  const picked = pickEvent({
+    realm: npc.realm,
+    stage: npc.stage,
+    doneIds: npc.doneIds ?? [],
+    dailyDone: { ...(npc.dailyDone ?? {}) },
+    day,
+    seed,
+    personality: npc.personality,
+  });
+  if (picked.event === null) {
+    npc.rngSeed = picked.nextSeed;
+    return null;
+  }
+  return settleNpcEvent(npc, picked.event, picked.nextSeed, day);
 }

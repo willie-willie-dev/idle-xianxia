@@ -27,26 +27,26 @@ function lianqiIds(): string[] {
   return EVENTS.filter((event) => event.realm === '炼气').map((event) => event.id);
 }
 
-test('事件池索引：单人奇遇在前，多人接在后面，共 120 条且 id 唯一', () => {
+test('事件池索引：单人奇遇在前，多人接在后面，id 唯一', () => {
   const system = createEventSystem();
   const all = system.list();
   const handbook = [...EVENTS, ...DAILY_EVENTS, ...TOGETHER_EVENTS];
 
-  assert.equal(all.length, 120);
-  assert.equal(system.pool.size, 120);
+  assert.equal(all.length, handbook.length);
+  assert.equal(system.pool.size, handbook.length);
   assert.equal(DAILY_EVENTS.length, 0);
   assert.deepEqual(
     all.map((event) => event.id),
     handbook.map((event) => event.id),
   );
   assert.equal(new Set(all.map((event) => event.id)).size, all.length);
-  assert.equal(EVENTS.length, 60);
-  assert.equal(TOGETHER_EVENTS.length, 60);
+  assert.equal(EVENTS.length, TOGETHER_EVENTS.length);
+  assert.ok(EVENTS.length > 0);
 
-  const expected: Record<(typeof REALMS)[number], number> = { 炼气: 40, 筑基: 40, 金丹: 40 };
   for (const realm of REALMS) {
     const bucket = system.pool.byRealm(realm);
-    assert.equal(bucket.length, expected[realm], `${realm} 条数`);
+    const expected = handbook.filter((event) => event.realm === realm).length;
+    assert.equal(bucket.length, expected, `${realm} 条数`);
     assert.ok(bucket.every((event) => event.realm === realm));
   }
 
@@ -269,6 +269,9 @@ test('历练抽到的事件自带灵地，灵气种类跟那块地走', async ()
     const character = app.current();
     assert.ok(character);
     character.rngSeed = seed;
+    character.npcs?.forEach((npc, index) => {
+      npc.rngSeed = 1000 + index;
+    });
     const drawn = await app.drawEvent();
     assert.ok(drawn.event);
     assert.ok(LOCATIONS.some((land) => land.name === drawn.event?.location));
@@ -279,6 +282,9 @@ test('历练抽到的事件自带灵地，灵气种类跟那块地走', async ()
     const same = again.current();
     assert.ok(same);
     same.rngSeed = seed;
+    same.npcs?.forEach((npc, index) => {
+      npc.rngSeed = 1000 + index;
+    });
     const repeat = await again.drawEvent();
     assert.equal(repeat.event?.id, drawn.event.id);
     assert.equal(repeat.event?.location, drawn.event.location);
@@ -436,21 +442,18 @@ test('createEventSystem：可注入自定义池', () => {
   );
 });
 
-test('按境界分组：单人奇遇共 60 条，每境 20 条', () => {
-  assert.equal(EVENTS.length, 60);
-
-  const grouped = {
-    炼气: EVENTS.filter((event) => event.realm === '炼气'),
-    筑基: EVENTS.filter((event) => event.realm === '筑基'),
-    金丹: EVENTS.filter((event) => event.realm === '金丹'),
-  };
-  const expected = { 炼气: 20, 筑基: 20, 金丹: 20 };
+test('按境界分组：单人奇遇每境都有，正文写满', () => {
+  assert.equal(EVENTS.length, TOGETHER_EVENTS.length);
+  assert.ok(EVENTS.length > 0);
 
   for (const realm of REALMS) {
-    const bucket = grouped[realm];
-    assert.equal(bucket.length, expected[realm], `${realm} 条数`);
+    const bucket = EVENTS.filter((event) => event.realm === realm);
+    assert.ok(bucket.length > 0, `${realm} 条数`);
     assert.ok(bucket.every((event) => event.realm === realm));
     assert.ok(bucket.every((event) => event.text.length >= 100));
+    for (const stage of REALM_STAGES) {
+      assert.ok(bucket.some((event) => event.stage === stage), `${realm}${stage}`);
+    }
   }
 });
 

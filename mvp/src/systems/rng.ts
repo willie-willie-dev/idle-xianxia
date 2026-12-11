@@ -18,8 +18,13 @@ export function seedToUnit(seed: number): number {
   return seed / RNG_MODULUS;
 }
 
-/** 从种子里取一个 [0, length) 的下标，池为空时返回 0。 */
+/**
+ * 从种子里取一个 [0, length) 的下标，池为空时返回 0。
+ * 先打散再取余。推进公式的乘数能被 5 整除，短池子如果直接取余，不同种子会落在同一条。
+ */
 export function seedToIndex(seed: number, length: number): number {
   if (length <= 0) return 0;
-  return seed % length;
+  const value = seed >>> 0;
+  const mixed = Math.imul(value ^ (value >>> 16), 0x45d9f3b) >>> 0;
+  return mixed % length;
 }

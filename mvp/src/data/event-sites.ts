@@ -1,12 +1,12 @@
 /**
  * 把事件上的灵地名字展开成灵气种类。
  *
- * 名字写在事件数据里。同一境界、同一阶位、同一类别按顺序轮流铺到七块地。
- * 没写名字的旧数据仍按这个顺序补一块地。
+ * 名字写在事件数据里。同一境界、同一阶位、同一类别按顺序轮流铺到当前可历练的灵地。
+ * 没写名字的旧数据仍按这个顺序补一块地。空寂和混沌不参与补位。
  */
 
 import type { EventSite, GameEvent } from '../event/types.ts';
-import { findLocation, findLocationByName, LOCATIONS } from './locations.ts';
+import { findLocation, findLocationByName, PLAYABLE_LOCATIONS } from './locations.ts';
 
 export function bindEventSites<T extends GameEvent>(events: readonly T[]): T[] {
   const groups = new Map<string, T[]>();
@@ -20,7 +20,7 @@ export function bindEventSites<T extends GameEvent>(events: readonly T[]): T[] {
   const fallback = new Map<string, string>();
   for (const list of groups.values()) {
     list.forEach((event, index) => {
-      fallback.set(event.id, LOCATIONS[index % LOCATIONS.length].name);
+      fallback.set(event.id, PLAYABLE_LOCATIONS[index % PLAYABLE_LOCATIONS.length].name);
     });
   }
   return events.map((event) => {

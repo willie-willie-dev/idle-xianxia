@@ -39,7 +39,7 @@ interface MetaRecord {
 
 function assertSupported(): void {
   if (typeof indexedDB === 'undefined') {
-    throw new Error('当前环境没有 IndexedDB，请用 `npm run dev` 打开或用 ?storage=memory 降级');
+    throw new Error('当前环境没有 IndexedDB');
   }
 }
 

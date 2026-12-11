@@ -6,9 +6,13 @@
 import raw from '../../../tools/event-gen/out/events.json' with { type: 'json' };
 import type { GameEvent } from '../event/types.ts';
 import { bindEventSites } from './event-sites.ts';
+import { HELD_LAND_NAMES } from './locations.ts';
 
 const loaded = raw as { events: readonly GameEvent[] };
 
-export const MATRIX_EVENTS: readonly GameEvent[] = bindEventSites(loaded.events);
+/** 历练池。空寂、混沌的事件先留在文件里，不进抽取。 */
+export const MATRIX_EVENTS: readonly GameEvent[] = bindEventSites(loaded.events).filter(
+  (event) => !HELD_LAND_NAMES.has(event.location ?? ''),
+);
 
 export const EVENTS: readonly GameEvent[] = MATRIX_EVENTS.filter((event) => event.together !== true);

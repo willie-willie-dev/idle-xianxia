@@ -7,6 +7,7 @@ import {
   convertHeldQi,
   emptyQi,
   qiForElement,
+  qiMeterSlots,
   takeAsElement,
   totalQi,
 } from '../src/systems/qi.ts';
@@ -43,4 +44,23 @@ test('闭关只乘功法的五种比例', () => {
   assert.equal(closed.qi.fire, 0);
   const other = convertHeldQi(pool, roots, techniqueById('liehuo'));
   assert.notEqual(other.cultivationGain, closed.cultivationGain);
+});
+
+test('灵气槽按灵根分成百分之百，储量超过灵根就停在满', () => {
+  const roots = { metal: 10, wood: 70, water: 5, fire: 9, earth: 6 };
+  const qi = addQi(emptyQi(), 'wood', 5);
+  const slots = qiMeterSlots(roots, qi);
+  assert.deepEqual(slots.map((slot) => slot.key), ['metal', 'wood', 'water', 'fire', 'earth']);
+  const wood = slots.find((slot) => slot.key === 'wood');
+  assert.ok(wood);
+  assert.equal(wood.span, 0.7);
+  assert.equal(wood.fill, 5 / 70);
+  const metal = slots.find((slot) => slot.key === 'metal');
+  assert.equal(metal?.fill, 0);
+  assert.equal(metal?.span, 0.1);
+  const overflow = qiMeterSlots(roots, addQi(emptyQi(), 'metal', 40));
+  assert.equal(overflow.find((slot) => slot.key === 'metal')?.fill, 1);
+  const noWood = qiMeterSlots({ ...roots, wood: 0 }, qi);
+  assert.equal(noWood.some((slot) => slot.key === 'wood'), false);
+  assert.equal(noWood.reduce((sum, slot) => sum + slot.span, 0), 1);
 });

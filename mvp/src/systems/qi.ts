@@ -34,6 +34,42 @@ export interface QiPool {
 
 export const QI_KEYS: readonly QiKey[] = [...QI_ELEMENTS, 'void', 'chaos'];
 
+/** 角色面板上的一条灵气槽。槽宽跟灵根走，填充是储量相对这个灵根。 */
+export interface QiMeterSlot {
+  key: QiElement;
+  /** 灵根百分比，也是这条槽的储量上限。 */
+  cap: number;
+  stored: number;
+  /** 整行里这条槽占的比例。五种灵根凑成 1。 */
+  span: number;
+  /** 槽内填色。储量达到灵根百分比就是 1，再多也停在满。 */
+  fill: number;
+}
+
+/**
+ * 五种灵气槽。
+ * 槽的宽度按灵根把一整行分成百分之百。
+ * 槽里的深色是当前储量占这个灵根百分比的多少。
+ * 灵根为 0 的那一行不占槽。空和混沌不进这张图。
+ */
+export function qiMeterSlots(roots: Roots, qi: QiPool): QiMeterSlot[] {
+  const caps = QI_ELEMENTS.map((key) => Math.max(0, roots[key]));
+  const total = caps.reduce((sum, cap) => sum + cap, 0);
+  if (total <= 0) return [];
+  return QI_ELEMENTS.flatMap((key, index) => {
+    const cap = caps[index] ?? 0;
+    if (cap <= 0) return [];
+    const stored = Math.max(0, qi[key]);
+    return [{
+      key,
+      cap,
+      stored,
+      span: cap / total,
+      fill: Math.min(1, stored / cap),
+    }];
+  });
+}
+
 /**
  * 闭关不再另乘这一档。
  * 五行灵气化修为只乘装备功法的五种比例。

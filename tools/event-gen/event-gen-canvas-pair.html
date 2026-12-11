@@ -216,7 +216,7 @@
 <header>
   <h1>事件生成</h1>
   <p class="pages"><a href="event-gen-canvas-pair.html" aria-current="page">事件</a><a href="place-gen-canvas.html">奇遇</a><a href="person-gen-canvas.html">人物</a><a href="method-gen-canvas.html">功法</a></p>
-  <p class="lead">左上先选地点、区域、奇遇和实体。同行里选「单人」，样品只有主角。选了一个名字，才写下这名同行。样品先写附近一两句，再写实体的四个特点，最后是检定。有同行时，同来、先到的人在你到的时候就在；后到、伏击的人在你看过这件东西之后才进来。人只出场一次。右上是拼好的文案。</p>
+  <p class="lead">左上先选地点、区域、奇遇和实体。同行里选「单人」，样品只有主角。选了一个名字，才写下这名同行。样品先写附近一两句，再写到来，然后写实体的四个特点，最后是检定。有同行时，同来、先到接在到来后面；后到、伏击的人在你看过这件东西之后才进来。人只出场一次。右上是拼好的文案。</p>
   <ol class="rail" id="rail"></ol>
   <p class="rule">后一槽只用前面已经出现的东西。奇物名字不早于第 3 段。灵气不早于第 4 段。叙述始终是「你」。</p>
 </header>
@@ -249,8 +249,8 @@
 </div>
 </div>
 <script src="place-item-lib.js?v=2"></script>
-<script src="event-place-lib.js?v=24"></script>
-<script src="method-lib.js?v=2"></script>
+<script src="event-place-lib.js?v=26"></script>
+<script src="method-lib.js?v=4"></script>
 <script src="person-lib.js?v=2"></script>
 <script>
 const flow = ["输入", "有限分支", "六段句槽", "按序拼接", "按槽润色", "入库"];
@@ -537,9 +537,18 @@ function fillScene(text, who) {
 function foxSample() {
   return placeName === "火山" && itemName === "赤灵狐";
 }
+function methodUseOf(word) {
+  if (typeof personalityUse !== "undefined" && personalityUse[word]) return personalityUse[word];
+  return "引";
+}
 function degreeText(name) {
   const book = techniqueBooks[methodName];
-  if (book && book.grades[name]) return book.grades[name];
+  const use = methodUseOf(picked);
+  if (book && book.grades && book.grades[use] && book.grades[use][name]) {
+    const hit = book.grades[use][name];
+    return Array.isArray(hit) ? hit[0] : hit;
+  }
+  if (book && book.grades && book.grades[name]) return book.grades[name];
   const check = checks[picked];
   return check ? check.degrees[name] : "";
 }
@@ -1578,7 +1587,7 @@ function paintSample() {
   meta.className = "meta";
   const causeNote = causes[relation] ? "。" + (relation === "仇" ? "仇因" : "恩情") + " " + cause : "";
   const whoNote = isSolo() ? "同行 单人。" : "同行 " + companionName + "。关系 " + relation + causeNote + "。";
-  meta.textContent = "地点 " + placeName + "。区域 " + regionName + "。奇遇 " + encounterKind + " · " + encounterName + "。附近用「" + nearbyMode + "」。先写附近，再写实体。" + whoNote + "检定的空填入功法「" + methodName + "」。";
+  meta.textContent = "地点 " + placeName + "。区域 " + regionName + "。奇遇 " + encounterKind + " · " + encounterName + "。附近用「" + nearbyMode + "」。先写附近，再写到来，然后写实体。" + whoNote + "检定的空填入功法「" + methodName + "」。";
   board.append(meta);
   sample.slots.forEach(([title, rows, extra]) => {
     const block = document.createElement("div");
@@ -1912,8 +1921,8 @@ function addBeat(parent, text, live, label) {
 
 const SECTION_LABEL = {
   "near": "附近",
-  "1": "1 地方",
-  "2": "2 到来",
+  "1": "1 到来",
+  "2": "2 地方",
   "3": "3 异象",
   "end": "收场",
   "4": "4 反应",
@@ -1926,7 +1935,7 @@ function sectionKey(label) {
   const num = /^(\d)/.exec(label);
   if (num) return num[1];
   if (label === "初遇" || label.startsWith("行为 ·") || label === "登场") {
-    return meeting === "同来" || meeting === "先到" ? "2" : "4";
+    return meeting === "同来" || meeting === "先到" ? "1" : "4";
   }
   if (label.startsWith("行为·")) return "4";
   if (label === "落点") return "5";
@@ -2120,9 +2129,9 @@ function renderShowcase() {
     if (debut) push(debut, false, "登场");
   };
   if (localeText()) push(localeText(), false, nearbyMode);
-  chain.forEach((sentence) => push(sentence.text, false, "1 " + "一二三四"[sentence.pos - 1]));
-  if (scene["到来"]) push(scene["到来"], false, "2a 到来");
+  if (scene["到来"]) push(scene["到来"], false, "1a 到来");
   if (!isSolo() && meetEarly) pushMeet();
+  chain.forEach((sentence) => push(sentence.text, false, "2 " + "一二三四"[sentence.pos - 1]));
   if (scene["异象"]) push(scene["异象"], false, "3a 异象");
   if (scene["反应"]) push(scene["反应"], false, "4a 反应");
   if (!isSolo()) {
